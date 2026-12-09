@@ -1,0 +1,96 @@
+# bridge-gallery
+
+Bridge table components in **two parallel implementations** — Vue 3 and plain
+JavaScript — over **one shared core**, with a gallery of every app's scenes at
+each supported layout.
+
+Package name: `@bridge-craftwork/bridge-components`. Consumed by git tag, the
+way Bridge-Classroom takes convention-card:
+
+```json
+"@bridge-craftwork/bridge-components": "github:bridge-craftwork/bridge-gallery#v0.1.0"
+```
+
+```js
+import { BridgeScene } from '@bridge-craftwork/bridge-components/vue'   // Vue apps
+import { renderScene } from '@bridge-craftwork/bridge-components/js'    // anything else
+import '@bridge-craftwork/bridge-components/css'
+```
+
+Repos without a build step copy `dist/bridge-components.js` and
+`dist/bridge-components.css` (one dependency-free ES module and its CSS) and
+record the tag they copied from.
+
+## Decisions (2026-12-09)
+
+**Three fixed layouts, plus a phone fallback.** Each is a logical canvas drawn
+once and scaled to fit the window. Nothing reflows, so a scene has exactly one
+rendering per layout and the gallery draws instantly.
+
+| Layout | Canvas | For |
+|---|---|---|
+| `wide` | 1600 × 900 (16:9) | desktop, laptop full screen, projector, Zoom recording |
+| `standard` | 1500 × 1000 (3:2) | iPad landscape, smaller laptops |
+| `tall` | 900 × 1200 (3:4) | iPad portrait, laptop half-screen beside Zoom |
+
+Each canvas has a table area and a panel (narrative, bidding box, auction). A
+scene with `panel: false` gives the whole canvas to the table — the projector
+and recording view. Phones get a fallback, not a designed layout (not built yet).
+
+**Two orientations.** `viewer`: your own seat at the bottom, partner opposite
+(students: B1–B3, the C1 student page). `compass`: South at the bottom
+whatever the viewer's seat (teacher views, the recording window, A1's
+projector, matching the printed lessons). The gallery shows every
+viewer-oriented scene from two seats, one North–South and one East–West.
+
+**Table conventions.** Hands are rows of cards; East–West hands, when shown,
+are short rows per suit. Suits alternate colour, trumps on the left. Calls
+stack in front of the player who made them, as bidding-box cards: right to
+left, newest on top, the call printed at the right edge (PASS vertical, level
+over strain, X red, XX blue), the dealer's first call ringed gold, the latest
+outlined. Board marker with a bar per side (red = vulnerable) and D on the
+dealer's side. L-shaped trick counter: your side upright, overlapping theirs,
+each arm showing its target ("of 9" to make 3NT, "of 5" to set it) and turning
+green when reached; the contract chip under it.
+
+## How it fits together
+
+```
+src/core/    plain data and logic — cards, seats, auction, play, layouts, and
+             buildPlan(scene, {layout, orientation, viewer}) → positioned items
+src/css/     bridge.css — colours, borders, type; no geometry
+src/vue/     Vue renderer: BridgeScene + one component per item type
+src/js/      plain-JS renderer: renderScene / renderPlan + one function per item type
+scenes/      gallery scenes, one per app and phase
+gallery/     the gallery app (npm run dev) and the parity page
+```
+
+**All geometry lives in the plan.** Both renderers only turn plan items into
+elements with the shared classes, so they cannot disagree about where anything
+goes. `npm run parity` draws every scene × layout × viewer with both renderers
+at scale 1 and fails on any pixel difference; CI runs it on every push.
+
+## Commands
+
+```sh
+npm run dev            # the gallery at http://localhost:5173
+npm test               # core unit tests, including "every item inside the canvas"
+npm run parity         # Vue and plain JS draw identical pixels
+npm run build:vendor   # dist/bridge-components.{js,css}
+npm run build:gallery  # static gallery in dist-gallery/ (CI publishes it to Pages)
+```
+
+## Adding a scene
+
+Add an object to `scenes/index.js`: the deal (PBN), dealer, vulnerability,
+auction, cards played, who's viewing, which hands are shown (`'you'`,
+`'partner'`, `'dummy'`, `'declarer'`, `'all'` or seats), the stage
+(`bidding` / `play` / `review`) and panel content. It appears in the gallery at
+every layout and in the parity check automatically.
+
+## Adding a component
+
+1. Put its geometry in `buildPlan` (a new item type with x, y, w, h and font).
+2. Style it in `bridge.css` (no sizes).
+3. Render it in **both** `src/vue/` and `src/js/` with the same markup.
+4. `npm run parity` must pass.

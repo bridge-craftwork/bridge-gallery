@@ -1,0 +1,87 @@
+import { describe, expect, it } from 'vitest'
+import { parseDeal, parseHand, suitOrder, finalContract, isComplete, stacksBySeat, replay, targets, counterState, screenSeats, buildPlan, LAYOUT_KEYS, canvasFor } from '../src/core/index.js'
+import { SCENES, altViewer } from '../scenes/index.js'
+
+describe('suit order', () => {
+  const all = parseHand('AK.QJ.T9.87')
+  it('alternates colours in notrump', () => expect(suitOrder(all, 'NT')).toEqual(['S', 'H', 'C', 'D']))
+  it('puts trumps first and keeps alternating', () => {
+    expect(suitOrder(all, 'H')).toEqual(['H', 'S', 'D', 'C'])
+    expect(suitOrder(all, 'D')).toEqual(['D', 'S', 'H', 'C'])
+    expect(suitOrder(all, 'C')).toEqual(['C', 'H', 'S', 'D'])
+  })
+  it('a void can force two blacks together', () => expect(suitOrder(parseHand('AK.QJ..8765432'), null)).toEqual(['S', 'H', 'C']))
+})
+
+describe('auction', () => {
+  const a = ['1C', '1S', '3C', 'P', '3NT', 'P', 'P', 'P']
+  it('finds the contract and declarer', () => {
+    expect(isComplete(a)).toBe(true)
+    expect(finalContract(a, 'S')).toEqual({ level: 3, strain: 'NT', declarer: 'S', doubled: 0 })
+  })
+  it('declarer is the first of the side to name the strain', () => {
+    expect(finalContract(['1H', 'P', '4H', 'P', 'P', 'P'], 'N').declarer).toBe('N')
+  })
+  it('records doubles', () => expect(finalContract(['1H', 'X', 'P', 'P', 'P'], 'N').doubled).toBe(1))
+  it('stacks calls by seat, oldest first, marking the first and latest', () => {
+    const st = stacksBySeat(['1H', 'X', 'XX'], 'N')
+    expect(st.N.map((c) => c.call)).toEqual(['1H'])
+    expect(st.N[0].first).toBe(true)
+    expect(st.S[0].latest).toBe(true)
+  })
+})
+
+describe('play', () => {
+  const c = { level: 3, strain: 'NT', declarer: 'S' }
+  it('scores tricks and finds the next player', () => {
+    const r = replay(c, ['SK', 'S3', 'S7', 'S5', 'SQ', 'S6', 'S4', 'SA'])
+    expect(r.tricks).toEqual({ ns: 1, ew: 1 })
+    expect(r.next).toBe('S')
+  })
+  it('trumps beat the suit led', () => {
+    const r = replay({ level: 4, strain: 'H', declarer: 'S' }, ['SA', 'H2', 'S3', 'S4'])
+    expect(r.completed[0].winner).toBe('N')
+  })
+  it('targets: declarer to make, defence to set', () => {
+    expect(targets(c).need).toEqual({ ns: 9, ew: 5 })
+    const s = counterState(c, { ns: 8, ew: 5 }, 'ew')
+    expect(s.us).toMatchObject({ side: 'ew', count: 5, need: 5, reached: true })
+    expect(s.them.reached).toBe(false)
+  })
+})
+
+describe('orientation', () => {
+  it('viewer at the bottom', () => expect(screenSeats('W', 'viewer')).toEqual({ bottom: 'W', left: 'N', top: 'E', right: 'S' }))
+  it('compass keeps South at the bottom', () => expect(screenSeats('W', 'compass')).toEqual({ bottom: 'S', left: 'W', top: 'N', right: 'E' }))
+})
+
+describe('plans', () => {
+  const variants = SCENES.flatMap((s) => LAYOUT_KEYS.flatMap((layout) => (s.orientation === 'viewer' ? [s.viewer, altViewer(s)] : [s.viewer]).map((viewer) => ({ s, layout, viewer }))))
+  it.each(variants.map((v) => [`${v.s.id} ${v.layout} ${v.viewer || ''}`, v]))('%s: everything sits inside the canvas', (_, { s, layout, viewer }) => {
+    const plan = buildPlan(s, { layout, viewer: viewer || undefined })
+    const { w, h } = plan.canvas
+    const boxes = plan.items.flatMap((it) => (it.cards ? it.cards : [it])).filter((b) => b.w != null)
+    for (const b of boxes) {
+      expect(b.x).toBeGreaterThanOrEqual(0)
+      expect(b.y).toBeGreaterThanOrEqual(0)
+      expect(b.x + b.w).toBeLessThanOrEqual(w + 0.5)
+      expect(b.y + b.h).toBeLessThanOrEqual(h + 0.5)
+    }
+  })
+  it('a hand row never collides with the centre band', () => {
+    for (const layout of LAYOUT_KEYS) {
+      const plan = buildPlan(SCENES.find((x) => x.id === 'a1-cardplay'), { layout })
+      const trick = plan.items.filter((i) => i.type === 'trick')
+      const rows = plan.items.filter((i) => i.type === 'row').flatMap((r) => r.cards)
+      for (const t of trick) for (const c of rows) {
+        const overlap = t.x < c.x + c.w && c.x < t.x + t.w && t.y < c.y + c.h && c.y < t.y + t.h
+        expect(overlap).toBe(false)
+      }
+    }
+  })
+  it('canvases are the decided aspect ratios', () => {
+    expect(canvasFor('wide').w / canvasFor('wide').h).toBeCloseTo(16 / 9, 2)
+    expect(canvasFor('standard').w / canvasFor('standard').h).toBeCloseTo(3 / 2, 2)
+    expect(canvasFor('tall').w / canvasFor('tall').h).toBeCloseTo(3 / 4, 2)
+  })
+})

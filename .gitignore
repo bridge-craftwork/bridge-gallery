@@ -1,0 +1,4 @@
+node_modules/
+dist-gallery/
+parity-out/
+.DS_Store

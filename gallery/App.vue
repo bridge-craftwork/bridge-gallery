@@ -1,0 +1,75 @@
+<template>
+  <header class="g-head">
+    <div>
+      <h1>Bridge Gallery</h1>
+      <p class="g-sub">Every app's scenes at each supported layout, drawn live by both implementations. Nothing is captured or regenerated: change a component and reload.</p>
+    </div>
+    <div class="g-controls">
+      <div class="g-group" role="group" aria-label="Apps">
+        <button v-for="a in appTabs" :key="a.key" :aria-pressed="app === a.key" @click="app = a.key">{{ a.key === 'all' ? 'All apps' : a.key }}</button>
+      </div>
+      <div class="g-group" role="group" aria-label="Layouts">
+        <button v-for="(L, k) in LAYOUTS" :key="k" :aria-pressed="layouts.includes(k)" @click="toggle(layouts, k)">{{ L.label }}</button>
+      </div>
+      <div class="g-group" role="group" aria-label="Renderer">
+        <button v-for="r in ['vue', 'js', 'both']" :key="r" :aria-pressed="renderer === r" @click="renderer = r">{{ r === 'both' ? 'Vue + JS' : r === 'vue' ? 'Vue' : 'Plain JS' }}</button>
+      </div>
+      <label class="g-size">Size <input v-model.number="cellW" type="range" min="260" max="900" step="20"> {{ cellW }}px</label>
+    </div>
+  </header>
+
+  <main>
+    <section v-for="a in shownApps" :key="a.key" class="g-app">
+      <h2>{{ a.title }}</h2>
+      <p class="g-note">{{ a.note }}</p>
+      <div v-for="s in scenesFor(a.key)" :key="s.id" class="g-scene">
+        <h3>{{ s.phase }} <code>{{ s.id }}</code> <span class="g-orient">{{ s.orientation === 'viewer' ? 'your seat at the bottom' : 'South at the bottom' }}</span></h3>
+        <div class="g-cells">
+          <template v-for="k in layouts" :key="k">
+            <figure v-for="v in viewersFor(s)" :key="k + (v || '')" class="g-cell">
+              <div class="g-pair">
+                <div v-if="renderer !== 'js'" class="g-r">
+                  <span v-if="renderer === 'both'" class="g-tag">Vue</span>
+                  <BridgeScene :scene="s" :layout="k" :viewer="v" :width="w" :height="hgt" />
+                </div>
+                <div v-if="renderer !== 'vue'" class="g-r">
+                  <span v-if="renderer === 'both'" class="g-tag">JS</span>
+                  <JsScene :scene="s" :layout="k" :viewer="v" :width="w" :height="hgt" />
+                </div>
+              </div>
+              <figcaption>{{ LAYOUTS[k].label }}<template v-if="v"> · you sit {{ v }}</template><template v-else-if="s.orientation === 'compass'"> · teacher view</template></figcaption>
+            </figure>
+          </template>
+        </div>
+      </div>
+    </section>
+  </main>
+</template>
+
+<script setup>
+import { computed, ref, watch } from 'vue'
+import { LAYOUTS } from '../src/core/index.js'
+import { BridgeScene } from '../src/vue/index.js'
+import { APPS, SCENES, altViewer } from '../scenes/index.js'
+import JsScene from './JsScene.vue'
+
+const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem('bg.' + k)); return v ?? d } catch { return d } }
+const save = (k, v) => { try { localStorage.setItem('bg.' + k, JSON.stringify(v)) } catch { /* private mode */ } }
+
+const appTabs = [{ key: 'all' }, ...APPS]
+const app = ref(location.hash.slice(1) || load('app', 'all'))
+const layouts = ref(load('layouts', ['wide', 'standard', 'tall']))
+const renderer = ref(load('renderer', 'vue'))
+const cellW = ref(load('cellW', 420))
+watch(app, (v) => { save('app', v); history.replaceState(null, '', '#' + v) })
+watch(layouts, (v) => save('layouts', v), { deep: true })
+watch(renderer, (v) => save('renderer', v))
+watch(cellW, (v) => save('cellW', v))
+
+const toggle = (list, k) => { const i = list.indexOf(k); i >= 0 ? list.splice(i, 1) : list.push(k) }
+const shownApps = computed(() => (app.value === 'all' ? APPS : APPS.filter((a) => a.key === app.value)))
+const scenesFor = (key) => SCENES.filter((s) => s.app === key)
+const viewersFor = (s) => (s.orientation === 'viewer' ? [s.viewer, altViewer(s)] : [s.viewer])
+const hgt = computed(() => Math.round(cellW.value * 0.62))
+const w = computed(() => (renderer.value === 'both' ? Math.round(cellW.value / 2) : cellW.value))
+</script>
