@@ -69,7 +69,8 @@ export function tableGeometry(rect, corners) {
 export function buildPlan(scene, opts) {
   const orientation = opts.orientation || scene.orientation || 'compass'
   const viewer = opts.viewer || scene.viewer || null
-  const canvas = canvasFor(opts.layout, { panel: scene.panel !== false })
+  const panelMode = opts.panel || (scene.panel === false ? 'none' : scene.panel?.mode || 'compact')
+  const canvas = canvasFor(opts.layout, { panel: panelMode, chrome: !!scene.chrome && opts.chrome !== false })
   const T = canvas.table
   const G = tableGeometry(T, canvas.corners)
   const items = []
@@ -90,6 +91,7 @@ export function buildPlan(scene, opts) {
   const at = (p) => ({ x: T.x + p.x, y: T.y + p.y })
   const toAct = stage === 'bidding' ? (complete ? null : SEATS[(SEATS.indexOf(dealer) + auction.length) % 4]) : stage === 'play' && play ? play.next : null
 
+  if (canvas.chrome) add({ type: 'chrome', ...canvas.chrome, layout: opts.layout, left: scene.chrome.left || [], right: scene.chrome.right || [] })
   add({ type: 'felt', ...at({ x: 0, y: 0 }), w: T.w, h: T.h })
 
   const labelFor = (seat) => {
@@ -252,7 +254,7 @@ export function buildPlan(scene, opts) {
     const blocks = []
     const pc = scene.panel || {}
     if (pc.title) blocks.push({ type: 'title', text: pc.title })
-    if (pc.narrative) blocks.push({ type: 'text', text: pc.narrative })
+    if (pc.narrative) blocks.push({ type: 'text', paragraphs: String(pc.narrative).split(/\n\s*\n/) })
     if (stage === 'bidding' && pc.biddingBox) blocks.push({ type: 'biddingbox', ...biddingBoxState(auction, dealer) })
     if (stage !== 'bidding' && auction.length) {
       const first = orientation === 'viewer' && viewer ? lhoOf(viewer) : 'W'
@@ -262,7 +264,7 @@ export function buildPlan(scene, opts) {
     panel = { x: P.x + inset, y: P.y, w: P.w - inset, h: P.h, blocks }
   }
 
-  return { canvas: { w: canvas.w, h: canvas.h }, items, panel, meta: { stage, contract, orientation, viewer } }
+  return { canvas: { w: canvas.w, h: canvas.h }, items, panel, meta: { stage, contract, orientation, viewer, panelMode } }
 }
 
 function chipText(contract) {

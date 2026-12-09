@@ -124,7 +124,10 @@
 /* ---- panel */
 .bg-panel { padding: 22px 24px; display: flex; flex-direction: column; gap: 18px; color: var(--bg-panel-ink); background: var(--bg-panel); border-left: 1px solid var(--bg-panel-line); overflow: hidden; }
 .bg-panel h3 { margin: 0; font-size: 24px; line-height: 1.2; }
-.bg-panel .text { font-size: 20px; line-height: 1.45; margin: 0; }
+.bg-panel > * { flex: none; }
+.bg-panel .text { flex: 1 1 auto; min-height: 0; overflow-y: auto; font-size: 20px; line-height: 1.45; padding-right: 6px; }
+.bg-panel .text p { margin: 0 0 0.7em; }
+.bg-panel .text p:last-child { margin-bottom: 0; }
 .bg-panel .auction { border-collapse: collapse; width: 100%; font-family: var(--bg-font-card); font-weight: 700; font-size: 26px; text-align: center; }
 .bg-panel .auction th { font-family: var(--bg-font); font-size: 15px; color: var(--bg-panel-muted); padding: 4px; }
 .bg-panel .auction td { padding: 3px 4px; border-top: 1px solid var(--bg-panel-line); }
@@ -143,3 +146,33 @@
 .bg-bbox span.redouble { background: #2457a6; color: #fff; border-color: #2457a6; }
 .bg-stage.panel-bottom .bg-panel { border-left: 0; border-top: 1px solid var(--bg-panel-line); }
 .bg-board, .bg-counter, .bg-chip { z-index: 20; }
+
+/* ---- app chrome: title, status circles, toolbar */
+.bg-chrome {
+  display: flex; flex-wrap: wrap; align-content: center; justify-content: space-between; gap: 8px 16px;
+  padding: 0 22px; background: #ffffff; border-bottom: 1px solid var(--bg-panel-line); color: var(--bg-panel-ink); font-size: 17px;
+}
+.bg-chrome .grp { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+.bg-chrome .brand { font-weight: 800; color: #2a6b47; font-size: 19px; }
+.bg-chrome .title b { font-weight: 700; }
+.bg-chrome .title .sub { color: var(--bg-panel-muted); margin-left: 8px; }
+.bg-chrome .circles { display: inline-flex; align-items: center; gap: 5px; }
+.bg-chrome .clabel { color: var(--bg-panel-muted); font-size: 14px; margin-right: 4px; }
+.bg-chrome .dot { display: inline-block; width: 16px; height: 16px; border-radius: 50%; background: #d3d9d4; }
+.bg-chrome .dot.mastered { background: #1f9d55; }
+.bg-chrome .dot.retaining { background: #57b97f; }
+.bg-chrome .dot.learning { background: #e0a800; }
+.bg-chrome .dot.exploring { background: #f4b183; }
+.bg-chrome .dot.current { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #2a6b47; }
+.bg-chrome .btn { padding: 6px 14px; border-radius: 8px; border: 1px solid var(--bg-panel-line); background: #fff; font-size: 15px; font-weight: 600; }
+.bg-chrome .btn.primary { background: #1f7a4f; border-color: #1f7a4f; color: #fff; }
+.bg-chrome .btn.danger { color: #b3261e; border-color: #f0b4ae; background: #fff6f5; }
+.bg-chrome .btn.muted { color: #9aa39d; }
+.bg-chrome .badge { padding: 2px 10px; border-radius: 99px; font-size: 13px; font-weight: 700; letter-spacing: 0.03em; }
+.bg-chrome .badge.ok { background: #e2f1e8; color: #1f7a4f; }
+.bg-chrome .badge.info { background: #ebe7f7; color: #5b3fa8; }
+.bg-chrome .url { font-family: ui-monospace, Menlo, monospace; font-size: 13px; background: #f4f5f2; border: 1px solid var(--bg-panel-line); border-radius: 6px; padding: 5px 8px; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+.bg-chrome .avatar { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #2a6b47; color: #fff; font-weight: 700; font-size: 14px; }
+.bg-chrome .tabs { display: inline-flex; background: #eef1ee; border-radius: 10px; padding: 3px; }
+.bg-chrome .tab { padding: 5px 16px; border-radius: 8px; font-weight: 600; color: var(--bg-panel-muted); }
+.bg-chrome .tab.on { background: #1f7a4f; color: #fff; }

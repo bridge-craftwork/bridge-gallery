@@ -2,7 +2,9 @@
   <div class="bg-panel bg-abs" :style="box(panel)">
     <template v-for="(b, bi) in panel.blocks" :key="bi">
       <h3 v-if="b.type === 'title'">{{ b.text }}</h3>
-      <p v-else-if="b.type === 'text'" class="text">{{ b.text }}</p>
+      <div v-else-if="b.type === 'text'" class="text">
+        <p v-for="(para, pi) in b.paragraphs" :key="pi">{{ para }}</p>
+      </div>
       <table v-else-if="b.type === 'auction'" class="auction">
         <tbody>
           <tr><th v-for="c in b.columns" :key="c">{{ c }}</th></tr>

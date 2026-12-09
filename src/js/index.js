@@ -89,7 +89,11 @@ export function renderResult(it) {
 
 function renderPanelBlock(b) {
   if (b.type === 'title') return el('h3', null, null, b.text)
-  if (b.type === 'text') return el('p', 'text', null, b.text)
+  if (b.type === 'text') {
+    const d = el('div', 'text')
+    b.paragraphs.forEach((para) => d.append(el('p', null, null, para)))
+    return d
+  }
   if (b.type === 'auction') {
     const t = el('table', 'auction')
     const body = el('tbody')
@@ -123,7 +127,46 @@ function renderPanelBlock(b) {
   return el('div')
 }
 
+function renderPiece(p) {
+  switch (p.t) {
+    case 'brand': return el('span', 'brand', null, p.text)
+    case 'title': {
+      const e = el('span', 'title')
+      e.append(el('b', null, null, p.text))
+      if (p.sub) e.append(el('span', 'sub', null, p.sub))
+      return e
+    }
+    case 'circles': {
+      const e = el('span', 'circles')
+      if (p.label) e.append(el('span', 'clabel', null, p.label))
+      p.marks.forEach((m) => e.append(el('i', `dot ${m}`)))
+      return e
+    }
+    case 'button': return el('span', `btn ${p.style || 'plain'}`, null, p.text)
+    case 'badge': return el('span', `badge ${p.tone || 'info'}`, null, p.text)
+    case 'url': return el('span', 'url', null, p.text)
+    case 'avatar': return el('span', 'avatar', null, p.text)
+    case 'tabs': {
+      const e = el('span', 'tabs')
+      p.items.forEach((x) => e.append(el('span', x === p.active ? 'tab on' : 'tab', null, x)))
+      return e
+    }
+    default: return el('span')
+  }
+}
+
+export function renderChrome(it) {
+  const e = el('div', `bg-chrome bg-abs ${it.layout}`, box(it))
+  for (const side of ['left', 'right']) {
+    const g = el('div', `grp ${side}`)
+    it[side].forEach((p) => g.append(renderPiece(p)))
+    e.append(g)
+  }
+  return e
+}
+
 const ITEM = {
+  chrome: renderChrome,
   felt: (it) => el('div', 'bg-felt bg-abs', box(it)),
   row: (it) => it.cards.map((c) => renderCard(c, it.font)),
   side: (it) => it.cards.map((c) => renderCard(c, it.font, 'bg-mini')),

@@ -179,37 +179,23 @@ function resultText(contract, tricks, totalPlayed) {
   return diff >= 0 ? diff === 0 ? "Made" : `Made +${diff}` : `Down ${-diff}`;
 }
 const LAYOUTS = {
-  wide: {
-    label: "Wide 16:9",
-    w: 1600,
-    h: 900,
-    table: { x: 0, y: 0, w: 1180, h: 900 },
-    panel: { x: 1180, y: 0, w: 420, h: 900 },
-    corners: "table"
-  },
-  standard: {
-    label: "Standard 3:2",
-    w: 1500,
-    h: 1e3,
-    table: { x: 0, y: 0, w: 1100, h: 1e3 },
-    panel: { x: 1100, y: 0, w: 400, h: 1e3 },
-    corners: "table"
-  },
-  tall: {
-    label: "Tall 3:4",
-    w: 900,
-    h: 1200,
-    table: { x: 0, y: 0, w: 900, h: 880 },
-    panel: { x: 0, y: 880, w: 900, h: 320 },
-    corners: "panel"
-    // too narrow for corner boxes beside a 13-card row
-  }
+  wide: { label: "Wide 16:9", w: 1600, h: 900, side: "right", panel: { compact: 420, reading: 600 } },
+  standard: { label: "Standard 3:2", w: 1500, h: 1e3, side: "right", panel: { compact: 400, reading: 560 } },
+  tall: { label: "Tall 3:4", w: 900, h: 1200, side: "bottom", panel: { compact: 320, reading: 480 } }
 };
-function canvasFor(key, { panel = true } = {}) {
+const CHROME_H = { wide: 64, standard: 68, tall: 112 };
+function canvasFor(key, { panel = "compact", chrome = false } = {}) {
   const L = LAYOUTS[key];
   if (!L) throw new Error(`unknown layout: ${key}`);
-  if (panel) return { ...L, panelOn: true };
-  return { ...L, table: { x: 0, y: 0, w: L.w, h: L.h }, panel: null, panelOn: false, corners: "table" };
+  const top = chrome ? CHROME_H[key] : 0;
+  const H = L.h - top;
+  const base = { label: L.label, w: L.w, h: L.h, chrome: chrome ? { x: 0, y: 0, w: L.w, h: top } : null };
+  if (panel === "none" || panel === false) return { ...base, table: { x: 0, y: top, w: L.w, h: H }, panel: null, corners: "table" };
+  const size = L.panel[panel] ?? L.panel.compact;
+  if (L.side === "right") {
+    return { ...base, table: { x: 0, y: top, w: L.w - size, h: H }, panel: { x: L.w - size, y: top, w: size, h: H }, corners: "table" };
+  }
+  return { ...base, table: { x: 0, y: top, w: L.w, h: H - size }, panel: { x: 0, y: L.h - size, w: L.w, h: size }, corners: "panel" };
 }
 function fitScale(canvas, boxW, boxH = Infinity) {
   return Math.min(boxW / canvas.w, boxH / canvas.h);
@@ -262,9 +248,11 @@ function tableGeometry(rect, corners) {
   return { w, h, pad, cornerW, labelH, rowAvail, suitGap, ch, cw, step, topY, botY, y0, y1, sideW, mh, mw, sstep, cx0, cx1, mx: (cx0 + cx1) / 2, my: (y0 + y1) / 2 };
 }
 function buildPlan(scene, opts) {
+  var _a;
   const orientation = opts.orientation || scene.orientation || "compass";
   const viewer = opts.viewer || scene.viewer || null;
-  const canvas = canvasFor(opts.layout, { panel: scene.panel !== false });
+  const panelMode = opts.panel || (scene.panel === false ? "none" : ((_a = scene.panel) == null ? void 0 : _a.mode) || "compact");
+  const canvas = canvasFor(opts.layout, { panel: panelMode, chrome: !!scene.chrome && opts.chrome !== false });
   const T = canvas.table;
   const G = tableGeometry(T, canvas.corners);
   const items = [];
@@ -286,11 +274,12 @@ function buildPlan(scene, opts) {
   const pos = screenSeats(viewer, orientation);
   const at = (p) => ({ x: T.x + p.x, y: T.y + p.y });
   const toAct = stage === "bidding" ? complete ? null : SEATS[(SEATS.indexOf(dealer) + auction.length) % 4] : stage === "play" && play ? play.next : null;
+  if (canvas.chrome) add({ type: "chrome", ...canvas.chrome, layout: opts.layout, left: scene.chrome.left || [], right: scene.chrome.right || [] });
   add({ type: "felt", ...at({ x: 0, y: 0 }), w: T.w, h: T.h });
   const labelFor = (seat) => {
-    var _a;
+    var _a2;
     const names = scene.names || {};
-    const name = scene.aliases ? ((_a = scene.aliasNames) == null ? void 0 : _a[seat]) || SEAT_NAME[seat] : names[seat] || "";
+    const name = scene.aliases ? ((_a2 = scene.aliasNames) == null ? void 0 : _a2[seat]) || SEAT_NAME[seat] : names[seat] || "";
     const rel = orientation === "viewer" ? relation(viewer, seat) : null;
     const role = contract && stage !== "bidding" ? seat === contract.declarer ? "Declarer" : seat === partnerOf(contract.declarer) ? "Dummy" : null : null;
     return {
@@ -457,7 +446,7 @@ function buildPlan(scene, opts) {
     const blocks = [];
     const pc = scene.panel || {};
     if (pc.title) blocks.push({ type: "title", text: pc.title });
-    if (pc.narrative) blocks.push({ type: "text", text: pc.narrative });
+    if (pc.narrative) blocks.push({ type: "text", paragraphs: String(pc.narrative).split(/\n\s*\n/) });
     if (stage === "bidding" && pc.biddingBox) blocks.push({ type: "biddingbox", ...biddingBoxState(auction, dealer) });
     if (stage !== "bidding" && auction.length) {
       const first = orientation === "viewer" && viewer ? lhoOf(viewer) : "W";
@@ -466,7 +455,7 @@ function buildPlan(scene, opts) {
     }
     panel = { x: P.x + inset, y: P.y, w: P.w - inset, h: P.h, blocks };
   }
-  return { canvas: { w: canvas.w, h: canvas.h }, items, panel, meta: { stage, contract, orientation, viewer } };
+  return { canvas: { w: canvas.w, h: canvas.h }, items, panel, meta: { stage, contract, orientation, viewer, panelMode } };
 }
 function chipText(contract) {
   return { level: String(contract.level), strain: SYMBOL[contract.strain], red: isRed(contract.strain), nt: contract.strain === "NT", declarer: contract.declarer, doubled: ["", "X", "XX"][contract.doubled] };
@@ -569,7 +558,11 @@ function renderResult(it) {
 }
 function renderPanelBlock(b) {
   if (b.type === "title") return el("h3", null, null, b.text);
-  if (b.type === "text") return el("p", "text", null, b.text);
+  if (b.type === "text") {
+    const d = el("div", "text");
+    b.paragraphs.forEach((para) => d.append(el("p", null, null, para)));
+    return d;
+  }
   if (b.type === "auction") {
     const t = el("table", "auction");
     const body = el("tbody");
@@ -602,7 +595,50 @@ function renderPanelBlock(b) {
   }
   return el("div");
 }
+function renderPiece(p) {
+  switch (p.t) {
+    case "brand":
+      return el("span", "brand", null, p.text);
+    case "title": {
+      const e = el("span", "title");
+      e.append(el("b", null, null, p.text));
+      if (p.sub) e.append(el("span", "sub", null, p.sub));
+      return e;
+    }
+    case "circles": {
+      const e = el("span", "circles");
+      if (p.label) e.append(el("span", "clabel", null, p.label));
+      p.marks.forEach((m) => e.append(el("i", `dot ${m}`)));
+      return e;
+    }
+    case "button":
+      return el("span", `btn ${p.style || "plain"}`, null, p.text);
+    case "badge":
+      return el("span", `badge ${p.tone || "info"}`, null, p.text);
+    case "url":
+      return el("span", "url", null, p.text);
+    case "avatar":
+      return el("span", "avatar", null, p.text);
+    case "tabs": {
+      const e = el("span", "tabs");
+      p.items.forEach((x) => e.append(el("span", x === p.active ? "tab on" : "tab", null, x)));
+      return e;
+    }
+    default:
+      return el("span");
+  }
+}
+function renderChrome(it) {
+  const e = el("div", `bg-chrome bg-abs ${it.layout}`, box(it));
+  for (const side of ["left", "right"]) {
+    const g = el("div", `grp ${side}`);
+    it[side].forEach((p) => g.append(renderPiece(p)));
+    e.append(g);
+  }
+  return e;
+}
 const ITEM = {
+  chrome: renderChrome,
   felt: (it) => el("div", "bg-felt bg-abs", box(it)),
   row: (it) => it.cards.map((c) => renderCard(c, it.font)),
   side: (it) => it.cards.map((c) => renderCard(c, it.font, "bg-mini")),
@@ -641,6 +677,7 @@ export {
   renderBoard,
   renderCard,
   renderChip,
+  renderChrome,
   renderCounter,
   renderLabel,
   renderPlan,

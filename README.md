@@ -33,9 +33,20 @@ rendering per layout and the gallery draws instantly.
 | `standard` | 1500 × 1000 (3:2) | iPad landscape, smaller laptops |
 | `tall` | 900 × 1200 (3:4) | iPad portrait, laptop half-screen beside Zoom |
 
-Each canvas has a table area and a panel (narrative, bidding box, auction). A
-scene with `panel: false` gives the whole canvas to the table — the projector
-and recording view. Phones get a fallback, not a designed layout (not built yet).
+Each layout comes in three **panel modes**, chosen per scene:
+
+| Mode | Wide / Standard | Tall | For |
+|---|---|---|---|
+| `compact` | 420 / 400 px panel on the right | 320 px at the bottom | B and C tables: a line or two of text, bidding box, auction |
+| `reading` | 600 / 560 px on the right | 480 px at the bottom | A1: long lesson text that scrolls on its own |
+| `none` | — | — | the projector and recording views: the whole canvas is table |
+
+A scene can also carry **app chrome** — the bar above the table: A1's lesson
+frame (back to lessons, lesson title, the board circles, Prev / Next), B1's
+toolbar (deal source, invite friends, table settings), the B2 host's invite
+link and table controls, the C1 Watch · Answer · Play switch. The bar takes a
+fixed height (64 / 68 / 112 px; Tall allows two rows) and the table and panel
+sit below it. Phones get a fallback, not a designed layout (not built yet).
 
 **Two orientations.** `viewer`: your own seat at the bottom, partner opposite
 (students: B1–B3, the C1 student page). `compass`: South at the bottom

@@ -2,7 +2,8 @@
   <div class="bg-outer" :style="{ width: `${plan.canvas.w * scale}px`, height: `${plan.canvas.h * scale}px`, overflow: 'hidden' }">
     <div :class="['bg-stage', { 'panel-bottom': plan.panel && plan.panel.y > 0 }]" :style="{ width: `${plan.canvas.w}px`, height: `${plan.canvas.h}px`, transform: `scale(${scale})` }">
       <template v-for="(it, i) in plan.items" :key="i">
-        <div v-if="it.type === 'felt'" class="bg-felt bg-abs" :style="box(it)" />
+        <ChromeBar v-if="it.type === 'chrome'" :it="it" />
+        <div v-else-if="it.type === 'felt'" class="bg-felt bg-abs" :style="box(it)" />
         <template v-else-if="it.type === 'row'"><PlayingCard v-for="c in it.cards" :key="c.suit + c.rank" :card="c" :font="it.font" /></template>
         <template v-else-if="it.type === 'side'"><PlayingCard v-for="c in it.cards" :key="c.suit + c.rank" :card="c" :font="it.font" kind="bg-mini" /></template>
         <div v-else-if="it.type === 'backs'" class="bg-backs bg-abs" :style="box(it)" />
@@ -32,6 +33,7 @@ import TrickCounter from './TrickCounter.vue'
 import ContractChip from './ContractChip.vue'
 import ResultBox from './ResultBox.vue'
 import ScenePanel from './ScenePanel.vue'
+import ChromeBar from './ChromeBar.vue'
 
 const props = defineProps({
   scene: { type: Object, required: true },
