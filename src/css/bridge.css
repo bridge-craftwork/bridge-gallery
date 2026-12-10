@@ -302,3 +302,17 @@
 .bg-tilehead.compact b { font-size: 16px; }
 .bg-tilehead.compact .tchip, .bg-tilehead.compact .wait { padding: 1px 6px; font-size: 12.5px; }
 .bg-tilehead.compact .tbtn { padding: 2px 7px; font-size: 13px; }
+.bg-texthand.inline { display: flex; flex-wrap: nowrap; gap: 0.7em; }
+.bg-texthand.inline .ln { display: inline-flex; align-items: baseline; }
+.auction.tiny { font-size: 12px; border-spacing: 1px; }
+.auction.tiny th { padding: 1px; }
+.auction.tiny th .seat { font-size: 10px; }
+.auction.tiny th .nm { display: none; }
+.auction.tiny td { height: 14px; padding: 0; border-radius: 3px; line-height: 14px; }
+.auction.tiny td.pass { font-size: 10px; }
+.auction.tiny td .src { display: none; }
+.bg-tilehead.compact { font-size: 13px; }
+.bg-tilehead.compact b { font-size: 15px; }
+.bg-texthand.inline { gap: 0.55em; }
+.bg-texthand.inline.rich .rk { margin-right: 0.16em; }
+.bg-texthand.inline .s { width: 0.95em; }

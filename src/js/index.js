@@ -91,8 +91,8 @@ export function renderResult(it) {
   return e
 }
 
-export function renderAuctionGrid(g, compact = false) {
-  const t = el('table', cx('auction', compact && 'compact'))
+export function renderAuctionGrid(g, compact = false, tiny = false) {
+  const t = el('table', cx('auction', compact && 'compact', tiny && 'tiny'))
   const body = el('tbody')
   t.append(body)
   const hr = el('tr')
@@ -207,7 +207,7 @@ export function renderChrome(it) {
 }
 
 export function renderTextHand(it) {
-  const e = el('div', cx('bg-texthand', 'bg-abs', it.alignRight && 'right', it.rich && 'rich'), box(it, { fontSize: `${it.font}px`, lineHeight: `${it.lh}px` }))
+  const e = el('div', cx('bg-texthand', 'bg-abs', it.alignRight && 'right', it.rich && 'rich', it.inline && 'inline'), box(it, { fontSize: `${it.font}px`, lineHeight: `${it.lh}px` }))
   for (const l of it.lines) {
     const ln = el('div', 'ln')
     ln.append(el('span', cx('s', l.red && 'red'), null, l.symbol))
@@ -234,12 +234,13 @@ export function renderTileHead(it) {
     chipParts(c, it.contract)
     e.append(c)
   }
-  if (it.tricks) e.append(el('span', 'tchip', null, `NS ${it.tricks.ns} · EW ${it.tricks.ew}`))
+  if (it.tricks) e.append(el('span', 'tchip', null, it.short ? `${it.tricks.ns}–${it.tricks.ew}` : `NS ${it.tricks.ns} · EW ${it.tricks.ew}`))
   if (it.diverged) e.append(el('span', 'tchip div', null, `⚑ ${it.diverged}`))
   if (it.waiting) e.append(el('span', cx('wait', it.waiting.level), null, `${it.waiting.seat} ${it.waiting.text}`))
   e.append(el('span', 'spacer'))
   // compact tiles (text density) use short labels so the strip fits
   if (it.canBid) e.append(el('span', cx('tbtn', it.bidOpen && 'on'), null, 'Bid…', { act: 'tilebid' }))
+  if (it.canClaim) e.append(el('span', 'tbtn', null, 'Claim', { act: 'claim' }))
   e.append(el('span', 'tbtn', null, it.compact ? '↶' : 'Undo', { act: 'action', id: 'undo' }), el('span', 'tbtn', null, it.compact ? '⤢' : it.watched ? 'Watching' : 'Watch', { act: 'watch' }))
   return e
 }
@@ -253,8 +254,8 @@ export function renderPopup(it) {
 const ITEM = {
   chrome: renderChrome,
   tilebody: (it) => el('div', 'bg-tilebody bg-abs', box(it), null, { table: it.table }),
-  grid: (it) => { const e = el('div', 'bg-gridbox bg-abs', box(it), null, { table: it.table }); e.append(renderAuctionGrid(it.grid, true)); return e },
-  bbox: (it) => { const e = el('div', 'bg-abs', box({ x: it.x, y: it.y }, { zIndex: 45 }), null, { table: it.table }); e.append(renderBiddingBox(it)); return e },
+  grid: (it) => { const e = el('div', 'bg-gridbox bg-abs', box(it), null, { table: it.table }); e.append(renderAuctionGrid(it.grid, true, it.tiny)); return e },
+  bbox: (it) => { const e = el('div', 'bg-abs', box({ x: it.x, y: it.y }, { zIndex: 45, transform: `scale(${it.scale ?? 1})`, transformOrigin: '0 0' }), null, { table: it.table }); e.append(renderBiddingBox(it)); return e },
   tilehead: renderTileHead,
   felt: (it) => el('div', 'bg-felt bg-abs', box(it)),
   frame: (it) => el('div', 'bg-frame bg-abs', box(it)),

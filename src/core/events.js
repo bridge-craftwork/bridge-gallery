@@ -10,6 +10,7 @@
 //   { type: 'mode', mode: 'Watch' }             Watch / Answer / Play
 //   { type: 'watch', table: 'Table 2' }         a console table's Watch button
 //   { type: 'tilebid', table } / { type: 'density', value }   console UI (handled inside)
+//   { type: 'claim', table }                    a console table's Claim button
 //   any event inside a console table also carries { table }
 //   { type: 'seat', seat: 'N' }                 a nameplate
 

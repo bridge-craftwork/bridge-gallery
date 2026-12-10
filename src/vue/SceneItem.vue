@@ -2,9 +2,9 @@
   <ChromeBar v-if="it.type === 'chrome'" :it="it" />
   <div v-else-if="it.type === 'tilebody'" class="bg-tilebody bg-abs" :style="box(it)" :data-table="it.table" />
   <div v-else-if="it.type === 'grid'" class="bg-gridbox bg-abs" :style="box(it)" :data-table="it.table">
-    <AuctionGrid :g="it.grid" compact />
+    <AuctionGrid :g="it.grid" compact :tiny="!!it.tiny" />
   </div>
-  <div v-else-if="it.type === 'bbox'" class="bg-abs" :style="box({ x: it.x, y: it.y }, { zIndex: 45 })" :data-table="it.table">
+  <div v-else-if="it.type === 'bbox'" class="bg-abs" :style="box({ x: it.x, y: it.y }, { zIndex: 45, transform: `scale(${it.scale ?? 1})`, transformOrigin: '0 0' })" :data-table="it.table">
     <BiddingBox :b="it" />
   </div>
   <TileHead v-else-if="it.type === 'tilehead'" :it="it" />

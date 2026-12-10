@@ -246,9 +246,10 @@ function biddingBoxState(auction, dealer, chosen) {
   const canRedouble = (lastNonPass == null ? void 0 : lastNonPass.kind) === "double" && sideOf(lastNonPass.seat) !== sideOf(nextSeat2);
   return { minLevel, level, levels: [1, 2, 3, 4, 5, 6, 7], strains, canDouble, canRedouble };
 }
-const TILE_MIN = { cards: 540, text: 360 };
-const TILE_RATIO = { cards: 0.68, text: 0.95 };
-const HEAD_H = 40;
+const SUMMARY_MIN_W = 330;
+const SUMMARY_H = 172;
+const HEAD_H = { "4up": 40, summary: 30 };
+const DENSITY = { "4-up": "4up", "4up": "4up", cards: "4up", summary: "summary", text: "summary" };
 function buildConsolePlan(scene, opts) {
   var _a;
   const chromeRows = scene.chrome ? scene.chrome.rows ? scene.chrome.rows.length : 1 : 0;
@@ -260,11 +261,19 @@ function buildConsolePlan(scene, opts) {
     rows2.forEach((r, i) => items.push({ type: "chrome", x: 0, y: i * canvas.chrome.rowH, w: canvas.w, h: canvas.chrome.rowH, layout: opts.layout, kind: r.kind || "bar", left: r.left || [], right: r.right || [] }));
   }
   const T = canvas.table;
-  const density = ui.density || scene.density || (scene.tables.length > 10 ? "text" : "cards");
-  const gap = 14;
-  const cols = Math.max(1, Math.floor((T.w - gap) / (TILE_MIN[density] + gap)));
-  const tw = Math.floor((T.w - gap * (cols + 1) - 14) / cols);
-  const th = Math.round(tw * TILE_RATIO[density]);
+  const density = DENSITY[ui.density || scene.density || (scene.tables.length > 4 ? "summary" : "4up")];
+  const gap = 12;
+  const bar = 14;
+  let cols, tw, th;
+  if (density === "4up") {
+    cols = 2;
+    tw = Math.floor((T.w - gap * 3 - bar) / 2);
+    th = Math.max(320, Math.floor((T.h - gap * 3) / 2));
+  } else {
+    cols = Math.max(1, Math.floor((T.w - gap - bar) / (SUMMARY_MIN_W + gap)));
+    tw = Math.floor((T.w - gap * (cols + 1) - bar) / cols);
+    th = SUMMARY_H;
+  }
   const rows = Math.ceil(scene.tables.length / cols);
   const contentH = gap + rows * (th + gap);
   items.push({ type: "desk", x: T.x, y: T.y, w: T.w, h: T.h, contentH, density });
@@ -319,6 +328,7 @@ function buildTile(t, w, h, density, ui, scene) {
   const legal = stage === "play" && toAct ? new Set(legalCards(remaining[toAct], play.current)) : /* @__PURE__ */ new Set();
   const names = t.names || {};
   const bidOpen = ui.tileBid === t.name && stage === "bidding";
+  const headH = HEAD_H[density];
   const waiting = toAct && (t.waitingSec || 0) >= 30 ? { seat: toAct, text: clock(t.waitingSec), level: t.waitingSec >= 120 ? "red" : t.waitingSec >= 60 ? "amber" : "calm" } : null;
   out.push({
     // the board shows only when this table is on a different board from the class; status only when no contract says it
@@ -326,7 +336,7 @@ function buildTile(t, w, h, density, ui, scene) {
     x: 0,
     y: 0,
     w,
-    h: HEAD_H,
+    h: headH,
     name: t.name,
     board: t.sameBoard ? null : t.board,
     status: contract && stage === "play" ? null : stage === "review" ? "done" : stage,
@@ -334,23 +344,25 @@ function buildTile(t, w, h, density, ui, scene) {
     tricks: play ? play.tricks : null,
     watched: !!t.watched,
     waiting,
-    compact: density === "text",
+    compact: density === "summary",
     canBid: stage === "bidding",
+    canClaim: stage === "play",
+    short: density === "summary",
     bidOpen,
     diverged: divergedCount(auction, t.sourceAuction, t.played, t.sourcePlayed)
   });
-  const bodyY = HEAD_H;
-  const bodyH = h - HEAD_H;
+  const bodyY = headH;
+  const bodyH = h - headH;
   out.push({ type: "tilebody", x: 0, y: bodyY, w, h: bodyH, table: t.name });
-  const pad = 8;
-  const labelH = 24;
-  const labelFont = 14;
+  const pad = density === "summary" ? 5 : 8;
+  const labelH = density === "summary" ? 18 : 24;
+  const labelFont = density === "summary" ? 11 : 14;
   const label = (seat, x, y, right = false) => ({
     type: "label",
     seat,
     name: names[seat] && !["Bot", "BBA"].includes(names[seat]) ? names[seat] : "",
     bot: ["Bot", "BBA"].includes(names[seat]),
-    sub: contract && stage !== "bidding" ? seat === contract.declarer ? "Declarer" : seat === partnerOf(contract.declarer) ? "Dummy" : "" : "",
+    sub: density === "summary" ? "" : contract && stage !== "bidding" ? seat === contract.declarer ? "Declarer" : seat === partnerOf(contract.declarer) ? "Dummy" : "" : "",
     dealer: seat === dealer,
     vul: false,
     active: seat === toAct,
@@ -360,7 +372,7 @@ function buildTile(t, w, h, density, ui, scene) {
     h: labelH,
     alignRight: right
   });
-  const textHand = (seat, x, y, width, lh, right) => {
+  const textHand = (seat, x, y, width, lh, right, inline = false) => {
     const lines = SUITS.map((s) => ({
       symbol: SYMBOL[s],
       red: isRed(s),
@@ -369,9 +381,9 @@ function buildTile(t, w, h, density, ui, scene) {
         return { rank: rankLabel(r), code: s + r, ...tag ? { played: true, trick: tag.trick, lead: tag.lead, win: tag.win, diverged: tag.diverged } : {}, playable: seat === toAct && legal.has(s + r) };
       })
     }));
-    return { type: "texthand", seat, x, y, w: width, h: lh * 4, font: Math.round(lh * 0.78), lh, alignRight: right, lines, table: t.name, rich: true };
+    return { type: "texthand", seat, x, y, w: width, h: inline ? lh : lh * 4, font: Math.round(lh * 0.78), lh, alignRight: right, lines, table: t.name, rich: true, inline };
   };
-  if (density === "cards") {
+  if (density === "4up") {
     const ch = Math.round(Math.min(bodyH * 0.21, 92));
     const cw = Math.round(ch * 0.68);
     const gapS = 5;
@@ -423,23 +435,24 @@ function buildTile(t, w, h, density, ui, scene) {
     out.push(textHand("W", pad, bandY + labelH + 4, sideW, lh, false));
     out.push(label("E", w - pad, bandY, true));
     out.push(textHand("E", w - pad - sideW, bandY + labelH + 4, sideW, lh, true));
-    centre(out, { x: pad + sideW + 8, y: bandY, w: w - 2 * (pad + sideW + 8), h: bandH }, { stage, auction, dealer, t, play, contract, cw, ch, names, bidOpen });
+    centre(out, { x: pad + sideW + 8, y: bandY, w: w - 2 * (pad + sideW + 8), h: bandH }, { stage, auction, dealer, t, play, contract, cw, ch, names, bidOpen, density });
   } else {
-    const lh = Math.max(13, Math.min(20, Math.floor((bodyH - 2 * pad - 3 * labelH - 16) / 12)));
-    const handW = Math.round(w * 0.36);
+    const lh = 15;
     const nY = bodyY + pad;
-    out.push(label("N", w / 2 - handW / 2, nY));
-    out.push(textHand("N", w / 2 - handW / 2, nY + labelH + 2, handW, lh, false));
-    const sY = h - pad - lh * 4;
-    out.push(label("S", w / 2 - handW / 2, sY - labelH - 2));
-    out.push(textHand("S", w / 2 - handW / 2, sY, handW, lh, false));
-    const midY = nY + labelH + 2 + lh * 4 + 6;
-    const midH = sY - labelH - 8 - midY;
+    const lw = 70;
+    out.push(label("N", pad, nY - 1));
+    out.push(textHand("N", pad + lw, nY, w - 2 * pad - lw, lh, false, true));
+    const sY = h - pad - lh;
+    out.push(label("S", pad, sY - 1));
+    out.push(textHand("S", pad + lw, sY, w - 2 * pad - lw, lh, false, true));
+    const midY = nY + lh + 5;
+    const midH = sY - 5 - midY;
+    const sideW = Math.round(w * 0.3);
     out.push(label("W", pad, midY));
-    out.push(textHand("W", pad, midY + labelH + 2, handW * 0.8, lh, false));
+    out.push(textHand("W", pad, midY + labelH + 1, sideW, lh, false));
     out.push(label("E", w - pad, midY, true));
-    out.push(textHand("E", w - pad - handW * 0.8, midY + labelH + 2, handW * 0.8, lh, true));
-    centre(out, { x: pad + handW * 0.8 + 6, y: midY, w: w - 2 * (pad + handW * 0.8 + 6), h: midH }, { stage, auction, dealer, t, play, contract, cw: 28, ch: 40, names, bidOpen });
+    out.push(textHand("E", w - pad - sideW, midY + labelH + 1, sideW, lh, true));
+    centre(out, { x: pad + sideW + 4, y: midY, w: w - 2 * (pad + sideW + 4), h: midH }, { stage, auction, dealer, t, play, contract, cw: 22, ch: 32, names, bidOpen, density });
   }
   return out;
 }
@@ -453,7 +466,8 @@ function divergedCount(auction, srcA, played, srcP) {
   });
   return n;
 }
-function centre(out, box2, { stage, auction, dealer, t, play, contract, cw, ch, names, bidOpen }) {
+function centre(out, box2, { stage, auction, dealer, t, play, contract, cw, ch, names, bidOpen, density }) {
+  const tiny = density === "summary";
   if (stage === "bidding" || stage === "review") {
     const g = auctionRows(auction, dealer, "W");
     const src = t.sourceAuction;
@@ -474,13 +488,19 @@ function centre(out, box2, { stage, auction, dealer, t, play, contract, cw, ch, 
       lr.push({ kind: "next", side: sideOf(g.columns[nextCol]) === "ns" ? "us" : "them" });
     }
     const columns = g.columns.map((s) => ({ seat: s, side: sideOf(s) === "ns" ? "us" : "them", name: names[s] || "" }));
-    const fit = Math.max(2, Math.floor((box2.h - 30) / 26));
+    const colW = tiny ? 26 : 46;
+    const rowH = tiny ? 15 : 27;
+    const gHead = tiny ? 16 : 30;
+    const fit = Math.max(2, Math.floor((box2.h - gHead) / rowH));
     const visibleRows = rows.slice(-Math.min(4, fit));
-    out.push({ type: "grid", x: box2.x, y: box2.y + 2, w: box2.w, h: Math.min(box2.h, 30 + visibleRows.length * 28), grid: { columns, rows: visibleRows }, compact: true, table: t.name });
+    const gw = colW * 4 + 6;
+    out.push({ type: "grid", x: box2.x + (box2.w - gw) / 2, y: box2.y + 2, w: gw, h: gHead + visibleRows.length * rowH + 4, grid: { columns: tiny ? columns.map((c) => ({ ...c, name: "" })) : columns, rows: visibleRows }, compact: true, tiny, table: t.name });
     if (bidOpen) {
       const b = biddingBoxState(auction, dealer, null);
-      const bw = 372;
-      out.push({ type: "bbox", x: box2.x + box2.w / 2 - bw / 2, y: box2.y + box2.h - 190, w: bw, h: 190, table: t.name, ...b, waiting: false });
+      const scale = tiny ? 0.5 : 0.72;
+      const bw = 372 * scale;
+      const bh = 190 * scale;
+      out.push({ type: "bbox", x: box2.x + box2.w / 2 - bw / 2, y: box2.y + box2.h - bh, w: bw, h: bh, scale, table: t.name, ...b, waiting: false });
     }
   } else if (stage === "play" && play) {
     const tr = play.current.plays.length ? play.current : play.completed[play.completed.length - 1];
@@ -946,8 +966,8 @@ function renderResult(it) {
   e.append(c, el("div", "t", null, it.text));
   return e;
 }
-function renderAuctionGrid(g, compact = false) {
-  const t = el("table", cx("auction", compact && "compact"));
+function renderAuctionGrid(g, compact = false, tiny = false) {
+  const t = el("table", cx("auction", compact && "compact", tiny && "tiny"));
   const body = el("tbody");
   t.append(body);
   const hr = el("tr");
@@ -1066,7 +1086,7 @@ function renderChrome(it) {
   return e;
 }
 function renderTextHand(it) {
-  const e = el("div", cx("bg-texthand", "bg-abs", it.alignRight && "right", it.rich && "rich"), box(it, { fontSize: `${it.font}px`, lineHeight: `${it.lh}px` }));
+  const e = el("div", cx("bg-texthand", "bg-abs", it.alignRight && "right", it.rich && "rich", it.inline && "inline"), box(it, { fontSize: `${it.font}px`, lineHeight: `${it.lh}px` }));
   for (const l of it.lines) {
     const ln = el("div", "ln");
     ln.append(el("span", cx("s", l.red && "red"), null, l.symbol));
@@ -1092,11 +1112,12 @@ function renderTileHead(it) {
     chipParts(c, it.contract);
     e.append(c);
   }
-  if (it.tricks) e.append(el("span", "tchip", null, `NS ${it.tricks.ns} · EW ${it.tricks.ew}`));
+  if (it.tricks) e.append(el("span", "tchip", null, it.short ? `${it.tricks.ns}–${it.tricks.ew}` : `NS ${it.tricks.ns} · EW ${it.tricks.ew}`));
   if (it.diverged) e.append(el("span", "tchip div", null, `⚑ ${it.diverged}`));
   if (it.waiting) e.append(el("span", cx("wait", it.waiting.level), null, `${it.waiting.seat} ${it.waiting.text}`));
   e.append(el("span", "spacer"));
   if (it.canBid) e.append(el("span", cx("tbtn", it.bidOpen && "on"), null, "Bid…", { act: "tilebid" }));
+  if (it.canClaim) e.append(el("span", "tbtn", null, "Claim", { act: "claim" }));
   e.append(el("span", "tbtn", null, it.compact ? "↶" : "Undo", { act: "action", id: "undo" }), el("span", "tbtn", null, it.compact ? "⤢" : it.watched ? "Watching" : "Watch", { act: "watch" }));
   return e;
 }
@@ -1110,11 +1131,11 @@ const ITEM = {
   tilebody: (it) => el("div", "bg-tilebody bg-abs", box(it), null, { table: it.table }),
   grid: (it) => {
     const e = el("div", "bg-gridbox bg-abs", box(it), null, { table: it.table });
-    e.append(renderAuctionGrid(it.grid, true));
+    e.append(renderAuctionGrid(it.grid, true, it.tiny));
     return e;
   },
   bbox: (it) => {
-    const e = el("div", "bg-abs", box({ x: it.x, y: it.y }, { zIndex: 45 }), null, { table: it.table });
+    const e = el("div", "bg-abs", box({ x: it.x, y: it.y }, { zIndex: 45, transform: `scale(${it.scale ?? 1})`, transformOrigin: "0 0" }), null, { table: it.table });
     e.append(renderBiddingBox(it));
     return e;
   },

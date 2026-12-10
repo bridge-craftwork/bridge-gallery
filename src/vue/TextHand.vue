@@ -1,5 +1,5 @@
 <template>
-  <div :class="['bg-texthand', 'bg-abs', { right: it.alignRight, rich: it.rich }]" :style="box(it, { fontSize: `${it.font}px`, lineHeight: `${it.lh}px` })">
+  <div :class="['bg-texthand', 'bg-abs', { right: it.alignRight, rich: it.rich, inline: it.inline }]" :style="box(it, { fontSize: `${it.font}px`, lineHeight: `${it.lh}px` })">
     <div v-for="(l, i) in it.lines" :key="i" class="ln">
       <span :class="['s', { red: l.red }]">{{ l.symbol }}</span>
       <span v-if="typeof l.ranks === 'string'" class="rk">{{ l.ranks }}</span>

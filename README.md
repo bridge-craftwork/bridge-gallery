@@ -133,16 +133,18 @@ The teacher's view of every table differs from a player's (Rick, 2026-12-09):
 - **All 52 cards stay on view** through the play: played cards are dimmed and
   tagged with their trick number — gold if it won the trick, ringed if it led,
   orange if it differs from the source file's play.
-- **Any number of tables:** tiles keep one size and the desk scrolls. Two
-  densities, switchable in the toolbar: *Cards* (North–South as card rows) and
-  *Text* (all four hands as text), the default from 11 tables.
+- **Two layouts, as Shark has**, switchable in the toolbar: **4-up** (four
+  tables fill the desk with North–South as card rows; more tables scroll on in
+  fours) and **Summary** (small tiles, North–South one line of text each,
+  East–West four short lines, a narrow auction grid — 16 tables visible on a
+  16:9 screen, more scroll). Summary is the default above four tables.
 - **East–West as text** in fixed ♠ ♥ ♦ ♣ order: the suits are already on
   separate lines, so colours don't alternate.
 - **Thinking time:** after 30 seconds a tile shows who is to act and for how
   long; amber after a minute, red after two.
 - **The teacher can act for a table:** the seat to act's legal cards are
-  clickable in the tile, and **Bid…** opens a bidding box on that table. Events
-  carry `table`.
+  clickable in the tile, **Bid…** opens a bidding box sized to the tile, and
+  **Claim** (during play) claims for that table. Events carry `table`.
 - **Toolbar:** Prev / Next, Sync tables, Deal source, History, rotation, Undo,
   per-table Undo and Watch, Results, the recording window. (No bot start /
   pause.) A table on a different board from the class shows its board number.

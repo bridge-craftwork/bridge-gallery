@@ -43,7 +43,7 @@ const C1_TEACHER_CHROME = {
     { left: [{ t: 'brand', text: '♠ Tuesday class' }, { t: 'tabs', items: ['Watch', 'Answer', 'Play'], active: 'Play' }, { t: 'title', text: 'Board 1', sub: 'of 24' }, { t: 'button', text: '‹ Prev' }, { t: 'button', text: 'Next ›', style: 'primary' }, { t: 'button', text: 'Sync tables' }],
       right: [{ t: 'button', text: 'Results' }, { t: 'button', text: 'Open recording window' }, { t: 'button', text: 'End session', style: 'danger' }] },
     { left: [{ t: 'button', text: 'Deal source…' }, { t: 'button', text: 'History' }, { t: 'pill', text: 'Rotate: declarer ▾', id: 'rotation' }, { t: 'button', text: 'Undo' }],
-      right: [{ t: 'seg', act: 'density', items: ['Cards', 'Text'], active: 'Cards' }] },
+      right: [{ t: 'seg', act: 'density', items: ['4-up', 'Summary'], active: '4-up' }] },
   ],
 }
 const C1_STUDENT_CHROME = {
@@ -153,19 +153,19 @@ export const SCENES = [
 
   // ---------------- C1
   {
-    id: 'c1-console', app: 'C1', phase: 'Console: 4 tables', kind: 'console', board: 1, orientation: 'compass', density: 'cards',
+    id: 'c1-console', app: 'C1', phase: 'Console: 4-up', kind: 'console', board: 1, orientation: 'compass', density: '4up',
     chrome: C1_TEACHER_CHROME,
     tables: consoleTables(4),
     panel: { title: 'Lobby', lines: ['Ned — waiting', 'Ola — waiting', 'Seating: two per table (N/S)', 'Rotation: declarer between the humans'] },
   },
   {
-    id: 'c1-console-8', app: 'C1', phase: 'Console: 8 tables (the desk scrolls)', kind: 'console', board: 1, orientation: 'compass', density: 'cards',
+    id: 'c1-console-8', app: 'C1', phase: 'Console: 8 tables, 4-up (scrolls in fours)', kind: 'console', board: 1, orientation: 'compass', density: '4up',
     chrome: C1_TEACHER_CHROME, tables: consoleTables(8),
     panel: { title: 'Lobby', lines: ['Nobody waiting'] },
   },
   {
-    id: 'c1-console-18', app: 'C1', phase: 'Console: 18 tables, text hands', kind: 'console', board: 1, orientation: 'compass', density: 'text',
-    chrome: { rows: [C1_TEACHER_CHROME.rows[0], { ...C1_TEACHER_CHROME.rows[1], right: [{ t: 'seg', act: 'density', items: ['Cards', 'Text'], active: 'Text' }] }] },
+    id: 'c1-console-18', app: 'C1', phase: 'Console: 18 tables, summary', kind: 'console', board: 1, orientation: 'compass', density: 'summary',
+    chrome: { rows: [C1_TEACHER_CHROME.rows[0], { ...C1_TEACHER_CHROME.rows[1], right: [{ t: 'seg', act: 'density', items: ['4-up', 'Summary'], active: 'Summary' }] }] },
     tables: consoleTables(18), panel: false,
   },
   {
