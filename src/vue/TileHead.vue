@@ -12,9 +12,9 @@
     <span class="rhs">
       <span v-if="it.canBid" :class="['tbtn', { on: it.bidOpen }]" data-act="tilebid">Bid…</span>
       <span v-if="it.canClaim" class="tbtn" data-act="claim">Claim</span>
-      <span class="tbtn icon" data-act="action" data-id="restart" title="Restart this deal">↺</span>
-      <span class="tbtn icon" data-act="action" data-id="undo" title="Undo">↶</span>
-      <span :class="['tbtn', 'icon', { on: it.menuOpen }]" data-act="tilemenu" title="More for this table">⋯</span>
+      <span class="tbtn icon" data-act="action" data-id="restart" data-tip="Restart this deal" aria-label="Restart this deal">↺</span>
+      <span class="tbtn icon" data-act="action" data-id="undo" data-tip="Undo the last call or card" aria-label="Undo the last call or card">↶</span>
+      <span :class="['tbtn', 'icon', { on: it.menuOpen }]" data-act="tilemenu" data-tip="More for this table" aria-label="More for this table">⋯</span>
     </span>
   </div>
 </template>

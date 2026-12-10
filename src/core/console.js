@@ -303,8 +303,8 @@ function centre(out, box, { stage, auction, dealer, t, play, contract, cw, ch, n
     if (!tr) return
     const th = Math.round(Math.min(ch * 0.95, box.h / 2 - 2))
     const tw = Math.round(th * 0.68)
-    // in a summary tile the trick moves right of the small trick counter, which sits bottom-left
-    const reserve = tiny ? Math.round(168 * 0.3) + 4 : 0
+    // the trick moves right of the small trick counter, which sits bottom-left
+    const reserve = Math.round(168 * (tiny ? 0.3 : 0.48)) + 6
     const mx = box.x + reserve + (box.w - reserve) / 2
     const my = box.y + box.h / 2
     const spot = { N: [mx - tw / 2, box.y], S: [mx - tw / 2, box.y + box.h - th], W: [mx - tw * 1.65, my - th / 2], E: [mx + tw * 0.65, my - th / 2] }
@@ -338,8 +338,9 @@ export function statusCell(t, ui = {}) {
   const contract = complete ? finalContract(auction, dealer) : null
   const n = (t.name.match(/\d+/) || [t.name])[0]
   const base = { table: t.name, n, slow: (t.waitingSec || 0) >= 60, help: !!t.help, sel: ui.jumpTo === t.name }
-  if (complete && !contract) return { ...base, kind: 'done', code: 'P/O' }
-  if (!contract) return { ...base, kind: 'bid', code: `A-${nextSeat(dealer, auction.length)}` }
+  const who = (s) => SEAT_LONG[s]
+  if (complete && !contract) return { ...base, kind: 'done', code: 'P/O', tip: `${t.name}: passed out` }
+  if (!contract) { const s = nextSeat(dealer, auction.length); return { ...base, kind: 'bid', code: `A-${s}`, tip: `${t.name}: ${who(s)} to bid` } }
   const play = replay(contract, t.played || [])
   const done = t.stage === 'review' || (t.played || []).length >= 52
   if (done) {
@@ -348,9 +349,13 @@ export function statusCell(t, ui = {}) {
     const down = /down\s*(\d+)/i.exec(r)
     const over = /made\s*\+\s*(\d+)/i.exec(r)
     const diff = down ? -Number(down[1]) : over ? Number(over[1]) : /made/i.test(r) ? 0 : play.tricks[sideOf(contract.declarer)] - (contract.level + 6)
-    return { ...base, kind: diff >= 0 ? 'made' : 'down', code: diff === 0 ? '=' : diff > 0 ? `+${diff}` : `${diff}` }
+    const ct = `${contract.level}${contract.strain === 'NT' ? 'NT' : SYMBOL[contract.strain]} by ${who(contract.declarer)}`
+    return { ...base, kind: diff >= 0 ? 'made' : 'down', code: diff === 0 ? '=' : diff > 0 ? `+${diff}` : `${diff}`, tip: `${t.name}: ${ct}, ${diff === 0 ? 'made exactly' : diff > 0 ? `made with ${diff} over` : `down ${-diff}`}` }
   }
-  return { ...base, kind: 'play', code: `T${play.completed.length + 1}-${play.next}` }
+  const tn = play.completed.length + 1
+  return { ...base, kind: 'play', code: `T${tn}-${play.next}`, tip: `${t.name}: ${who(play.next)} to play to trick ${tn}${base.slow ? ' (thinking a while)' : ''}${base.help ? ' — asked for help' : ''}` }
 }
+
+const SEAT_LONG = { N: 'North', E: 'East', S: 'South', W: 'West' }
 
 const srcLabel = (c) => (c.kind === 'pass' ? 'Pass' : c.kind === 'bid' ? `${c.level}${SYMBOL[c.strain]}` : c.call)

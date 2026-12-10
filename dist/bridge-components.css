@@ -248,7 +248,7 @@
 .bg-chip { cursor: pointer; }
 .bg-chip.open { box-shadow: 0 0 0 3px #e8a33c; }
 .bg-chrome [data-act] { cursor: pointer; }
-.bg-chrome .btn:hover, .bg-chrome .pill:hover { filter: brightness(0.95); box-shadow: 0 0 0 2px rgb(31 122 79 / 0.25); }
+.bg-chrome .btn:hover, .bg-chrome .pill:hover { box-shadow: 0 0 0 2px rgb(31 122 79 / 0.25); } /* no filter: it would trap the tooltip under the panel */
 .bg-chrome .boards .num:hover { box-shadow: 0 0 0 3px #3b7dd8; }
 .bg-tilehead .tbtn { cursor: pointer; }
 .bg-label { cursor: default; }
@@ -374,9 +374,21 @@
 .bg-panel .st.slow { background-image: repeating-linear-gradient(135deg, rgb(198 40 40 / 0.16) 0 6px, transparent 6px 12px); }
 .bg-panel .st.help { box-shadow: 0 0 0 2px #ff7a1a; }
 .bg-panel .st.sel { box-shadow: 0 0 0 3px #2457a6; }
-.bg-panel .st:hover { filter: brightness(0.96); }
+.bg-panel .st:hover { box-shadow: 0 0 0 2px rgb(36 87 166 / 0.35); }
 .bg-tilehead.jumped { box-shadow: 0 0 0 3px #2457a6; }
 .bg-tilehead { justify-content: space-between; }
 .bg-tilehead .lhs { display: flex; align-items: center; gap: inherit; min-width: 0; overflow: hidden; flex: 1 1 auto; }
 .bg-tilehead .rhs { display: flex; align-items: center; gap: inherit; flex: none; margin-left: 6px; }
 .bg-tilehead .lhs > * { flex: none; }
+/* cells with no call (before the dealer's first call, after the last) show the table through */
+.auction td.empty { background: transparent; }
+
+/* ---- tooltips for icon-only controls (data-tip): instant, and scaled with the table so they stay readable */
+.bg-stage [data-tip] { position: relative; }
+.bg-stage [data-tip]:hover::after {
+  content: attr(data-tip); position: absolute; top: calc(100% + 6px); right: 0; z-index: 90;
+  white-space: nowrap; padding: 5px 10px; border-radius: 6px; background: #1d2420; color: #fff;
+  font-family: var(--bg-font); font-size: 14px; font-weight: 600; letter-spacing: 0; line-height: 1.2;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.3); pointer-events: none;
+}
+.bg-panel .st[data-tip]:hover::after { right: auto; left: 0; }

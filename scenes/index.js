@@ -41,7 +41,7 @@ const B3_CHROME = {
 // One bar: the class, the deal source and board, board controls; the rest is in
 // the panel's tabs (narrative, lobby, deal source, rotation) or under More.
 const C1_TEACHER_CHROME = {
-  left: [{ t: 'brand', text: '♠ Tuesday class' }, { t: 'source', text: 'Opening Leads Against NT', sub: 'Board 1 of 24' }, { t: 'button', text: '‹' }, { t: 'button', text: 'Next board ›', style: 'primary', id: 'next' }, { t: 'button', text: '↺ Restart deal', id: 'restart-all' }],
+  left: [{ t: 'brand', text: '♠ Tuesday class' }, { t: 'source', text: 'Opening Leads Against NT', sub: 'Board 1 of 24' }, { t: 'button', text: '‹', id: 'prev', title: 'Previous board' }, { t: 'button', text: 'Next board ›', style: 'primary', id: 'next' }, { t: 'button', text: '↺ Restart deal', id: 'restart-all' }],
   right: [{ t: 'seg', act: 'density', items: ['4-up', 'Summary'], active: '4-up' }, { t: 'tabs', items: ['Watch', 'Answer', 'Play'], active: 'Play' }, { t: 'button', text: '🎥 ↗', style: 'icon', id: 'recording', title: 'Open the recording window' }, { t: 'button', text: 'More ▾', id: 'more' }, { t: 'button', text: 'End', style: 'danger', id: 'end' }],
   lines: { standard: 2 }, // one line on Wide; it wraps to two on Standard (Tall rows are already two lines high)
 }

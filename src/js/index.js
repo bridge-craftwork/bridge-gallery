@@ -16,6 +16,8 @@ function el(tag, cls, style, text, data) {
   return e
 }
 const cx = (...parts) => parts.filter(Boolean).join(' ')
+// icon-only controls get a tooltip (CSS, from data-tip) and an accessible name
+const tip = (e, text) => { e.dataset.tip = text; e.setAttribute('aria-label', text) }
 
 export function renderCard(c, cls = 'bg-card') {
   const data = c.playable ? { act: 'card', card: c.code, seat: c.seat, table: c.table } : c.tag ? { act: 'trick', n: c.tag.n, table: c.table } : null
@@ -107,7 +109,7 @@ export function renderAuctionGrid(g, compact = false, tiny = false) {
     const tr = el('tr')
     for (let i = 0; i < 4; i++) {
       const c = row[i] || { kind: 'empty', side: g.columns[i].side }
-      const td = el('td', cx(c.side, c.kind === 'pass' && 'pass', c.kind === 'double' && 'dbl', c.kind === 'redouble' && 'rdbl', c.red && 'red', c.diverged && 'div', c.kind === 'next' && 'next'))
+      const td = el('td', cx(c.side, c.kind === 'empty' && 'empty', c.kind === 'pass' && 'pass', c.kind === 'double' && 'dbl', c.kind === 'redouble' && 'rdbl', c.red && 'red', c.diverged && 'div', c.kind === 'next' && 'next'))
       td.textContent = c.kind === 'empty' ? '' : c.kind === 'next' ? '?' : c.kind === 'pass' ? 'Pass' : c.lines.join('')
       if (c.source) td.append(el('span', 'src', null, c.source))
       tr.append(td)
@@ -166,7 +168,7 @@ function renderPanelBlock(b) {
     const d = el('div', 'statusgrid')
     for (const c of b.cells) {
       const s = el('span', cx('st', c.kind, c.slow && 'slow', c.help && 'help', c.sel && 'sel'), null, null, { act: 'jump', table: c.table })
-      s.title = c.table
+      tip(s, c.tip)
       s.append(el('span', 'n', null, c.n), el('span', 'c', null, c.code))
       d.append(s)
     }
@@ -225,7 +227,7 @@ function renderPiece(p) {
       p.marks.forEach((m) => e.append(el('i', `dot ${m}`)))
       return e
     }
-    case 'button': { const b = el('span', `btn ${p.style || 'plain'}`, null, p.text, { act: 'action', id: actionId(p) }); if (p.title) b.title = p.title; return b }
+    case 'button': { const b = el('span', `btn ${p.style || 'plain'}`, null, p.text, { act: 'action', id: actionId(p) }); if (p.title) { b.dataset.tip = p.title; b.setAttribute('aria-label', p.title) } return b }
     case 'source': {
       const e = el('span', 'source')
       e.append(el('b', null, null, p.text), el('span', 'sub', null, p.sub))
@@ -296,9 +298,9 @@ export function renderTileHead(it) {
   const r = el('span', 'rhs')
   if (it.canBid) r.append(el('span', cx('tbtn', it.bidOpen && 'on'), null, 'Bid…', { act: 'tilebid' }))
   if (it.canClaim) r.append(el('span', 'tbtn', null, 'Claim', { act: 'claim' }))
-  const rs = el('span', 'tbtn icon', null, '↺', { act: 'action', id: 'restart' }); rs.title = 'Restart this deal'
-  const u = el('span', 'tbtn icon', null, '↶', { act: 'action', id: 'undo' }); u.title = 'Undo'
-  const m = el('span', cx('tbtn', 'icon', it.menuOpen && 'on'), null, '⋯', { act: 'tilemenu' }); m.title = 'More for this table'
+  const rs = el('span', 'tbtn icon', null, '↺', { act: 'action', id: 'restart' }); tip(rs, 'Restart this deal')
+  const u = el('span', 'tbtn icon', null, '↶', { act: 'action', id: 'undo' }); tip(u, 'Undo the last call or card')
+  const m = el('span', cx('tbtn', 'icon', it.menuOpen && 'on'), null, '⋯', { act: 'tilemenu' }); tip(m, 'More for this table')
   r.append(rs, u, m)
   e.append(l, r)
   return e

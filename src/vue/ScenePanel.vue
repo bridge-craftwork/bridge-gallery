@@ -21,7 +21,7 @@
           :class="cx('st', c.kind, c.slow && 'slow', c.help && 'help', c.sel && 'sel')"
           data-act="jump"
           :data-table="c.table"
-          :title="c.table"
+          :data-tip="c.tip" :aria-label="c.tip"
         >
           <span class="n">{{ c.n }}</span>
           <span class="c">{{ c.code }}</span>

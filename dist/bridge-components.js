@@ -563,7 +563,7 @@ function centre(out, box2, { stage, auction, dealer, t, play, contract, cw, ch, 
     if (!tr) return;
     const th = Math.round(Math.min(ch * 0.95, box2.h / 2 - 2));
     const tw = Math.round(th * 0.68);
-    const reserve = tiny ? Math.round(168 * 0.3) + 4 : 0;
+    const reserve = Math.round(168 * (tiny ? 0.3 : 0.48)) + 6;
     const mx = box2.x + reserve + (box2.w - reserve) / 2;
     const my = box2.y + box2.h / 2;
     const spot = { N: [mx - tw / 2, box2.y], S: [mx - tw / 2, box2.y + box2.h - th], W: [mx - tw * 1.65, my - th / 2], E: [mx + tw * 0.65, my - th / 2] };
@@ -599,8 +599,12 @@ function statusCell(t, ui = {}) {
   const contract = complete ? finalContract(auction, dealer) : null;
   const n = (t.name.match(/\d+/) || [t.name])[0];
   const base = { table: t.name, n, slow: (t.waitingSec || 0) >= 60, help: !!t.help, sel: ui.jumpTo === t.name };
-  if (complete && !contract) return { ...base, kind: "done", code: "P/O" };
-  if (!contract) return { ...base, kind: "bid", code: `A-${nextSeat(dealer, auction.length)}` };
+  const who = (s) => SEAT_LONG[s];
+  if (complete && !contract) return { ...base, kind: "done", code: "P/O", tip: `${t.name}: passed out` };
+  if (!contract) {
+    const s = nextSeat(dealer, auction.length);
+    return { ...base, kind: "bid", code: `A-${s}`, tip: `${t.name}: ${who(s)} to bid` };
+  }
   const play = replay(contract, t.played || []);
   const done = t.stage === "review" || (t.played || []).length >= 52;
   if (done) {
@@ -608,10 +612,13 @@ function statusCell(t, ui = {}) {
     const down = /down\s*(\d+)/i.exec(r);
     const over = /made\s*\+\s*(\d+)/i.exec(r);
     const diff = down ? -Number(down[1]) : over ? Number(over[1]) : /made/i.test(r) ? 0 : play.tricks[sideOf(contract.declarer)] - (contract.level + 6);
-    return { ...base, kind: diff >= 0 ? "made" : "down", code: diff === 0 ? "=" : diff > 0 ? `+${diff}` : `${diff}` };
+    const ct = `${contract.level}${contract.strain === "NT" ? "NT" : SYMBOL[contract.strain]} by ${who(contract.declarer)}`;
+    return { ...base, kind: diff >= 0 ? "made" : "down", code: diff === 0 ? "=" : diff > 0 ? `+${diff}` : `${diff}`, tip: `${t.name}: ${ct}, ${diff === 0 ? "made exactly" : diff > 0 ? `made with ${diff} over` : `down ${-diff}`}` };
   }
-  return { ...base, kind: "play", code: `T${play.completed.length + 1}-${play.next}` };
+  const tn = play.completed.length + 1;
+  return { ...base, kind: "play", code: `T${tn}-${play.next}`, tip: `${t.name}: ${who(play.next)} to play to trick ${tn}${base.slow ? " (thinking a while)" : ""}${base.help ? " — asked for help" : ""}` };
 }
+const SEAT_LONG = { N: "North", E: "East", S: "South", W: "West" };
 const srcLabel = (c) => c.kind === "pass" ? "Pass" : c.kind === "bid" ? `${c.level}${SYMBOL[c.strain]}` : c.call;
 const VUL_SIDES = { None: [], NS: ["ns"], EW: ["ew"], All: ["ns", "ew"], Both: ["ns", "ew"] };
 const isVul = (vul, seat) => (VUL_SIDES[vul] || []).includes(sideOf(seat));
@@ -1007,6 +1014,10 @@ function el(tag, cls, style, text, data) {
   return e;
 }
 const cx = (...parts) => parts.filter(Boolean).join(" ");
+const tip = (e, text) => {
+  e.dataset.tip = text;
+  e.setAttribute("aria-label", text);
+};
 function renderCard(c, cls = "bg-card") {
   var _a, _b;
   const data = c.playable ? { act: "card", card: c.code, seat: c.seat, table: c.table } : c.tag ? { act: "trick", n: c.tag.n, table: c.table } : null;
@@ -1089,7 +1100,7 @@ function renderAuctionGrid(g, compact = false, tiny = false) {
     const tr = el("tr");
     for (let i = 0; i < 4; i++) {
       const c = row[i] || { kind: "empty", side: g.columns[i].side };
-      const td = el("td", cx(c.side, c.kind === "pass" && "pass", c.kind === "double" && "dbl", c.kind === "redouble" && "rdbl", c.red && "red", c.diverged && "div", c.kind === "next" && "next"));
+      const td = el("td", cx(c.side, c.kind === "empty" && "empty", c.kind === "pass" && "pass", c.kind === "double" && "dbl", c.kind === "redouble" && "rdbl", c.red && "red", c.diverged && "div", c.kind === "next" && "next"));
       td.textContent = c.kind === "empty" ? "" : c.kind === "next" ? "?" : c.kind === "pass" ? "Pass" : c.lines.join("");
       if (c.source) td.append(el("span", "src", null, c.source));
       tr.append(td);
@@ -1146,7 +1157,7 @@ function renderPanelBlock(b) {
     const d = el("div", "statusgrid");
     for (const c of b.cells) {
       const s = el("span", cx("st", c.kind, c.slow && "slow", c.help && "help", c.sel && "sel"), null, null, { act: "jump", table: c.table });
-      s.title = c.table;
+      tip(s, c.tip);
       s.append(el("span", "n", null, c.n), el("span", "c", null, c.code));
       d.append(s);
     }
@@ -1209,7 +1220,10 @@ function renderPiece(p) {
     }
     case "button": {
       const b = el("span", `btn ${p.style || "plain"}`, null, p.text, { act: "action", id: actionId(p) });
-      if (p.title) b.title = p.title;
+      if (p.title) {
+        b.dataset.tip = p.title;
+        b.setAttribute("aria-label", p.title);
+      }
       return b;
     }
     case "source": {
@@ -1289,11 +1303,11 @@ function renderTileHead(it) {
   if (it.canBid) r.append(el("span", cx("tbtn", it.bidOpen && "on"), null, "Bid…", { act: "tilebid" }));
   if (it.canClaim) r.append(el("span", "tbtn", null, "Claim", { act: "claim" }));
   const rs = el("span", "tbtn icon", null, "↺", { act: "action", id: "restart" });
-  rs.title = "Restart this deal";
+  tip(rs, "Restart this deal");
   const u = el("span", "tbtn icon", null, "↶", { act: "action", id: "undo" });
-  u.title = "Undo";
+  tip(u, "Undo the last call or card");
   const m = el("span", cx("tbtn", "icon", it.menuOpen && "on"), null, "⋯", { act: "tilemenu" });
-  m.title = "More for this table";
+  tip(m, "More for this table");
   r.append(rs, u, m);
   e.append(l, r);
   return e;
