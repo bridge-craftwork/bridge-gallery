@@ -5,6 +5,7 @@ import { createServer } from 'vite'
 import { chromium } from 'playwright'
 import pixelmatch from 'pixelmatch'
 import { PNG } from 'pngjs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 
 let server = null
 let base = process.env.PARITY_URL
@@ -59,7 +60,15 @@ for (const st of STEPS) {
   const same = JSON.stringify(events.vue) === JSON.stringify(events.js)
   const want = JSON.stringify(events.vue) === JSON.stringify(st.expect)
   const a = shots.vue, b = shots.js
-  const px = a.width === b.width && a.height === b.height ? pixelmatch(a.data, b.data, null, a.width, a.height, { threshold: 0.1 }) : -1
+  const diff = new PNG({ width: a.width, height: a.height })
+  const px = a.width === b.width && a.height === b.height ? pixelmatch(a.data, b.data, diff.data, a.width, a.height, { threshold: 0.1 }) : -1
+  if (px > 200) {
+    mkdirSync('parity-out', { recursive: true })
+    const tag = `interact-${st.scene}-${STEPS.indexOf(st)}`
+    writeFileSync(`parity-out/${tag}.diff.png`, PNG.sync.write(diff))
+    writeFileSync(`parity-out/${tag}.vue.png`, PNG.sync.write(a))
+    writeFileSync(`parity-out/${tag}.js.png`, PNG.sync.write(b))
+  }
   // static parity is exact; after clicks allow a few anti-aliasing pixels (Linux font hinting)
   if (!same || !want || px < 0 || px > 200) { failures++; console.log(`✗ ${st.scene}: events vue=${events.vue} js=${events.js} (want ${st.expect}); pixels differ: ${px}`) }
   else console.log(`✓ ${st.scene}: ${events.vue.join(', ')}`)
