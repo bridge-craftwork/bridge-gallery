@@ -54,7 +54,10 @@ for (const st of STEPS) {
       if (!window.__keepScroll) document.querySelectorAll('.bg-desk').forEach((d) => { d.scrollTop = 0 })
     })
     await page.waitForTimeout(400)
-    shots[r] = PNG.sync.read(await page.locator('.bg-outer').screenshot())
+    // console scenes: compare the desk of tables (where the clicks land). The top bar's text can
+    // land a subpixel apart on Linux after a re-render; its static rendering is covered by parity.
+    const target = (await page.locator('.bg-desk').count()) ? '.bg-desk' : '.bg-outer'
+    shots[r] = PNG.sync.read(await page.locator(target).screenshot())
     await page.close()
   }
   const same = JSON.stringify(events.vue) === JSON.stringify(events.js)
