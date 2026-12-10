@@ -140,6 +140,9 @@ describe('console status grid', () => {
     expect(statusCell({ ...done, result: 'Made +1' }).code).toBe('+1')
     expect(statusCell({ ...done, result: 'Down 2' })).toMatchObject({ code: '-2', kind: 'down' })
   })
+  it('tooltips name the player as well as the seat', () => {
+    expect(statusCell({ ...base, names: { N: 'Ana' }, auction: ['1C', '1S'] }).tip).toBe('Table 3: North (Ana) to bid')
+  })
   it('slow after a minute; help flagged', () => {
     expect(statusCell({ ...base, auction: [], waitingSec: 75, help: 'E' })).toMatchObject({ slow: true, help: true, n: '3' })
   })

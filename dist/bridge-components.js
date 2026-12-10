@@ -599,7 +599,10 @@ function statusCell(t, ui = {}) {
   const contract = complete ? finalContract(auction, dealer) : null;
   const n = (t.name.match(/\d+/) || [t.name])[0];
   const base = { table: t.name, n, slow: (t.waitingSec || 0) >= 60, help: !!t.help, sel: ui.jumpTo === t.name };
-  const who = (s) => SEAT_LONG[s];
+  const who = (s) => {
+    const nm = (t.names || {})[s];
+    return nm ? `${SEAT_LONG[s]} (${nm})` : SEAT_LONG[s];
+  };
   if (complete && !contract) return { ...base, kind: "done", code: "P/O", tip: `${t.name}: passed out` };
   if (!contract) {
     const s = nextSeat(dealer, auction.length);
