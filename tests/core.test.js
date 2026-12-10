@@ -60,7 +60,15 @@ describe('plans', () => {
   it.each(variants.map((v) => [`${v.s.id} ${v.layout} ${v.viewer || ''}`, v]))('%s: everything sits inside the canvas', (_, { s, layout, viewer }) => {
     const plan = buildPlan(s, { layout, viewer: viewer || undefined })
     const { w, h } = plan.canvas
-    const boxes = plan.items.flatMap((it) => (it.cards ? it.cards : [it])).filter((b) => b.w != null)
+    const desk = plan.items.find((i) => i.type === 'desk')
+    const inDesk = plan.items.filter((i) => i.inDesk).flatMap((it) => (it.cards ? it.cards : [it])).filter((b) => b.w != null)
+    for (const b of inDesk) {
+      // console tiles live in the scrolling desk: inside its width and its scroll height
+      expect(b.x).toBeGreaterThanOrEqual(0)
+      expect(b.x + b.w).toBeLessThanOrEqual(desk.w + 0.5)
+      expect(b.y + b.h).toBeLessThanOrEqual(desk.contentH + 0.5)
+    }
+    const boxes = plan.items.filter((i) => !i.inDesk).flatMap((it) => (it.cards ? it.cards : [it])).filter((b) => b.w != null)
     for (const b of boxes) {
       expect(b.x).toBeGreaterThanOrEqual(0)
       expect(b.y).toBeGreaterThanOrEqual(0)

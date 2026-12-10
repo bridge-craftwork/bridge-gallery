@@ -10,6 +10,8 @@ import { SUITS, SYMBOL, hcp, isRed, parseDeal, rankLabel, suitOrder } from './ca
 import { finalContract, isComplete, seatedCalls, stacksBySeat, auctionRows } from './auction.js'
 import { counterState, legalCards, remainingHands, replay, resultText } from './play.js'
 import { canvasFor, rectCanvas } from './layouts.js'
+import { biddingBoxState, callFace, chipText } from './faces.js'
+import { buildConsolePlan } from './console.js'
 import { SEATS, SEAT_NAME, partnerOf, relation, screenSeats, sideOf, lhoOf } from './seats.js'
 
 const VUL_SIDES = { None: [], NS: ['ns'], EW: ['ew'], All: ['ns', 'ew'], Both: ['ns', 'ew'] }
@@ -28,13 +30,6 @@ export function visibleSeats(scene, viewer, contract, leadMade) {
     else if (SEATS.includes(t)) out.add(t)
   }
   return out
-}
-
-function callFace(c) {
-  if (c.kind === 'pass') return { kind: 'pass', lines: ['PASS'], vertical: true }
-  if (c.kind === 'double') return { kind: 'double', lines: ['X'] }
-  if (c.kind === 'redouble') return { kind: 'redouble', lines: ['X', 'X'] }
-  return { kind: 'bid', lines: [String(c.level), SYMBOL[c.strain]], red: isRed(c.strain), nt: c.strain === 'NT' }
 }
 
 /** Table geometry for a table rect — card sizes, rows, the middle band, the centre. */
@@ -334,85 +329,12 @@ function auctionGrid(scene, auction, dealer, orientation, viewer, viewerSide) {
   }
 }
 
-// ---- C1 console: several live tables tiled, each a small full table
-function buildConsolePlan(scene, opts) {
-  const chromeRows = scene.chrome ? (scene.chrome.rows ? scene.chrome.rows.length : 1) : 0
-  const canvas = canvasFor(opts.layout, { panel: scene.panel === false ? 'none' : scene.panel?.mode || 'compact', chrome: chromeRows })
-  const items = []
-  if (canvas.chrome) {
-    const rows = scene.chrome.rows || [scene.chrome]
-    rows.forEach((r, i) => items.push({ type: 'chrome', x: 0, y: i * canvas.chrome.rowH, w: canvas.w, h: canvas.chrome.rowH, layout: opts.layout, kind: r.kind || 'bar', left: r.left || [], right: r.right || [] }))
-  }
-  const T = canvas.table
-  items.push({ type: 'desk', x: T.x, y: T.y, w: T.w, h: T.h })
-  const n = scene.tables.length
-  const cols = T.w > T.h * 1.1 ? 2 : (n > 2 ? 2 : 1)
-  const rows = Math.ceil(n / cols)
-  const gap = 16
-  const headH = 40
-  const tw = Math.floor((T.w - gap * (cols + 1)) / cols)
-  const th = Math.floor((T.h - gap * (rows + 1)) / rows)
-  scene.tables.forEach((t, i) => {
-    const x = T.x + gap + (i % cols) * (tw + gap)
-    const y = T.y + gap + Math.floor(i / cols) * (th + gap)
-    const sub = buildPlan({ ...t, show: ['all'], orientation: 'compass', panel: false, chrome: null, auctionFrame: false }, { rect: { w: tw, h: th - headH } })
-    const auction = t.auction || []
-    const contract = isComplete(auction) ? finalContract(auction, t.dealer || 'N') : null
-    const play = contract ? replay(contract, t.played || []) : null
-    const status = t.stage === 'review' || (t.played || []).length >= 52 ? 'complete' : !contract ? 'bidding' : 'play'
-    items.push({
-      type: 'tilehead', x, y, w: tw, h: headH, name: t.name, board: t.board, status,
-      contract: contract ? chipText(contract) : null, tricks: play ? play.tricks : null, watched: !!t.watched,
-    })
-    for (const it of sub.items) items.push(offset(it, x, y + headH))
-  })
-  let panel = null
-  if (canvas.panel) {
-    const P = canvas.panel
-    const pc = scene.panel || {}
-    const blocks = []
-    if (pc.title) blocks.push({ type: 'title', text: pc.title })
-    if (pc.narrative) blocks.push({ type: 'text', paragraphs: String(pc.narrative).split(/\n\s*\n/) })
-    if (pc.lines) blocks.push({ type: 'list', lines: pc.lines })
-    panel = { x: P.x, y: P.y, w: P.w, h: P.h, side: canvas.corners === 'panel' ? 'bottom' : 'right', blocks }
-  }
-  return { canvas: { w: canvas.w, h: canvas.h }, items, panel, meta: { stage: 'console' } }
-}
-
-function offset(it, dx, dy) {
-  const o = { ...it, x: it.x + dx, y: it.y + dy }
-  if (it.cards) o.cards = it.cards.map((c) => ({ ...c, x: c.x + dx, y: c.y + dy }))
-  return o
-}
-
-function chipText(contract) {
-  return { level: String(contract.level), strain: SYMBOL[contract.strain], red: isRed(contract.strain), nt: contract.strain === 'NT', declarer: contract.declarer, doubled: ['', 'X', 'XX'][contract.doubled] }
-}
-
 function boardBars(scene, pos) {
   const bars = {}
   for (const [p, seat] of Object.entries(pos)) bars[p] = isVul(scene.vul, seat)
   const dealer = scene.dealer || 'N'
   const dealerPos = Object.entries(pos).find(([, s]) => s === dealer)[0]
   return { bars, dealerPos }
-}
-
-function biddingBoxState(auction, dealer, chosen) {
-  const calls = seatedCalls(auction, dealer)
-  const lastBid = [...calls].reverse().find((c) => c.kind === 'bid')
-  const minLevel = lastBid ? lastBid.level + (lastBid.strain === 'NT' ? 1 : 0) : 1
-  const level = chosen && chosen >= minLevel ? chosen : Math.min(7, minLevel)
-  const order = ['C', 'D', 'H', 'S', 'NT']
-  const strains = order.map((s) => ({
-    s, call: `${level}${s}`, symbol: SYMBOL[s], red: isRed(s), nt: s === 'NT', level,
-    off: lastBid && level === lastBid.level && order.indexOf(s) <= order.indexOf(lastBid.strain),
-  }))
-  // a double is of the last bid, by its opponents; a redouble of a double, by the doubled side
-  const lastNonPass = [...calls].reverse().find((c) => c.kind !== 'pass')
-  const nextSeat = SEATS[(SEATS.indexOf(dealer) + calls.length) % 4]
-  const canDouble = lastNonPass?.kind === 'bid' && sideOf(lastNonPass.seat) !== sideOf(nextSeat)
-  const canRedouble = lastNonPass?.kind === 'double' && sideOf(lastNonPass.seat) !== sideOf(nextSeat)
-  return { minLevel, level, levels: [1, 2, 3, 4, 5, 6, 7], strains, canDouble, canRedouble }
 }
 
 /** Where the dealer's D sits on the board marker, by screen position. */

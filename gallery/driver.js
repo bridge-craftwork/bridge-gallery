@@ -35,6 +35,18 @@ function botMove(scene) {
 
 /** Apply a component event; returns the next scene (or the same one). */
 export function apply(scene, ev, viewer) {
+  // console: the teacher acts for one table — no bots move afterwards
+  if (scene.kind === 'console') {
+    if (!ev.table || (ev.type !== 'call' && ev.type !== 'card')) return scene
+    return {
+      ...scene,
+      tables: scene.tables.map((t) => {
+        if (t.name !== ev.table) return t
+        if (ev.type === 'call') return { ...t, auction: [...(t.auction || []), ev.call] }
+        return { ...t, played: [...(t.played || []), ev.card], waitingSec: 0 }
+      }),
+    }
+  }
   let next = scene
   if (ev.type === 'call') next = { ...scene, auction: [...(scene.auction || []), ev.call] }
   else if (ev.type === 'card') next = { ...scene, played: [...(scene.played || []), ev.card], stage: 'play' }

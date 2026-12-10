@@ -40,7 +40,7 @@
               <figcaption>
                 {{ LAYOUTS[k].label }}<template v-if="v"> · you sit {{ v }}</template><template v-else-if="s.orientation === 'compass'"> · teacher view</template>
                 <a class="g-open" :href="viewUrl(s, k, v)" target="_blank" rel="noopener">open ↗</a>
-                <a v-if="s.kind !== 'console' && s.stage !== 'review'" class="g-open" :href="viewUrl(s, k, v) + '&play=1'" target="_blank" rel="noopener">play ↗</a>
+                <a v-if="s.stage !== 'review'" class="g-open" :href="viewUrl(s, k, v) + '&play=1'" target="_blank" rel="noopener">play ↗</a>
               </figcaption>
             </figure>
           </template>

@@ -39,8 +39,12 @@ const B3_CHROME = {
   right: [{ t: 'badge', text: 'CONNECTED', tone: 'ok' }, { t: 'button', text: 'Undo' }, { t: 'button', text: '⚙ Table settings' }],
 }
 const C1_TEACHER_CHROME = {
-  left: [{ t: 'brand', text: '♠ Tuesday class' }, { t: 'tabs', items: ['Watch', 'Answer', 'Play'], active: 'Play' }, { t: 'title', text: 'Board 1', sub: 'of 24' }, { t: 'button', text: '‹' }, { t: 'button', text: '›' }],
-  right: [{ t: 'button', text: 'Results' }, { t: 'button', text: 'Open recording window' }, { t: 'button', text: 'End session', style: 'danger' }],
+  rows: [
+    { left: [{ t: 'brand', text: '♠ Tuesday class' }, { t: 'tabs', items: ['Watch', 'Answer', 'Play'], active: 'Play' }, { t: 'title', text: 'Board 1', sub: 'of 24' }, { t: 'button', text: '‹ Prev' }, { t: 'button', text: 'Next ›', style: 'primary' }, { t: 'button', text: 'Sync tables' }],
+      right: [{ t: 'button', text: 'Results' }, { t: 'button', text: 'Open recording window' }, { t: 'button', text: 'End session', style: 'danger' }] },
+    { left: [{ t: 'button', text: 'Deal source…' }, { t: 'button', text: 'History' }, { t: 'pill', text: 'Rotate: declarer ▾', id: 'rotation' }, { t: 'button', text: 'Undo' }],
+      right: [{ t: 'seg', act: 'density', items: ['Cards', 'Text'], active: 'Cards' }] },
+  ],
 }
 const C1_STUDENT_CHROME = {
   left: [{ t: 'brand', text: '♠ Tuesday class' }, { t: 'tabs', items: ['Watch', 'Answer', 'Play'], active: 'Play' }],
@@ -57,6 +61,24 @@ This is the hold-up play. Count the tricks you can afford to lose, and use the s
 
 const CLASS = { N: 'Cal', E: 'Dee', S: 'Ana', W: 'Ben' }
 const BOTS = { N: 'BBA', E: 'BBA', W: 'BBA', S: 'Rick Wilson' }
+
+// Console tables at assorted stages: some bidding, some playing, one finished;
+// a few off the source file's auction or play, and a few seats thinking a while.
+const PEOPLE = ['Ana', 'Ben', 'Cal', 'Dee', 'Eve', 'Fay', 'Gus', 'Hal', 'Ivy', 'Jo', 'Kim', 'Lou', 'May', 'Ned', 'Ola', 'Pat', 'Quin', 'Ray', 'Sue', 'Tom', 'Uma', 'Vic', 'Wes', 'Xan', 'Yul', 'Zed']
+function consoleTables(n) {
+  const out = []
+  for (let i = 0; i < n; i++) {
+    const names = { N: PEOPLE[(2 * i) % 26], S: PEOPLE[(2 * i + 1) % 26], E: i % 3 ? 'BBA' : PEOPLE[(2 * i + 7) % 26], W: i % 3 ? 'BBA' : PEOPLE[(2 * i + 9) % 26] }
+    const kind = i % 5
+    const t = { name: `Table ${i + 1}`, ...B1, names, sourceAuction: B1_AUCTION, sourcePlayed: MID }
+    if (kind === 0) out.push({ ...t, auction: ['1C', '1S', '3C'], waitingSec: i ? 75 : 0 })
+    else if (kind === 1) out.push({ ...t, auction: B1_AUCTION, played: MID, watched: i === 1 })
+    else if (kind === 2) out.push({ ...t, auction: ['1C', '1S', '2C', 'P', '3NT', 'P', 'P', 'P'], played: TRICK1, waitingSec: 145 })
+    else if (kind === 3) out.push({ ...t, board: 2, auction: B1_AUCTION, played: [...TRICK1, 'SQ', 'S6', 'S4', 'SJ'], waitingSec: 40 })
+    else out.push({ ...t, auction: B1_AUCTION, played: MID, stage: 'review', result: 'Made +1' })
+  }
+  return out
+}
 
 export const APPS = [
   { key: 'A1', title: 'A1 · Scenario Mastery', note: 'Lessons from PBN, in the lesson frame (board circles, Prev / Next). South at the bottom, as in the printed lessons; hands shown are the ones the lesson names. A reading panel with scrolling lesson text.' },
@@ -131,15 +153,20 @@ export const SCENES = [
 
   // ---------------- C1
   {
-    id: 'c1-console', app: 'C1', phase: 'Console: every table at once', kind: 'console', orientation: 'compass',
+    id: 'c1-console', app: 'C1', phase: 'Console: 4 tables', kind: 'console', board: 1, orientation: 'compass', density: 'cards',
     chrome: C1_TEACHER_CHROME,
-    tables: [
-      { name: 'Table 1', ...B1, auction: ['1C', '1S', '3C'], names: CLASS },
-      { name: 'Table 2', ...B1, auction: B1_AUCTION, played: MID, names: { N: 'Fay', E: 'Gus', S: 'Hal', W: 'Ivy' }, watched: true },
-      { name: 'Table 3', ...B1, auction: B1_AUCTION, played: TRICK1, names: { N: 'Jo', E: 'BBA', S: 'Kim', W: 'BBA' } },
-      { name: 'Table 4', ...B1, auction: B1_AUCTION, played: MID, stage: 'review', result: 'Made +1', names: { N: 'Lou', E: 'BBA', S: 'May', W: 'BBA' } },
-    ],
-    panel: { title: 'Lobby', lines: ['Ned — waiting', 'Ola — waiting', 'Seating: two per table (N/S)', 'Bots: Rulebot'] },
+    tables: consoleTables(4),
+    panel: { title: 'Lobby', lines: ['Ned — waiting', 'Ola — waiting', 'Seating: two per table (N/S)', 'Rotation: declarer between the humans'] },
+  },
+  {
+    id: 'c1-console-8', app: 'C1', phase: 'Console: 8 tables (the desk scrolls)', kind: 'console', board: 1, orientation: 'compass', density: 'cards',
+    chrome: C1_TEACHER_CHROME, tables: consoleTables(8),
+    panel: { title: 'Lobby', lines: ['Nobody waiting'] },
+  },
+  {
+    id: 'c1-console-18', app: 'C1', phase: 'Console: 18 tables, text hands', kind: 'console', board: 1, orientation: 'compass', density: 'text',
+    chrome: { rows: [C1_TEACHER_CHROME.rows[0], { ...C1_TEACHER_CHROME.rows[1], right: [{ t: 'seg', act: 'density', items: ['Cards', 'Text'], active: 'Text' }] }] },
+    tables: consoleTables(18), panel: false,
   },
   {
     id: 'c1-watch', app: 'C1', phase: 'Teacher watching a table', ...B1,

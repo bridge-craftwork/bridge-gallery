@@ -21,6 +21,9 @@
         <span v-else-if="p.t === 'badge'" :class="`badge ${p.tone || 'info'}`">{{ p.text }}</span>
         <span v-else-if="p.t === 'url'" class="url">{{ p.text }}</span>
         <span v-else-if="p.t === 'avatar'" class="avatar">{{ p.text }}</span>
+        <span v-else-if="p.t === 'seg'" class="tabs">
+          <span v-for="x in p.items" :key="x" :class="x === p.active ? 'tab on' : 'tab'" :data-act="p.act" :data-value="x.toLowerCase()">{{ x }}</span>
+        </span>
         <span v-else-if="p.t === 'tabs'" class="tabs">
           <span v-for="x in p.items" :key="x" :class="x === p.active ? 'tab on' : 'tab'" data-act="mode" :data-mode="x">{{ x }}</span>
         </span>

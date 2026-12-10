@@ -18,6 +18,7 @@ const STEPS = [
   { scene: 'a1-bidding', viewer: 'S', clicks: ['[data-act="level"][data-level="4"]', '[data-act="level"][data-level="3"]', '[data-call="3NT"]', '[data-act="card"]', '[data-act="contract"]'], expect: ['call', 'card'] },
   { scene: 'b3-defence', viewer: 'W', clicks: ['[data-act="card"]', '[data-act="action"]', '[data-act="seat"]'], expect: ['card', 'action', 'seat'] },
   { scene: 'b1-bidding', viewer: 'S', clicks: ['[data-call="XX"]', '[data-act="card"]'], expect: ['call', 'card'] },
+  { scene: 'c1-console', viewer: '', clicks: ['[data-act="tilebid"]', '[data-call="P"]', '[data-act="card"]', '[data-act="watch"]'], expect: ['call', 'card', 'watch'] },
 ]
 let failures = 0
 for (const st of STEPS) {
@@ -25,7 +26,7 @@ for (const st of STEPS) {
   const events = {}
   for (const r of ['vue', 'js']) {
     const page = await browser.newPage({ viewport: { width: 1600, height: 900 } })
-    await page.goto(`${base}/view.html?scene=${st.scene}&layout=wide&viewer=${st.viewer}&r=${r}&play=1`)
+    await page.goto(`${base}/view.html?scene=${st.scene}&layout=wide${st.viewer ? `&viewer=${st.viewer}` : ''}&r=${r}&play=1`)
     await page.waitForFunction(() => window.__ready === true)
     for (const sel of st.clicks) {
       const el = page.locator(sel).first()

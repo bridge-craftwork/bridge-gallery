@@ -18,10 +18,11 @@ function el(tag, cls, style, text, data) {
 const cx = (...parts) => parts.filter(Boolean).join(' ')
 
 export function renderCard(c, cls = 'bg-card') {
-  const e = el('div', cx(cls, 'bg-abs', c.red && 'red', c.playable && 'playable', c.dim && 'dim'), box(c), null, c.playable ? { act: 'card', card: c.code, seat: c.seat } : null)
+  const e = el('div', cx(cls, 'bg-abs', c.red && 'red', c.playable && 'playable', c.dim && 'dim'), box(c), null, c.playable ? { act: 'card', card: c.code, seat: c.seat, table: c.table } : null)
   const idx = el('div', 'bg-idx', { width: `${c.iw}px`, fontSize: `${c.font}px` })
   idx.append(el('span', 'r', null, c.rank), el('span', 's', null, c.symbol))
   e.append(idx)
+  if (c.tag) e.append(el('span', cx('tag', c.tag.lead && 'lead', c.tag.win && 'win', c.tag.diverged && 'div'), null, String(c.tag.n)))
   return e
 }
 
@@ -90,8 +91,8 @@ export function renderResult(it) {
   return e
 }
 
-export function renderAuctionGrid(g) {
-  const t = el('table', 'auction')
+export function renderAuctionGrid(g, compact = false) {
+  const t = el('table', cx('auction', compact && 'compact'))
   const body = el('tbody')
   t.append(body)
   const hr = el('tr')
@@ -105,8 +106,9 @@ export function renderAuctionGrid(g) {
     const tr = el('tr')
     for (let i = 0; i < 4; i++) {
       const c = row[i] || { kind: 'empty', side: g.columns[i].side }
-      const td = el('td', cx(c.side, c.kind === 'pass' && 'pass', c.kind === 'double' && 'dbl', c.kind === 'redouble' && 'rdbl', c.red && 'red'))
-      td.textContent = c.kind === 'empty' ? '' : c.kind === 'pass' ? 'Pass' : c.lines.join('')
+      const td = el('td', cx(c.side, c.kind === 'pass' && 'pass', c.kind === 'double' && 'dbl', c.kind === 'redouble' && 'rdbl', c.red && 'red', c.diverged && 'div', c.kind === 'next' && 'next'))
+      td.textContent = c.kind === 'empty' ? '' : c.kind === 'next' ? '?' : c.kind === 'pass' ? 'Pass' : c.lines.join('')
+      if (c.source) td.append(el('span', 'src', null, c.source))
       tr.append(td)
     }
     body.append(tr)
@@ -180,6 +182,11 @@ function renderPiece(p) {
     case 'badge': return el('span', `badge ${p.tone || 'info'}`, null, p.text)
     case 'url': return el('span', 'url', null, p.text)
     case 'avatar': return el('span', 'avatar', null, p.text)
+    case 'seg': {
+      const e = el('span', 'tabs')
+      p.items.forEach((x) => e.append(el('span', x === p.active ? 'tab on' : 'tab', null, x, { act: p.act, value: x.toLowerCase() })))
+      return e
+    }
     case 'tabs': {
       const e = el('span', 'tabs')
       p.items.forEach((x) => e.append(el('span', x === p.active ? 'tab on' : 'tab', null, x, { act: 'mode', mode: x })))
@@ -200,25 +207,40 @@ export function renderChrome(it) {
 }
 
 export function renderTextHand(it) {
-  const e = el('div', cx('bg-texthand', 'bg-abs', it.alignRight && 'right'), box(it, { fontSize: `${it.font}px`, lineHeight: `${it.lh}px` }))
+  const e = el('div', cx('bg-texthand', 'bg-abs', it.alignRight && 'right', it.rich && 'rich'), box(it, { fontSize: `${it.font}px`, lineHeight: `${it.lh}px` }))
   for (const l of it.lines) {
     const ln = el('div', 'ln')
-    ln.append(el('span', cx('s', l.red && 'red'), null, l.symbol), el('span', 'rk', null, l.ranks))
+    ln.append(el('span', cx('s', l.red && 'red'), null, l.symbol))
+    if (typeof l.ranks === 'string') ln.append(el('span', 'rk', null, l.ranks))
+    else {
+      for (const r of l.ranks) {
+        const sp = el('span', cx('rk', r.played && 'played', r.playable && 'playable', r.diverged && 'div'), null, r.rank, r.playable ? { act: 'card', card: r.code, seat: it.seat, table: it.table } : null)
+        if (r.played) sp.append(el('sup', cx(r.lead && 'lead', r.win && 'win'), null, String(r.trick)))
+        ln.append(sp)
+      }
+    }
     e.append(ln)
   }
   return e
 }
 
 export function renderTileHead(it) {
-  const e = el('div', cx('bg-tilehead', 'bg-abs', it.watched && 'watched'), box(it))
-  e.append(el('b', null, null, it.name), el('span', 'tchip', null, `Bd ${it.board}`), el('span', cx('tchip', it.status), null, it.status))
+  const e = el('div', cx('bg-tilehead', 'bg-abs', it.watched && 'watched', it.compact && 'compact'), box(it), null, { table: it.name })
+  e.append(el('b', null, null, it.name))
+  if (it.board) e.append(el('span', 'tchip board', null, `Bd ${it.board}`))
+  if (it.status) e.append(el('span', cx('tchip', it.status), null, it.status))
   if (it.contract) {
     const c = el('span', 'tchip contract')
     chipParts(c, it.contract)
     e.append(c)
   }
   if (it.tricks) e.append(el('span', 'tchip', null, `NS ${it.tricks.ns} · EW ${it.tricks.ew}`))
-  e.append(el('span', 'spacer'), el('span', 'tbtn', null, it.watched ? 'Watching' : 'Watch', { act: 'watch', table: it.name }))
+  if (it.diverged) e.append(el('span', 'tchip div', null, `⚑ ${it.diverged}`))
+  if (it.waiting) e.append(el('span', cx('wait', it.waiting.level), null, `${it.waiting.seat} ${it.waiting.text}`))
+  e.append(el('span', 'spacer'))
+  // compact tiles (text density) use short labels so the strip fits
+  if (it.canBid) e.append(el('span', cx('tbtn', it.bidOpen && 'on'), null, 'Bid…', { act: 'tilebid' }))
+  e.append(el('span', 'tbtn', null, it.compact ? '↶' : 'Undo', { act: 'action', id: 'undo' }), el('span', 'tbtn', null, it.compact ? '⤢' : it.watched ? 'Watching' : 'Watch', { act: 'watch' }))
   return e
 }
 
@@ -230,7 +252,9 @@ export function renderPopup(it) {
 
 const ITEM = {
   chrome: renderChrome,
-  desk: (it) => el('div', 'bg-desk bg-abs', box(it)),
+  tilebody: (it) => el('div', 'bg-tilebody bg-abs', box(it), null, { table: it.table }),
+  grid: (it) => { const e = el('div', 'bg-gridbox bg-abs', box(it), null, { table: it.table }); e.append(renderAuctionGrid(it.grid, true)); return e },
+  bbox: (it) => { const e = el('div', 'bg-abs', box({ x: it.x, y: it.y }, { zIndex: 45 }), null, { table: it.table }); e.append(renderBiddingBox(it)); return e },
   tilehead: renderTileHead,
   felt: (it) => el('div', 'bg-felt bg-abs', box(it)),
   frame: (it) => el('div', 'bg-frame bg-abs', box(it)),
@@ -253,10 +277,20 @@ export function renderPlan(container, plan, { width, height } = {}) {
   const scale = width ? fitScale(plan.canvas, width, height ?? Infinity) : 1
   const outer = el('div', 'bg-outer', { width: `${plan.canvas.w * scale}px`, height: `${plan.canvas.h * scale}px`, overflow: 'hidden' })
   const stage = el('div', cx('bg-stage', plan.panel?.side === 'bottom' && 'panel-bottom'), { width: `${plan.canvas.w}px`, height: `${plan.canvas.h}px`, transform: `scale(${scale})` })
+  let desk = null
   for (const it of plan.items) {
+    if (it.type === 'desk') {
+      // the console's scrolling desk: tiles go inside it
+      const d = el('div', 'bg-desk bg-abs', box(it))
+      desk = el('div', 'bg-desk-inner', { height: `${it.contentH}px` })
+      d.append(desk)
+      stage.append(d)
+      continue
+    }
     const out = ITEM[it.type] ? ITEM[it.type](it) : null
-    if (Array.isArray(out)) stage.append(...out)
-    else if (out) stage.append(out)
+    const host = it.inDesk && desk ? desk : stage
+    if (Array.isArray(out)) host.append(...out)
+    else if (out) host.append(out)
   }
   if (plan.panel) {
     const p = el('div', 'bg-panel bg-abs', box(plan.panel))

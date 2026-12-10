@@ -9,9 +9,21 @@
 //   { type: 'board', n: 5 }                     a board circle
 //   { type: 'mode', mode: 'Watch' }             Watch / Answer / Play
 //   { type: 'watch', table: 'Table 2' }         a console table's Watch button
+//   { type: 'tilebid', table } / { type: 'density', value }   console UI (handled inside)
+//   any event inside a console table also carries { table }
 //   { type: 'seat', seat: 'N' }                 a nameplate
 
 export function eventFrom(target, root) {
+  const ev = baseEvent(target, root)
+  if (!ev) return null
+  // events inside a console table carry the table's name
+  for (let n = target; n && n !== root && n.nodeType === 1; n = n.parentElement) {
+    if (n.dataset && n.dataset.table) { ev.table = n.dataset.table; break }
+  }
+  return ev
+}
+
+function baseEvent(target, root) {
   for (let n = target; n && n !== root && n.nodeType === 1; n = n.parentElement) {
     const d = n.dataset
     if (!d || !d.act) continue
@@ -22,9 +34,9 @@ export function eventFrom(target, root) {
       case 'board': return { type: 'board', n: Number(d.n) }
       case 'action': return { type: 'action', id: d.id }
       case 'mode': return { type: 'mode', mode: d.mode }
-      case 'watch': return { type: 'watch', table: d.table }
+      case 'watch': return { type: 'watch' }
       case 'seat': return { type: 'seat', seat: d.seat }
-      default: return { type: d.act }
+      default: return d.value != null ? { type: d.act, value: d.value } : { type: d.act }
     }
   }
   return null
@@ -37,5 +49,8 @@ export const actionId = (p) => p.id || String(p.text).toLowerCase().replace(/[^a
 export function uiReduce(ui, ev) {
   if (ev.type === 'level') return { ...ui, level: ev.level }
   if (ev.type === 'contract') return { ...ui, auctionOpen: !ui.auctionOpen }
+  // console: open a bidding box on one table to bid for it; switch tile density
+  if (ev.type === 'tilebid') return { ...ui, tileBid: ui.tileBid === ev.table ? null : ev.table }
+  if (ev.type === 'density') return { ...ui, density: ev.value }
   return null
 }

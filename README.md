@@ -124,6 +124,29 @@ scene they are given. In the gallery, **play ↗** opens a scene with a
 placeholder driver (`gallery/driver.js`) so you can click through an auction
 and the play; other seats pass and play their lowest legal card.
 
+## The C1 console
+
+The teacher's view of every table differs from a player's (Rick, 2026-12-09):
+
+- **Auction as a grid** (teachers read grids), with calls that differ from the
+  source file outlined and the source call shown struck through beneath.
+- **All 52 cards stay on view** through the play: played cards are dimmed and
+  tagged with their trick number — gold if it won the trick, ringed if it led,
+  orange if it differs from the source file's play.
+- **Any number of tables:** tiles keep one size and the desk scrolls. Two
+  densities, switchable in the toolbar: *Cards* (North–South as card rows) and
+  *Text* (all four hands as text), the default from 11 tables.
+- **East–West as text** in fixed ♠ ♥ ♦ ♣ order: the suits are already on
+  separate lines, so colours don't alternate.
+- **Thinking time:** after 30 seconds a tile shows who is to act and for how
+  long; amber after a minute, red after two.
+- **The teacher can act for a table:** the seat to act's legal cards are
+  clickable in the tile, and **Bid…** opens a bidding box on that table. Events
+  carry `table`.
+- **Toolbar:** Prev / Next, Sync tables, Deal source, History, rotation, Undo,
+  per-table Undo and Watch, Results, the recording window. (No bot start /
+  pause.) A table on a different board from the class shows its board number.
+
 ## Commands
 
 ```sh
