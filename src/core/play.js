@@ -85,3 +85,13 @@ export function resultText(contract, tricks, totalPlayed) {
   const diff = got - need[declarerSide]
   return diff >= 0 ? (diff === 0 ? 'Made' : `Made +${diff}`) : `Down ${-diff}`
 }
+
+/** Cards a hand may play to the current trick: follow suit if you can. */
+export function legalCards(hand, current) {
+  const all = []
+  for (const s of ['S', 'H', 'D', 'C']) for (const r of hand[s]) all.push(s + r)
+  if (!current || !current.plays.length || current.plays.length === 4) return all
+  const led = current.plays[0].card[0]
+  const follow = all.filter((c) => c[0] === led)
+  return follow.length ? follow : all
+}

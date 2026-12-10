@@ -98,12 +98,39 @@ East–West as text hands), and B1 includes the auction popped up from the
 contract during play. The live auction is drawn in a framed box; the auction
 grid colours your side and theirs and names each seat.
 
+## Interaction
+
+Clicks become events, the same in both implementations (`src/core/events.js`):
+`card`, `call`, `action` (chrome buttons), `board` (board circles), `mode`
+(Watch / Answer / Play), `watch` (a console table), `seat` (a nameplate). The
+table handles two things itself: choosing a bidding-box level, and opening the
+auction from the contract chip. Only legal cards are playable on your turn
+(follow suit), with the rest dimmed; declarer also plays dummy's cards. X and
+XX are offered only when they're legal.
+
+```js
+// plain JS
+const t = createTable(el, scene, { layout: 'wide', viewer: 'S', width: 1200, on: (ev) => {
+  if (ev.type === 'card') t.update(playCard(scene, ev.card))
+} })
+```
+```vue
+<!-- Vue -->
+<BridgeScene :scene="scene" layout="wide" viewer="S" interactive @card="onCard" @call="onCall" />
+```
+
+The host owns the game: the components report what was clicked and draw the
+scene they are given. In the gallery, **play ↗** opens a scene with a
+placeholder driver (`gallery/driver.js`) so you can click through an auction
+and the play; other seats pass and play their lowest legal card.
+
 ## Commands
 
 ```sh
 npm run dev            # the gallery at http://localhost:5173
 npm test               # core unit tests, including "every item inside the canvas"
 npm run parity         # Vue and plain JS draw identical pixels
+npm run interact       # the same clicks give the same events and pixels in both
 npm run build:vendor   # dist/bridge-components.{js,css}
 npm run build:gallery  # static gallery in dist-gallery/ (CI publishes it to Pages)
 ```

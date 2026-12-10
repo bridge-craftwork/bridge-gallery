@@ -19,11 +19,11 @@ const B2 = {
 }
 
 // App chrome per app: what sits above the table in the real app.
-const BOARD_MARKS = { 1: 'mastered', 2: 'mastered', 3: 'retaining', 4: 'learning' }
+const BOARD_MARKS = { 1: 'mastered star', 2: 'mastered star', 3: 'mastered star', 4: 'mastered star-grey', 6: 'mastered', 7: 'mastered star', 8: 'retaining', 9: 'learning', 15: 'mastered' }
 const A1_CHROME = {
   rows: [
     { kind: 'lesson-head', left: [{ t: 'heading', text: 'Baker Bridge - Notrump Play' }], right: [{ t: 'pill', text: 'Progress' }, { t: 'pill', text: 'Accomplishments', tone: 'green' }, { t: 'pill', text: 'Baker Bridge', tone: 'blue' }, { t: 'pill', text: 'Lobby', tone: 'orange' }, { t: 'avatar', text: 'PP' }] },
-    { kind: 'boards-row', left: [{ t: 'boards', intro: true, count: 20, current: 5, marks: BOARD_MARKS }], right: [] },
+    { kind: 'boards-row', span: 'table', left: [{ t: 'boards', intro: true, count: 20, current: 5, marks: BOARD_MARKS }], right: [] },
   ],
 }
 const B1_CHROME = {

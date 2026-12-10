@@ -8,7 +8,7 @@
 
 import { SUITS, SYMBOL, hcp, isRed, parseDeal, rankLabel, suitOrder } from './cards.js'
 import { finalContract, isComplete, seatedCalls, stacksBySeat, auctionRows } from './auction.js'
-import { counterState, remainingHands, replay, resultText } from './play.js'
+import { counterState, legalCards, remainingHands, replay, resultText } from './play.js'
 import { canvasFor, rectCanvas } from './layouts.js'
 import { SEATS, SEAT_NAME, partnerOf, relation, screenSeats, sideOf, lhoOf } from './seats.js'
 
@@ -41,7 +41,7 @@ function callFace(c) {
 export function tableGeometry(rect, corners, { mini = false } = {}) {
   const { w, h } = rect
   const pad = Math.round(Math.min(w, h) * 0.022)
-  const cornerW = corners === 'table' ? (mini ? 0 : 150) : 0
+  const cornerW = corners === 'table' ? (mini ? 0 : 200) : 0
   const labelH = mini ? 26 : 40
   // the board marker and trick counter sit at the left; rows keep clear of them
   const rowAvail = w - 2 * pad - cornerW
@@ -78,8 +78,8 @@ export function buildPlan(scene, opts = {}) {
   const orientation = opts.orientation || scene.orientation || 'compass'
   const viewer = opts.viewer || scene.viewer || null
   const panelMode = opts.panel || (scene.panel === false ? 'none' : scene.panel?.mode || 'compact')
-  const chromeRows = scene.chrome && opts.chrome !== false ? (scene.chrome.rows ? scene.chrome.rows.length : 1) : 0
-  const canvas = opts.rect ? rectCanvas(opts.rect.w, opts.rect.h) : canvasFor(opts.layout, { panel: panelMode, chrome: chromeRows })
+  const chromeList = scene.chrome && opts.chrome !== false ? (scene.chrome.rows || [scene.chrome]) : []
+  const canvas = opts.rect ? rectCanvas(opts.rect.w, opts.rect.h) : canvasFor(opts.layout, { panel: panelMode, chrome: chromeList.length, tableRows: chromeList.filter((r) => r.span === 'table').length })
   const mini = !!opts.rect
   const T = canvas.table
   const G = tableGeometry(T, canvas.corners, { mini })
@@ -101,10 +101,17 @@ export function buildPlan(scene, opts = {}) {
   const at = (p) => ({ x: T.x + p.x, y: T.y + p.y })
   const toAct = stage === 'bidding' ? (complete ? null : SEATS[(SEATS.indexOf(dealer) + auction.length) % 4]) : stage === 'play' && play ? play.next : null
   const cardFont = Math.round(G.cw * 0.6)
+  const ui = opts.ui || {}
+  // Who the viewer controls: their own seat, and dummy when they are declarer.
+  // `humanSeats` (e.g. for a shared table) overrides; `scene.playable` turns it on.
+  const humans = new Set(opts.humanSeats || scene.humanSeats || (viewer ? [viewer] : []))
+  const controls = (seat) => humans.has(seat) || (!!contract && humans.has(contract.declarer) && seat === partnerOf(contract.declarer))
+  const legal = stage === 'play' && play && toAct && (scene.playable || opts.interactive) && controls(toAct)
+    ? new Set(legalCards(hands[toAct], play.current)) : new Set()
+  const canPlay = (seat, s, r) => seat === toAct && legal.has(s + r)
 
   if (canvas.chrome) {
-    const rows = scene.chrome.rows || [scene.chrome]
-    rows.forEach((r, i) => add({ type: 'chrome', x: 0, y: i * canvas.chrome.rowH, w: canvas.w, h: canvas.chrome.rowH, layout: opts.layout, kind: r.kind || 'bar', left: r.left || [], right: r.right || [] }))
+    chromeList.forEach((r, i) => add({ type: 'chrome', x: 0, y: i * canvas.chrome.rowH, w: r.span === 'table' ? T.w : canvas.w, h: canvas.chrome.rowH, layout: opts.layout, kind: r.kind || 'bar', left: r.left || [], right: r.right || [] }))
   }
   add({ type: 'felt', ...at({ x: 0, y: 0 }), w: T.w, h: T.h })
 
@@ -135,11 +142,11 @@ export function buildPlan(scene, opts = {}) {
       const width = n ? G.cw + (n - 1) * G.step + (order.length - 1) * G.suitGap : 0
       let x = Math.max(G.pad + G.cornerW, (G.w - width) / 2)
       const cards = []
-      const playable = scene.playable && seat === toAct
+      const myTurn = seat === toAct && legal.size > 0
       order.forEach((s, si) => {
         if (si) x += G.suitGap
         hand[s].forEach((r) => {
-          cards.push({ suit: s, rank: rankLabel(r), red: isRed(s), symbol: SYMBOL[s], ...at({ x, y: rowY }), w: G.cw, h: G.ch, iw: Math.min(G.step, G.cw), font: cardFont, playable })
+          cards.push({ suit: s, rank: rankLabel(r), red: isRed(s), symbol: SYMBOL[s], ...at({ x, y: rowY }), w: G.cw, h: G.ch, iw: Math.min(G.step, G.cw), font: cardFont, code: s + r, playable: canPlay(seat, s, r), dim: myTurn && !canPlay(seat, s, r), seat })
           x += G.step
         })
       })
@@ -173,7 +180,6 @@ export function buildPlan(scene, opts = {}) {
       const cards = []
       let y = G.y0 + G.labelH + 6
       const base = Math.round(G.mw * 0.6)
-      let z = 1
       for (const s of suitOrder(hand, trump)) {
         const list = hand[s]
         const step = list.length > 1 ? Math.min(Math.round(G.mw * 0.6), Math.floor((G.sideW - G.mw) / (list.length - 1))) : G.mw
@@ -181,7 +187,7 @@ export function buildPlan(scene, opts = {}) {
         const width = G.mw + (list.length - 1) * step
         let x = right ? G.w - G.pad - width : G.pad
         for (const r of list) {
-          cards.push({ suit: s, rank: rankLabel(r), red: isRed(s), symbol: SYMBOL[s], ...at({ x, y }), w: G.mw, h: G.mh, iw: Math.min(step, G.mw), font, z: z++, playable: scene.playable && seat === toAct })
+          cards.push({ suit: s, rank: rankLabel(r), red: isRed(s), symbol: SYMBOL[s], ...at({ x, y }), w: G.mw, h: G.mh, iw: Math.min(step, G.mw), font, code: s + r, playable: canPlay(seat, s, r), dim: seat === toAct && legal.size > 0 && !canPlay(seat, s, r), seat })
           x += step
         }
         y += G.rowStep
@@ -257,7 +263,7 @@ export function buildPlan(scene, opts = {}) {
   }
 
   // ---- corners: board marker (top left), trick counter + contract chip (bottom left)
-  const k = mini ? 0.55 : G.ch / 135
+  const k = mini ? 0.55 : Math.min(1.08, G.ch / 135) // corner boxes stay inside the 200px corner
   const bs = Math.round(96 * Math.max(0.5, k))
   const counterW = Math.round(168 * k)
   const counterH = Math.round(124 * k)
@@ -284,9 +290,9 @@ export function buildPlan(scene, opts = {}) {
       them: { ...cs.them, x: themX, y: themY, w: counterW - themX, h: counterH - themY, padBottom: Math.round(8 * k), padLeft: usW - themX },
     })
     const chipAt = { x: counterAt.x, y: counterAt.y + counterH + 10 }
-    add({ type: 'chip', ...chipAt, h: chipH, font: Math.round(chipH * 0.72), ...chipText(contract) })
+    add({ type: 'chip', ...chipAt, h: chipH, font: Math.round(chipH * 0.72), open: !!ui.auctionOpen, ...chipText(contract) })
     // the auction pops up from the contract chip (IntoBridge does this on a click)
-    if (scene.auctionPopup) {
+    if (scene.auctionPopup || ui.auctionOpen) {
       const grid = auctionGrid(scene, auction, dealer, orientation, viewer, viewerSide)
       const pw = 480
       const ph = 64 + (grid.rows.length + 1) * 47
@@ -305,7 +311,7 @@ export function buildPlan(scene, opts = {}) {
     if (pc.title) blocks.push({ type: 'title', text: pc.title })
     if (pc.narrative) blocks.push({ type: 'text', paragraphs: String(pc.narrative).split(/\n\s*\n/) })
     if (pc.lines) blocks.push({ type: 'list', lines: pc.lines })
-    if (stage === 'bidding' && pc.biddingBox) blocks.push({ type: 'biddingbox', ...biddingBoxState(auction, dealer) })
+    if (stage === 'bidding' && pc.biddingBox) blocks.push({ type: 'biddingbox', ...biddingBoxState(auction, dealer, ui.level), waiting: !!toAct && humans.size > 0 && !humans.has(toAct) })
     if (stage !== 'bidding' && auction.length && pc.auction !== false) blocks.push({ type: 'auction', ...auctionGrid(scene, auction, dealer, orientation, viewer, viewerSide) })
     panel = { x: P.x + inset, y: P.y, w: P.w - inset, h: P.h, side: canvas.corners === 'panel' ? 'bottom' : 'right', blocks }
   }
@@ -321,7 +327,8 @@ function auctionGrid(scene, auction, dealer, orientation, viewer, viewerSide) {
   return {
     columns: g.columns.map((s) => ({
       seat: s, side: sideOf(s) === viewerSide ? 'us' : 'them',
-      name: scene.aliases ? SEAT_NAME[s] : (orientation === 'viewer' && s === viewer ? 'You' : names[s] || SEAT_NAME[s]),
+      // label the viewer's partner as well as the viewer: who bid what is the point of the grid
+      name: scene.aliases ? SEAT_NAME[s] : viewer ? relation(viewer, s) : names[s] || SEAT_NAME[s],
     })),
     rows: g.rows.map((r) => r.map((c, i) => (c ? { ...callFace(c), side: sideOf(c.seat) === viewerSide ? 'us' : 'them' } : { kind: 'empty', side: sideOf(g.columns[i]) === viewerSide ? 'us' : 'them' }))),
   }
@@ -390,19 +397,22 @@ function boardBars(scene, pos) {
   return { bars, dealerPos }
 }
 
-function biddingBoxState(auction, dealer) {
+function biddingBoxState(auction, dealer, chosen) {
   const calls = seatedCalls(auction, dealer)
   const lastBid = [...calls].reverse().find((c) => c.kind === 'bid')
   const minLevel = lastBid ? lastBid.level + (lastBid.strain === 'NT' ? 1 : 0) : 1
-  const level = Math.min(7, minLevel)
+  const level = chosen && chosen >= minLevel ? chosen : Math.min(7, minLevel)
   const order = ['C', 'D', 'H', 'S', 'NT']
   const strains = order.map((s) => ({
-    s, symbol: SYMBOL[s], red: isRed(s), nt: s === 'NT', level,
+    s, call: `${level}${s}`, symbol: SYMBOL[s], red: isRed(s), nt: s === 'NT', level,
     off: lastBid && level === lastBid.level && order.indexOf(s) <= order.indexOf(lastBid.strain),
   }))
-  const last = calls[calls.length - 1]
-  const canDouble = last?.kind === 'bid'
-  return { minLevel, level, levels: [1, 2, 3, 4, 5, 6, 7], strains, canDouble, canRedouble: last?.kind === 'double' }
+  // a double is of the last bid, by its opponents; a redouble of a double, by the doubled side
+  const lastNonPass = [...calls].reverse().find((c) => c.kind !== 'pass')
+  const nextSeat = SEATS[(SEATS.indexOf(dealer) + calls.length) % 4]
+  const canDouble = lastNonPass?.kind === 'bid' && sideOf(lastNonPass.seat) !== sideOf(nextSeat)
+  const canRedouble = lastNonPass?.kind === 'double' && sideOf(lastNonPass.seat) !== sideOf(nextSeat)
+  return { minLevel, level, levels: [1, 2, 3, 4, 5, 6, 7], strains, canDouble, canRedouble }
 }
 
 /** Where the dealer's D sits on the board marker, by screen position. */

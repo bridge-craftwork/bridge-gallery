@@ -236,3 +236,21 @@
 .bg-texthand .s { display: inline-block; width: 1.1em; text-align: center; color: #fff; }
 .bg-texthand .s.red { color: #ff8a80; }
 .bg-texthand .rk { letter-spacing: 0.04em; }
+
+/* ---- interaction: what can be clicked, and feedback when it is */
+.bg-card.playable, .bg-mini.playable { cursor: pointer; transition: transform 0.12s ease, box-shadow 0.12s ease; }
+.bg-card.playable:hover, .bg-mini.playable:hover { transform: translateY(-14px); box-shadow: 0 8px 16px rgb(0 0 0 / 0.35); z-index: 30; }
+.bg-card.dim, .bg-mini.dim { filter: brightness(0.72) saturate(0.7); }
+.bg-bbox [data-act] { cursor: pointer; }
+.bg-bbox [data-act]:hover { box-shadow: 0 0 0 3px #e8a33c; }
+.bg-bbox.waiting { opacity: 0.55; }
+.bg-chip { cursor: pointer; }
+.bg-chip.open { box-shadow: 0 0 0 3px #e8a33c; }
+.bg-chrome [data-act] { cursor: pointer; }
+.bg-chrome .btn:hover, .bg-chrome .pill:hover { filter: brightness(0.95); box-shadow: 0 0 0 2px rgb(31 122 79 / 0.25); }
+.bg-chrome .boards .num:hover { box-shadow: 0 0 0 3px #3b7dd8; }
+.bg-tilehead .tbtn { cursor: pointer; }
+.bg-label { cursor: default; }
+.bg-chrome .boards .num { position: relative; }
+.bg-chrome .boards .num.star::after, .bg-chrome .boards .num.star-grey::after { content: "★"; position: absolute; top: -9px; right: -6px; font-size: 15px; color: #f2c014; text-shadow: 0 0 2px #fff; }
+.bg-chrome .boards .num.star-grey::after { color: #c9cec9; }

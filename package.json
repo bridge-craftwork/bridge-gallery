@@ -12,17 +12,30 @@
     "./css": "./src/css/bridge.css",
     "./scenes": "./scenes/index.js"
   },
-  "files": ["src/", "scenes/", "dist/"],
-  "engines": { "node": ">=22" },
+  "files": [
+    "src/",
+    "scenes/",
+    "dist/"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "vite gallery",
     "build:gallery": "vite build gallery --outDir ../dist-gallery --emptyOutDir",
     "build:vendor": "vite build --config vite.vendor.config.js",
     "test": "vitest run",
-    "parity": "node scripts/parity.mjs"
+    "parity": "node scripts/parity.mjs",
+    "interact": "node scripts/interact.mjs"
   },
-  "peerDependencies": { "vue": "^3.4.0" },
-  "peerDependenciesMeta": { "vue": { "optional": true } },
+  "peerDependencies": {
+    "vue": "^3.4.0"
+  },
+  "peerDependenciesMeta": {
+    "vue": {
+      "optional": true
+    }
+  },
   "devDependencies": {
     "@vitejs/plugin-vue": "^5.0.0",
     "pixelmatch": "^6.0.0",

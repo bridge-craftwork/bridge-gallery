@@ -182,13 +182,21 @@ function resultText(contract, tricks, totalPlayed) {
   const diff = got - need[declarerSide];
   return diff >= 0 ? diff === 0 ? "Made" : `Made +${diff}` : `Down ${-diff}`;
 }
+function legalCards(hand, current) {
+  const all = [];
+  for (const s of ["S", "H", "D", "C"]) for (const r of hand[s]) all.push(s + r);
+  if (!current || !current.plays.length || current.plays.length === 4) return all;
+  const led = current.plays[0].card[0];
+  const follow = all.filter((c) => c[0] === led);
+  return follow.length ? follow : all;
+}
 const LAYOUTS = {
   wide: { label: "Wide 16:9", w: 1600, h: 900, side: "right", panel: { compact: 420, reading: 600 } },
   standard: { label: "Standard 3:2", w: 1500, h: 1e3, side: "right", panel: { compact: 400, reading: 560 } },
   tall: { label: "Tall 3:4", w: 900, h: 1200, side: "bottom", panel: { compact: 320, reading: 480 } }
 };
 const CHROME_ROW_H = { wide: 60, standard: 64, tall: 96 };
-function canvasFor(key, { panel = "compact", chrome = 0 } = {}) {
+function canvasFor(key, { panel = "compact", chrome = 0, tableRows = 0 } = {}) {
   const L = LAYOUTS[key];
   if (!L) throw new Error(`unknown layout: ${key}`);
   const top = (Number(chrome) || 0) * CHROME_ROW_H[key];
@@ -197,7 +205,8 @@ function canvasFor(key, { panel = "compact", chrome = 0 } = {}) {
   if (panel === "none" || panel === false) return { ...base, table: { x: 0, y: top, w: L.w, h: H }, panel: null, corners: "table" };
   const size = L.panel[panel] ?? L.panel.compact;
   if (L.side === "right") {
-    return { ...base, table: { x: 0, y: top, w: L.w - size, h: H }, panel: { x: L.w - size, y: top, w: size, h: H }, corners: "table" };
+    const ptop = top - (Number(tableRows) || 0) * CHROME_ROW_H[key];
+    return { ...base, table: { x: 0, y: top, w: L.w - size, h: H }, panel: { x: L.w - size, y: ptop, w: size, h: L.h - ptop }, corners: "table" };
   }
   return { ...base, table: { x: 0, y: top, w: L.w, h: H - size }, panel: { x: 0, y: L.h - size, w: L.w, h: size }, corners: "panel" };
 }
@@ -231,7 +240,7 @@ function callFace(c) {
 function tableGeometry(rect, corners, { mini = false } = {}) {
   const { w, h } = rect;
   const pad = Math.round(Math.min(w, h) * 0.022);
-  const cornerW = corners === "table" ? mini ? 0 : 150 : 0;
+  const cornerW = corners === "table" ? mini ? 0 : 200 : 0;
   const labelH = mini ? 26 : 40;
   const rowAvail = w - 2 * pad - cornerW;
   const suitGap = mini ? 6 : 10;
@@ -261,8 +270,8 @@ function buildPlan(scene, opts = {}) {
   const orientation = opts.orientation || scene.orientation || "compass";
   const viewer = opts.viewer || scene.viewer || null;
   const panelMode = opts.panel || (scene.panel === false ? "none" : ((_a = scene.panel) == null ? void 0 : _a.mode) || "compact");
-  const chromeRows = scene.chrome && opts.chrome !== false ? scene.chrome.rows ? scene.chrome.rows.length : 1 : 0;
-  const canvas = opts.rect ? rectCanvas(opts.rect.w, opts.rect.h) : canvasFor(opts.layout, { panel: panelMode, chrome: chromeRows });
+  const chromeList = scene.chrome && opts.chrome !== false ? scene.chrome.rows || [scene.chrome] : [];
+  const canvas = opts.rect ? rectCanvas(opts.rect.w, opts.rect.h) : canvasFor(opts.layout, { panel: panelMode, chrome: chromeList.length, tableRows: chromeList.filter((r) => r.span === "table").length });
   const mini = !!opts.rect;
   const T = canvas.table;
   const G = tableGeometry(T, canvas.corners, { mini });
@@ -286,9 +295,13 @@ function buildPlan(scene, opts = {}) {
   const at = (p) => ({ x: T.x + p.x, y: T.y + p.y });
   const toAct = stage === "bidding" ? complete ? null : SEATS[(SEATS.indexOf(dealer) + auction.length) % 4] : stage === "play" && play ? play.next : null;
   const cardFont = Math.round(G.cw * 0.6);
+  const ui = opts.ui || {};
+  const humans = new Set(opts.humanSeats || scene.humanSeats || (viewer ? [viewer] : []));
+  const controls = (seat) => humans.has(seat) || !!contract && humans.has(contract.declarer) && seat === partnerOf(contract.declarer);
+  const legal = stage === "play" && play && toAct && (scene.playable || opts.interactive) && controls(toAct) ? new Set(legalCards(hands[toAct], play.current)) : /* @__PURE__ */ new Set();
+  const canPlay = (seat, s, r) => seat === toAct && legal.has(s + r);
   if (canvas.chrome) {
-    const rows = scene.chrome.rows || [scene.chrome];
-    rows.forEach((r, i) => add({ type: "chrome", x: 0, y: i * canvas.chrome.rowH, w: canvas.w, h: canvas.chrome.rowH, layout: opts.layout, kind: r.kind || "bar", left: r.left || [], right: r.right || [] }));
+    chromeList.forEach((r, i) => add({ type: "chrome", x: 0, y: i * canvas.chrome.rowH, w: r.span === "table" ? T.w : canvas.w, h: canvas.chrome.rowH, layout: opts.layout, kind: r.kind || "bar", left: r.left || [], right: r.right || [] }));
   }
   add({ type: "felt", ...at({ x: 0, y: 0 }), w: T.w, h: T.h });
   const labelFont = mini ? 14 : 21;
@@ -323,11 +336,11 @@ function buildPlan(scene, opts = {}) {
       const width = n ? G.cw + (n - 1) * G.step + (order.length - 1) * G.suitGap : 0;
       let x = Math.max(G.pad + G.cornerW, (G.w - width) / 2);
       const cards = [];
-      const playable = scene.playable && seat === toAct;
+      const myTurn = seat === toAct && legal.size > 0;
       order.forEach((s, si) => {
         if (si) x += G.suitGap;
         hand[s].forEach((r) => {
-          cards.push({ suit: s, rank: rankLabel(r), red: isRed(s), symbol: SYMBOL[s], ...at({ x, y: rowY }), w: G.cw, h: G.ch, iw: Math.min(G.step, G.cw), font: cardFont, playable });
+          cards.push({ suit: s, rank: rankLabel(r), red: isRed(s), symbol: SYMBOL[s], ...at({ x, y: rowY }), w: G.cw, h: G.ch, iw: Math.min(G.step, G.cw), font: cardFont, code: s + r, playable: canPlay(seat, s, r), dim: myTurn && !canPlay(seat, s, r), seat });
           x += G.step;
         });
       });
@@ -358,7 +371,6 @@ function buildPlan(scene, opts = {}) {
       const cards = [];
       let y = G.y0 + G.labelH + 6;
       const base = Math.round(G.mw * 0.6);
-      let z = 1;
       for (const s of suitOrder(hand, trump)) {
         const list = hand[s];
         const step = list.length > 1 ? Math.min(Math.round(G.mw * 0.6), Math.floor((G.sideW - G.mw) / (list.length - 1))) : G.mw;
@@ -366,7 +378,7 @@ function buildPlan(scene, opts = {}) {
         const width = G.mw + (list.length - 1) * step;
         let x = right ? G.w - G.pad - width : G.pad;
         for (const r of list) {
-          cards.push({ suit: s, rank: rankLabel(r), red: isRed(s), symbol: SYMBOL[s], ...at({ x, y }), w: G.mw, h: G.mh, iw: Math.min(step, G.mw), font, z: z++, playable: scene.playable && seat === toAct });
+          cards.push({ suit: s, rank: rankLabel(r), red: isRed(s), symbol: SYMBOL[s], ...at({ x, y }), w: G.mw, h: G.mh, iw: Math.min(step, G.mw), font, code: s + r, playable: canPlay(seat, s, r), dim: seat === toAct && legal.size > 0 && !canPlay(seat, s, r), seat });
           x += step;
         }
         y += G.rowStep;
@@ -448,7 +460,7 @@ function buildPlan(scene, opts = {}) {
     const text = scene.result || resultText(contract, tricks, (scene.played || []).length) || "";
     add({ type: "result", ...at({ x: cx0, y: my - 70 }), w: cx1 - cx0, h: 140, font: mini ? 26 : 60, contract: chipText(contract), text });
   }
-  const k = mini ? 0.55 : G.ch / 135;
+  const k = mini ? 0.55 : Math.min(1.08, G.ch / 135);
   const bs = Math.round(96 * Math.max(0.5, k));
   const counterW = Math.round(168 * k);
   const counterH = Math.round(124 * k);
@@ -479,8 +491,8 @@ function buildPlan(scene, opts = {}) {
       them: { ...cs.them, x: themX, y: themY, w: counterW - themX, h: counterH - themY, padBottom: Math.round(8 * k), padLeft: usW - themX }
     });
     const chipAt = { x: counterAt.x, y: counterAt.y + counterH + 10 };
-    add({ type: "chip", ...chipAt, h: chipH, font: Math.round(chipH * 0.72), ...chipText(contract) });
-    if (scene.auctionPopup) {
+    add({ type: "chip", ...chipAt, h: chipH, font: Math.round(chipH * 0.72), open: !!ui.auctionOpen, ...chipText(contract) });
+    if (scene.auctionPopup || ui.auctionOpen) {
       const grid = auctionGrid(scene, auction, dealer, orientation, viewer, viewerSide);
       const pw = 480;
       const ph = 64 + (grid.rows.length + 1) * 47;
@@ -497,7 +509,7 @@ function buildPlan(scene, opts = {}) {
     if (pc.title) blocks.push({ type: "title", text: pc.title });
     if (pc.narrative) blocks.push({ type: "text", paragraphs: String(pc.narrative).split(/\n\s*\n/) });
     if (pc.lines) blocks.push({ type: "list", lines: pc.lines });
-    if (stage === "bidding" && pc.biddingBox) blocks.push({ type: "biddingbox", ...biddingBoxState(auction, dealer) });
+    if (stage === "bidding" && pc.biddingBox) blocks.push({ type: "biddingbox", ...biddingBoxState(auction, dealer, ui.level), waiting: !!toAct && humans.size > 0 && !humans.has(toAct) });
     if (stage !== "bidding" && auction.length && pc.auction !== false) blocks.push({ type: "auction", ...auctionGrid(scene, auction, dealer, orientation, viewer, viewerSide) });
     panel = { x: P.x + inset, y: P.y, w: P.w - inset, h: P.h, side: canvas.corners === "panel" ? "bottom" : "right", blocks };
   }
@@ -511,7 +523,8 @@ function auctionGrid(scene, auction, dealer, orientation, viewer, viewerSide) {
     columns: g.columns.map((s) => ({
       seat: s,
       side: sideOf(s) === viewerSide ? "us" : "them",
-      name: scene.aliases ? SEAT_NAME[s] : orientation === "viewer" && s === viewer ? "You" : names[s] || SEAT_NAME[s]
+      // label the viewer's partner as well as the viewer: who bid what is the point of the grid
+      name: scene.aliases ? SEAT_NAME[s] : viewer ? relation(viewer, s) : names[s] || SEAT_NAME[s]
     })),
     rows: g.rows.map((r) => r.map((c, i) => c ? { ...callFace(c), side: sideOf(c.seat) === viewerSide ? "us" : "them" } : { kind: "empty", side: sideOf(g.columns[i]) === viewerSide ? "us" : "them" }))
   };
@@ -584,23 +597,26 @@ function boardBars(scene, pos) {
   const dealerPos = Object.entries(pos).find(([, s]) => s === dealer)[0];
   return { bars, dealerPos };
 }
-function biddingBoxState(auction, dealer) {
+function biddingBoxState(auction, dealer, chosen) {
   const calls = seatedCalls(auction, dealer);
   const lastBid = [...calls].reverse().find((c) => c.kind === "bid");
   const minLevel = lastBid ? lastBid.level + (lastBid.strain === "NT" ? 1 : 0) : 1;
-  const level = Math.min(7, minLevel);
+  const level = chosen && chosen >= minLevel ? chosen : Math.min(7, minLevel);
   const order = ["C", "D", "H", "S", "NT"];
   const strains = order.map((s) => ({
     s,
+    call: `${level}${s}`,
     symbol: SYMBOL[s],
     red: isRed(s),
     nt: s === "NT",
     level,
     off: lastBid && level === lastBid.level && order.indexOf(s) <= order.indexOf(lastBid.strain)
   }));
-  const last = calls[calls.length - 1];
-  const canDouble = (last == null ? void 0 : last.kind) === "bid";
-  return { minLevel, level, levels: [1, 2, 3, 4, 5, 6, 7], strains, canDouble, canRedouble: (last == null ? void 0 : last.kind) === "double" };
+  const lastNonPass = [...calls].reverse().find((c) => c.kind !== "pass");
+  const nextSeat2 = SEATS[(SEATS.indexOf(dealer) + calls.length) % 4];
+  const canDouble = (lastNonPass == null ? void 0 : lastNonPass.kind) === "bid" && sideOf(lastNonPass.seat) !== sideOf(nextSeat2);
+  const canRedouble = (lastNonPass == null ? void 0 : lastNonPass.kind) === "double" && sideOf(lastNonPass.seat) !== sideOf(nextSeat2);
+  return { minLevel, level, levels: [1, 2, 3, 4, 5, 6, 7], strains, canDouble, canRedouble };
 }
 const DEALER_SPOT = {
   top: { left: "35%", top: "-6%" },
@@ -615,24 +631,59 @@ const box = (it, extra = {}) => ({
   ...it.h != null ? { height: `${it.h}px` } : {},
   ...extra
 });
-function el(tag, cls, style, text) {
+function eventFrom(target, root) {
+  for (let n = target; n && n !== root && n.nodeType === 1; n = n.parentElement) {
+    const d = n.dataset;
+    if (!d || !d.act) continue;
+    switch (d.act) {
+      case "card":
+        return { type: "card", card: d.card, seat: d.seat };
+      case "call":
+        return { type: "call", call: d.call };
+      case "level":
+        return { type: "level", level: Number(d.level) };
+      case "board":
+        return { type: "board", n: Number(d.n) };
+      case "action":
+        return { type: "action", id: d.id };
+      case "mode":
+        return { type: "mode", mode: d.mode };
+      case "watch":
+        return { type: "watch", table: d.table };
+      case "seat":
+        return { type: "seat", seat: d.seat };
+      default:
+        return { type: d.act };
+    }
+  }
+  return null;
+}
+const actionId = (p) => p.id || String(p.text).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+function uiReduce(ui, ev) {
+  if (ev.type === "level") return { ...ui, level: ev.level };
+  if (ev.type === "contract") return { ...ui, auctionOpen: !ui.auctionOpen };
+  return null;
+}
+function el(tag, cls, style, text, data) {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
   if (style) Object.assign(e.style, style);
   if (text != null) e.textContent = text;
+  if (data) {
+    for (const [k, v] of Object.entries(data)) if (v != null) e.dataset[k] = v;
+  }
   return e;
 }
 const cx = (...parts) => parts.filter(Boolean).join(" ");
 function renderCard(c, cls = "bg-card") {
-  const e = el("div", cx(cls, "bg-abs", c.red && "red", c.playable && "playable"), box(c));
-  e.dataset.card = c.suit + c.rank;
+  const e = el("div", cx(cls, "bg-abs", c.red && "red", c.playable && "playable", c.dim && "dim"), box(c), null, c.playable ? { act: "card", card: c.code, seat: c.seat } : null);
   const idx = el("div", "bg-idx", { width: `${c.iw}px`, fontSize: `${c.font}px` });
   idx.append(el("span", "r", null, c.rank), el("span", "s", null, c.symbol));
   e.append(idx);
   return e;
 }
 function renderLabel(it) {
-  const e = el("div", cx("bg-label", "bg-abs", it.vul && "vul", it.active && "active", it.alignRight && "right"), box({ x: it.x, y: it.y, h: it.h }, { fontSize: `${it.font}px` }));
+  const e = el("div", cx("bg-label", "bg-abs", it.vul && "vul", it.active && "active", it.alignRight && "right"), box({ x: it.x, y: it.y, h: it.h }, { fontSize: `${it.font}px` }), null, { act: "seat", seat: it.seat });
   e.append(el("span", "seat", null, it.seat));
   if (it.name) e.append(el("span", "name", null, it.name));
   if (it.bot) e.append(el("span", "bot", null, "BOT"));
@@ -677,7 +728,7 @@ function chipParts(e, c) {
   e.append(el("span", "decl", null, c.declarer));
 }
 function renderChip(it) {
-  const e = el("div", "bg-chip bg-abs", box({ x: it.x, y: it.y, h: it.h }, { fontSize: `${it.font}px` }));
+  const e = el("div", cx("bg-chip", "bg-abs", it.open && "open"), box({ x: it.x, y: it.y, h: it.h }, { fontSize: `${it.font}px` }), null, { act: "contract" });
   chipParts(e, it);
   return e;
 }
@@ -712,17 +763,22 @@ function renderAuctionGrid(g) {
   return t;
 }
 function renderBiddingBox(b) {
-  const w = el("div", "bg-bbox");
+  const live = !b.waiting;
+  const w = el("div", cx("bg-bbox", b.waiting && "waiting"));
   const lv = el("div", "rowb levels");
-  b.levels.forEach((l) => lv.append(el("span", cx(l < b.minLevel && "off", l === b.level && "on"), null, String(l))));
+  b.levels.forEach((l) => lv.append(el("span", cx(l < b.minLevel && "off", l === b.level && "on"), null, String(l), live && l >= b.minLevel ? { act: "level", level: l } : null)));
   const st = el("div", "rowb strains");
   b.strains.forEach((s) => {
-    const sp = el("span", cx(s.red && "red", s.off && "off"));
+    const sp = el("span", cx(s.red && "red", s.off && "off"), null, null, live && !s.off ? { act: "call", call: s.call } : null);
     sp.append(document.createTextNode(String(s.level)), el("span", s.nt ? "nt" : null, null, s.symbol));
     st.append(sp);
   });
   const calls = el("div", "rowb calls");
-  calls.append(el("span", "pass", null, "PASS"), el("span", cx("double", !b.canDouble && "off"), null, "X"), el("span", cx("redouble", !b.canRedouble && "off"), null, "XX"));
+  calls.append(
+    el("span", "pass", null, "PASS", live ? { act: "call", call: "P" } : null),
+    el("span", cx("double", !b.canDouble && "off"), null, "X", live && b.canDouble ? { act: "call", call: "X" } : null),
+    el("span", cx("redouble", !b.canRedouble && "off"), null, "XX", live && b.canRedouble ? { act: "call", call: "XX" } : null)
+  );
   w.append(lv, st, calls);
   return w;
 }
@@ -759,7 +815,7 @@ function renderPiece(p) {
     case "boards": {
       const e = el("span", "boards");
       if (p.intro) e.append(el("span", "intro", null, "Intro"));
-      for (let n = 1; n <= p.count; n++) e.append(el("i", cx("num", (_a = p.marks) == null ? void 0 : _a[n], n === p.current && "current"), null, String(n)));
+      for (let n = 1; n <= p.count; n++) e.append(el("i", cx("num", (_a = p.marks) == null ? void 0 : _a[n], n === p.current && "current"), null, String(n), { act: "board", n }));
       return e;
     }
     case "circles": {
@@ -769,9 +825,9 @@ function renderPiece(p) {
       return e;
     }
     case "button":
-      return el("span", `btn ${p.style || "plain"}`, null, p.text);
+      return el("span", `btn ${p.style || "plain"}`, null, p.text, { act: "action", id: actionId(p) });
     case "pill":
-      return el("span", `pill ${p.tone || "grey"}`, null, p.text);
+      return el("span", `pill ${p.tone || "grey"}`, null, p.text, { act: "action", id: actionId(p) });
     case "badge":
       return el("span", `badge ${p.tone || "info"}`, null, p.text);
     case "url":
@@ -780,7 +836,7 @@ function renderPiece(p) {
       return el("span", "avatar", null, p.text);
     case "tabs": {
       const e = el("span", "tabs");
-      p.items.forEach((x) => e.append(el("span", x === p.active ? "tab on" : "tab", null, x)));
+      p.items.forEach((x) => e.append(el("span", x === p.active ? "tab on" : "tab", null, x, { act: "mode", mode: x })));
       return e;
     }
     default:
@@ -814,7 +870,7 @@ function renderTileHead(it) {
     e.append(c);
   }
   if (it.tricks) e.append(el("span", "tchip", null, `NS ${it.tricks.ns} · EW ${it.tricks.ew}`));
-  e.append(el("span", "spacer"), el("span", "tbtn", null, it.watched ? "Watching" : "Watch"));
+  e.append(el("span", "spacer"), el("span", "tbtn", null, it.watched ? "Watching" : "Watch", { act: "watch", table: it.name }));
   return e;
 }
 function renderPopup(it) {
@@ -863,7 +919,43 @@ function renderPlan(container, plan, { width, height } = {}) {
 function renderScene(container, scene, opts) {
   return renderPlan(container, buildPlan(scene, opts), opts);
 }
+function createTable(container, scene, opts = {}) {
+  let current = scene;
+  let ui = {};
+  let size = { width: opts.width, height: opts.height };
+  const draw = () => renderPlan(container, buildPlan(current, { ...opts, ui, interactive: opts.interactive ?? true }), size);
+  const onClick = (e) => {
+    var _a;
+    const ev = eventFrom(e.target, container);
+    if (!ev) return;
+    const next = uiReduce(ui, ev);
+    if (next) {
+      ui = next;
+      draw();
+      return;
+    }
+    (_a = opts.on) == null ? void 0 : _a.call(opts, ev);
+  };
+  container.addEventListener("click", onClick);
+  draw();
+  return {
+    update(next) {
+      current = next;
+      ui = { ...ui, level: null };
+      draw();
+    },
+    resize(width, height) {
+      size = { width, height };
+      draw();
+    },
+    destroy() {
+      container.removeEventListener("click", onClick);
+      container.replaceChildren();
+    }
+  };
+}
 export {
+  createTable,
   renderAuctionGrid,
   renderBid,
   renderBoard,

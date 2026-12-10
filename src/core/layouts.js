@@ -29,7 +29,7 @@ export const CHROME_ROW_H = { wide: 60, standard: 64, tall: 96 }
 export const LAYOUT_KEYS = Object.keys(LAYOUTS)
 
 /** The canvas rects for a layout and panel mode. */
-export function canvasFor(key, { panel = 'compact', chrome = 0 } = {}) {
+export function canvasFor(key, { panel = 'compact', chrome = 0, tableRows = 0 } = {}) {
   const L = LAYOUTS[key]
   if (!L) throw new Error(`unknown layout: ${key}`)
   const top = (Number(chrome) || 0) * CHROME_ROW_H[key]
@@ -38,7 +38,10 @@ export function canvasFor(key, { panel = 'compact', chrome = 0 } = {}) {
   if (panel === 'none' || panel === false) return { ...base, table: { x: 0, y: top, w: L.w, h: H }, panel: null, corners: 'table' }
   const size = L.panel[panel] ?? L.panel.compact
   if (L.side === 'right') {
-    return { ...base, table: { x: 0, y: top, w: L.w - size, h: H }, panel: { x: L.w - size, y: top, w: size, h: H }, corners: 'table' }
+    // trailing chrome rows marked span:'table' (A1's board circles) stop at the panel,
+    // and the panel runs up beside them
+    const ptop = top - (Number(tableRows) || 0) * CHROME_ROW_H[key]
+    return { ...base, table: { x: 0, y: top, w: L.w - size, h: H }, panel: { x: L.w - size, y: ptop, w: size, h: L.h - ptop }, corners: 'table' }
   }
   // bottom panel: too narrow for corner boxes beside a 13-card row, so they go in the panel
   return { ...base, table: { x: 0, y: top, w: L.w, h: H - size }, panel: { x: 0, y: L.h - size, w: L.w, h: size }, corners: 'panel' }

@@ -1,0 +1,41 @@
+// Clicks, shared by both renderers. Interactive elements carry data-act (and
+// data-* details); one delegated listener turns a click into an event:
+//
+//   { type: 'card', card: 'SK', seat: 'W' }     a playable card
+//   { type: 'call', call: '1H' | 'P' | 'X' | 'XX' }
+//   { type: 'level', level: 3 }                 bidding box level (handled inside)
+//   { type: 'contract' }                        contract chip: toggles the auction (handled inside)
+//   { type: 'action', id: 'invite' }            a chrome button
+//   { type: 'board', n: 5 }                     a board circle
+//   { type: 'mode', mode: 'Watch' }             Watch / Answer / Play
+//   { type: 'watch', table: 'Table 2' }         a console table's Watch button
+//   { type: 'seat', seat: 'N' }                 a nameplate
+
+export function eventFrom(target, root) {
+  for (let n = target; n && n !== root && n.nodeType === 1; n = n.parentElement) {
+    const d = n.dataset
+    if (!d || !d.act) continue
+    switch (d.act) {
+      case 'card': return { type: 'card', card: d.card, seat: d.seat }
+      case 'call': return { type: 'call', call: d.call }
+      case 'level': return { type: 'level', level: Number(d.level) }
+      case 'board': return { type: 'board', n: Number(d.n) }
+      case 'action': return { type: 'action', id: d.id }
+      case 'mode': return { type: 'mode', mode: d.mode }
+      case 'watch': return { type: 'watch', table: d.table }
+      case 'seat': return { type: 'seat', seat: d.seat }
+      default: return { type: d.act }
+    }
+  }
+  return null
+}
+
+/** A stable id for a chrome button: its `id`, or its text as a slug. */
+export const actionId = (p) => p.id || String(p.text).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+
+/** UI-only events the table handles itself; returns the new ui state, or null if not one. */
+export function uiReduce(ui, ev) {
+  if (ev.type === 'level') return { ...ui, level: ev.level }
+  if (ev.type === 'contract') return { ...ui, auctionOpen: !ui.auctionOpen }
+  return null
+}

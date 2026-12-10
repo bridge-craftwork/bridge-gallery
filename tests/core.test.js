@@ -85,3 +85,35 @@ describe('plans', () => {
     expect(canvasFor('tall').w / canvasFor('tall').h).toBeCloseTo(3 / 4, 2)
   })
 })
+
+import { legalCards, uiReduce, actionId } from '../src/core/index.js'
+
+describe('interaction', () => {
+  const hand = parseHand('AK.Q2..9876543')
+  it('must follow suit when able', () => {
+    expect(legalCards(hand, { plays: [{ seat: 'W', card: 'HJ' }] })).toEqual(['HQ', 'H2'])
+  })
+  it('may discard when void', () => {
+    expect(legalCards(hand, { plays: [{ seat: 'W', card: 'D5' }] }).length).toBe(11)
+  })
+  it('playable cards are exactly the legal ones, only on your turn', () => {
+    const s = SCENES.find((x) => x.id === 'b3-defence')
+    const plan = buildPlan(s, { layout: 'wide' })
+    const playable = plan.items.filter((i) => i.cards).flatMap((i) => i.cards).filter((c) => c.playable)
+    expect(playable.length).toBe(12) // West to lead trick two: any card
+    const notMine = buildPlan(s, { layout: 'wide', viewer: 'S' }).items.filter((i) => i.cards).flatMap((i) => i.cards).filter((c) => c.playable)
+    expect(notMine.length).toBe(0)
+  })
+  it('bidding box offers X only against an opponent\'s bid, XX only after their double', () => {
+    const box = (auction, dealer) => buildPlan({ ...SCENES.find((x) => x.id === 'b1-bidding'), auction, dealer }, { layout: 'wide' }).panel.blocks.find((b) => b.type === 'biddingbox')
+    expect(box(['1H'], 'E').canDouble).toBe(true) // E opened, S may double
+    expect(box(['1H', 'X'], 'N').canRedouble).toBe(true) // partner opened, E doubled
+    expect(box(['1H', 'P'], 'S').canDouble).toBe(false) // partner's bid: no double
+  })
+  it('level and contract clicks are handled inside; others pass through', () => {
+    expect(uiReduce({}, { type: 'level', level: 4 })).toEqual({ level: 4 })
+    expect(uiReduce({ auctionOpen: true }, { type: 'contract' })).toEqual({ auctionOpen: false })
+    expect(uiReduce({}, { type: 'card' })).toBe(null)
+    expect(actionId({ text: 'Invite friends…' })).toBe('invite-friends')
+  })
+})

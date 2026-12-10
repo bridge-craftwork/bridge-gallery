@@ -5,20 +5,20 @@
 //   import { renderScene } from '@bridge-craftwork/bridge-components/js'
 //   renderScene(el, scene, { layout: 'wide', orientation: 'viewer', viewer: 'W', width: 800 })
 
-import { buildPlan, box, DEALER_SPOT, fitScale } from '../core/index.js'
+import { actionId, buildPlan, box, DEALER_SPOT, eventFrom, fitScale, uiReduce } from '../core/index.js'
 
-function el(tag, cls, style, text) {
+function el(tag, cls, style, text, data) {
   const e = document.createElement(tag)
   if (cls) e.className = cls
   if (style) Object.assign(e.style, style)
   if (text != null) e.textContent = text
+  if (data) for (const [k, v] of Object.entries(data)) if (v != null) e.dataset[k] = v
   return e
 }
 const cx = (...parts) => parts.filter(Boolean).join(' ')
 
 export function renderCard(c, cls = 'bg-card') {
-  const e = el('div', cx(cls, 'bg-abs', c.red && 'red', c.playable && 'playable'), box(c))
-  e.dataset.card = c.suit + c.rank
+  const e = el('div', cx(cls, 'bg-abs', c.red && 'red', c.playable && 'playable', c.dim && 'dim'), box(c), null, c.playable ? { act: 'card', card: c.code, seat: c.seat } : null)
   const idx = el('div', 'bg-idx', { width: `${c.iw}px`, fontSize: `${c.font}px` })
   idx.append(el('span', 'r', null, c.rank), el('span', 's', null, c.symbol))
   e.append(idx)
@@ -26,7 +26,7 @@ export function renderCard(c, cls = 'bg-card') {
 }
 
 export function renderLabel(it) {
-  const e = el('div', cx('bg-label', 'bg-abs', it.vul && 'vul', it.active && 'active', it.alignRight && 'right'), box({ x: it.x, y: it.y, h: it.h }, { fontSize: `${it.font}px` }))
+  const e = el('div', cx('bg-label', 'bg-abs', it.vul && 'vul', it.active && 'active', it.alignRight && 'right'), box({ x: it.x, y: it.y, h: it.h }, { fontSize: `${it.font}px` }), null, { act: 'seat', seat: it.seat })
   e.append(el('span', 'seat', null, it.seat))
   if (it.name) e.append(el('span', 'name', null, it.name))
   if (it.bot) e.append(el('span', 'bot', null, 'BOT'))
@@ -77,7 +77,7 @@ function chipParts(e, c) {
 }
 
 export function renderChip(it) {
-  const e = el('div', 'bg-chip bg-abs', box({ x: it.x, y: it.y, h: it.h }, { fontSize: `${it.font}px` }))
+  const e = el('div', cx('bg-chip', 'bg-abs', it.open && 'open'), box({ x: it.x, y: it.y, h: it.h }, { fontSize: `${it.font}px` }), null, { act: 'contract' })
   chipParts(e, it)
   return e
 }
@@ -115,17 +115,22 @@ export function renderAuctionGrid(g) {
 }
 
 function renderBiddingBox(b) {
-  const w = el('div', 'bg-bbox')
+  const live = !b.waiting
+  const w = el('div', cx('bg-bbox', b.waiting && 'waiting'))
   const lv = el('div', 'rowb levels')
-  b.levels.forEach((l) => lv.append(el('span', cx(l < b.minLevel && 'off', l === b.level && 'on'), null, String(l))))
+  b.levels.forEach((l) => lv.append(el('span', cx(l < b.minLevel && 'off', l === b.level && 'on'), null, String(l), live && l >= b.minLevel ? { act: 'level', level: l } : null)))
   const st = el('div', 'rowb strains')
   b.strains.forEach((s) => {
-    const sp = el('span', cx(s.red && 'red', s.off && 'off'))
+    const sp = el('span', cx(s.red && 'red', s.off && 'off'), null, null, live && !s.off ? { act: 'call', call: s.call } : null)
     sp.append(document.createTextNode(String(s.level)), el('span', s.nt ? 'nt' : null, null, s.symbol))
     st.append(sp)
   })
   const calls = el('div', 'rowb calls')
-  calls.append(el('span', 'pass', null, 'PASS'), el('span', cx('double', !b.canDouble && 'off'), null, 'X'), el('span', cx('redouble', !b.canRedouble && 'off'), null, 'XX'))
+  calls.append(
+    el('span', 'pass', null, 'PASS', live ? { act: 'call', call: 'P' } : null),
+    el('span', cx('double', !b.canDouble && 'off'), null, 'X', live && b.canDouble ? { act: 'call', call: 'X' } : null),
+    el('span', cx('redouble', !b.canRedouble && 'off'), null, 'XX', live && b.canRedouble ? { act: 'call', call: 'XX' } : null),
+  )
   w.append(lv, st, calls)
   return w
 }
@@ -161,7 +166,7 @@ function renderPiece(p) {
     case 'boards': {
       const e = el('span', 'boards')
       if (p.intro) e.append(el('span', 'intro', null, 'Intro'))
-      for (let n = 1; n <= p.count; n++) e.append(el('i', cx('num', p.marks?.[n], n === p.current && 'current'), null, String(n)))
+      for (let n = 1; n <= p.count; n++) e.append(el('i', cx('num', p.marks?.[n], n === p.current && 'current'), null, String(n), { act: 'board', n }))
       return e
     }
     case 'circles': {
@@ -170,14 +175,14 @@ function renderPiece(p) {
       p.marks.forEach((m) => e.append(el('i', `dot ${m}`)))
       return e
     }
-    case 'button': return el('span', `btn ${p.style || 'plain'}`, null, p.text)
-    case 'pill': return el('span', `pill ${p.tone || 'grey'}`, null, p.text)
+    case 'button': return el('span', `btn ${p.style || 'plain'}`, null, p.text, { act: 'action', id: actionId(p) })
+    case 'pill': return el('span', `pill ${p.tone || 'grey'}`, null, p.text, { act: 'action', id: actionId(p) })
     case 'badge': return el('span', `badge ${p.tone || 'info'}`, null, p.text)
     case 'url': return el('span', 'url', null, p.text)
     case 'avatar': return el('span', 'avatar', null, p.text)
     case 'tabs': {
       const e = el('span', 'tabs')
-      p.items.forEach((x) => e.append(el('span', x === p.active ? 'tab on' : 'tab', null, x)))
+      p.items.forEach((x) => e.append(el('span', x === p.active ? 'tab on' : 'tab', null, x, { act: 'mode', mode: x })))
       return e
     }
     default: return el('span')
@@ -213,7 +218,7 @@ export function renderTileHead(it) {
     e.append(c)
   }
   if (it.tricks) e.append(el('span', 'tchip', null, `NS ${it.tricks.ns} · EW ${it.tricks.ew}`))
-  e.append(el('span', 'spacer'), el('span', 'tbtn', null, it.watched ? 'Watching' : 'Watch'))
+  e.append(el('span', 'spacer'), el('span', 'tbtn', null, it.watched ? 'Watching' : 'Watch', { act: 'watch', table: it.name }))
   return e
 }
 
@@ -266,4 +271,34 @@ export function renderPlan(container, plan, { width, height } = {}) {
 /** Build the plan and render it. */
 export function renderScene(container, scene, opts) {
   return renderPlan(container, buildPlan(scene, opts), opts)
+}
+
+/**
+ * An interactive table. Handles its own small UI state (the bidding-box level,
+ * the auction popup) and reports everything else through `on(event)` — see
+ * src/core/events.js for the event shapes. The host decides what a click
+ * means (play the card, send the call) and calls `update(scene)`.
+ *
+ *   const t = createTable(el, scene, { layout: 'wide', viewer: 'S', width: 1200, on: (e) => ... })
+ *   t.update(nextScene)
+ */
+export function createTable(container, scene, opts = {}) {
+  let current = scene
+  let ui = {}
+  let size = { width: opts.width, height: opts.height }
+  const draw = () => renderPlan(container, buildPlan(current, { ...opts, ui, interactive: opts.interactive ?? true }), size)
+  const onClick = (e) => {
+    const ev = eventFrom(e.target, container)
+    if (!ev) return
+    const next = uiReduce(ui, ev)
+    if (next) { ui = next; draw(); return }
+    opts.on?.(ev)
+  }
+  container.addEventListener('click', onClick)
+  draw()
+  return {
+    update(next) { current = next; ui = { ...ui, level: null }; draw() },
+    resize(width, height) { size = { width, height }; draw() },
+    destroy() { container.removeEventListener('click', onClick); container.replaceChildren() },
+  }
 }

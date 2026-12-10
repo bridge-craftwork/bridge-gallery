@@ -1,5 +1,11 @@
 <template>
-  <div :class="[kind, 'bg-abs', { red: card.red, playable: card.playable }]" :style="box(card)" :data-card="card.suit + card.rank">
+  <div
+    :class="[kind, 'bg-abs', { red: card.red, playable: card.playable, dim: card.dim }]"
+    :style="box(card)"
+    :data-act="card.playable ? 'card' : null"
+    :data-card="card.playable ? card.code : null"
+    :data-seat="card.playable ? card.seat : null"
+  >
     <div class="bg-idx" :style="{ width: `${card.iw}px`, fontSize: `${card.font}px` }">
       <span class="r">{{ card.rank }}</span>
       <span class="s">{{ card.symbol }}</span>

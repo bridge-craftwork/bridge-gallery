@@ -1,0 +1,52 @@
+// Interaction check: the same clicks on the Vue and plain-JS tables must emit
+// the same events and end in the same pixels.
+//   npm run interact            (starts its own server)
+import { createServer } from 'vite'
+import { chromium } from 'playwright'
+import pixelmatch from 'pixelmatch'
+import { PNG } from 'pngjs'
+
+let server = null
+let base = process.env.PARITY_URL
+if (!base) {
+  server = await createServer({ configFile: new URL('../gallery/vite.config.js', import.meta.url).pathname, server: { port: 5192, strictPort: false } })
+  await server.listen()
+  base = server.resolvedUrls.local[0].replace(/\/$/, '')
+}
+const browser = await chromium.launch()
+const STEPS = [
+  { scene: 'a1-bidding', viewer: 'S', clicks: ['[data-act="level"][data-level="4"]', '[data-act="level"][data-level="3"]', '[data-call="3NT"]', '[data-act="card"]', '[data-act="contract"]'], expect: ['call', 'card'] },
+  { scene: 'b3-defence', viewer: 'W', clicks: ['[data-act="card"]', '[data-act="action"]', '[data-act="seat"]'], expect: ['card', 'action', 'seat'] },
+  { scene: 'b1-bidding', viewer: 'S', clicks: ['[data-call="XX"]', '[data-act="card"]'], expect: ['call', 'card'] },
+]
+let failures = 0
+for (const st of STEPS) {
+  const shots = {}
+  const events = {}
+  for (const r of ['vue', 'js']) {
+    const page = await browser.newPage({ viewport: { width: 1600, height: 900 } })
+    await page.goto(`${base}/view.html?scene=${st.scene}&layout=wide&viewer=${st.viewer}&r=${r}&play=1`)
+    await page.waitForFunction(() => window.__ready === true)
+    for (const sel of st.clicks) {
+      const el = page.locator(sel).first()
+      if (!(await el.count())) { console.log(`✗ ${st.scene} ${r}: nothing matches ${sel}`); failures++; continue }
+      await el.click({ force: true })
+      await page.waitForTimeout(60)
+    }
+    events[r] = await page.evaluate(() => (window.__events || []).map((e) => e.type))
+    await page.mouse.move(0, 0)
+    await page.evaluate(() => { document.getElementById('event-log').style.display = 'none' })
+    await page.waitForTimeout(200)
+    shots[r] = PNG.sync.read(await page.locator('.bg-outer').screenshot())
+    await page.close()
+  }
+  const same = JSON.stringify(events.vue) === JSON.stringify(events.js)
+  const want = JSON.stringify(events.vue) === JSON.stringify(st.expect)
+  const a = shots.vue, b = shots.js
+  const px = a.width === b.width && a.height === b.height ? pixelmatch(a.data, b.data, null, a.width, a.height, { threshold: 0.1 }) : -1
+  if (!same || !want || px !== 0) { failures++; console.log(`✗ ${st.scene}: events vue=${events.vue} js=${events.js} (want ${st.expect}); pixels differ: ${px}`) }
+  else console.log(`✓ ${st.scene}: ${events.vue.join(', ')}`)
+}
+await browser.close()
+if (server) await server.close()
+process.exit(failures ? 1 : 0)
