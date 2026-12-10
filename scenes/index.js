@@ -19,10 +19,12 @@ const B2 = {
 }
 
 // App chrome per app: what sits above the table in the real app.
-const MARKS = ['mastered', 'mastered', 'retaining', 'learning', 'learning current', 'exploring', 'none', 'none', 'none', 'none', 'none', 'none']
+const BOARD_MARKS = { 1: 'mastered', 2: 'mastered', 3: 'retaining', 4: 'learning' }
 const A1_CHROME = {
-  left: [{ t: 'button', text: '‹ Lessons' }, { t: 'title', text: 'Notrump Play', sub: 'Board 5 of 12' }, { t: 'circles', marks: MARKS }],
-  right: [{ t: 'button', text: '‹ Prev' }, { t: 'button', text: 'Next ›', style: 'primary' }, { t: 'avatar', text: 'RW' }],
+  rows: [
+    { kind: 'lesson-head', left: [{ t: 'heading', text: 'Baker Bridge - Notrump Play' }], right: [{ t: 'pill', text: 'Progress' }, { t: 'pill', text: 'Accomplishments', tone: 'green' }, { t: 'pill', text: 'Baker Bridge', tone: 'blue' }, { t: 'pill', text: 'Lobby', tone: 'orange' }, { t: 'avatar', text: 'PP' }] },
+    { kind: 'boards-row', left: [{ t: 'boards', intro: true, count: 20, current: 5, marks: BOARD_MARKS }], right: [] },
+  ],
 }
 const B1_CHROME = {
   left: [{ t: 'brand', text: '♠ Practice table' }, { t: 'button', text: 'Deal source…', style: 'primary' }, { t: 'button', text: 'Invite friends…' }, { t: 'button', text: 'Description', style: 'muted' }],
@@ -54,7 +56,7 @@ So duck the first spade. Duck the second too if West continues. When West leads 
 This is the hold-up play. Count the tricks you can afford to lose, and use the spare ones to cut the defenders' communications.`
 
 const CLASS = { N: 'Cal', E: 'Dee', S: 'Ana', W: 'Ben' }
-const BOTS = { N: 'Bot', E: 'Bot', W: 'Bot' }
+const BOTS = { N: 'BBA', E: 'BBA', W: 'BBA', S: 'Rick Wilson' }
 
 export const APPS = [
   { key: 'A1', title: 'A1 · Scenario Mastery', note: 'Lessons from PBN, in the lesson frame (board circles, Prev / Next). South at the bottom, as in the printed lessons; hands shown are the ones the lesson names. A reading panel with scrolling lesson text.' },
@@ -67,19 +69,19 @@ export const SCENES = [
   // ---------------- A1
   {
     id: 'a1-bidding', app: 'A1', phase: 'Bidding exercise', ...B1,
-    auction: ['1C', '1S', '3C', 'P'], viewer: 'S', orientation: 'compass', show: ['S'], stage: 'bidding',
+    auction: ['1C', '1S', '3C', 'P'], viewer: 'S', orientation: 'compass', show: ['S'], stage: 'bidding', showHcp: true, names: { S: 'Professor' },
     chrome: A1_CHROME,
-    panel: { mode: 'reading', title: 'What do you bid?', narrative: 'Partner raised your clubs to 3♣, invitational. With 17 points and the spades stopped, what do you bid now?\n\nThink about which game is more likely to make. You have stoppers in every suit, and nine tricks is easier than eleven.', biddingBox: true },
+    panel: { mode: 'reading', callout: 'No Jacoby 2NT; plain Blackwood', title: 'What do you bid?', narrative: 'Partner raised your clubs to 3♣, invitational. With 17 points and the spades stopped, what do you bid now?\n\nThink about which game is more likely to make. You have stoppers in every suit, and nine tricks is easier than eleven.', biddingBox: true },
   },
   {
     id: 'a1-cardplay', app: 'A1', phase: 'Cardplay exercise', ...B1,
-    auction: B1_AUCTION, played: TRICK1, viewer: 'S', orientation: 'compass', show: ['N', 'S'], stage: 'play',
+    auction: B1_AUCTION, played: TRICK1, viewer: 'S', orientation: 'compass', show: ['N', 'S'], stage: 'play', showHcp: true, names: { S: 'Professor' },
     chrome: A1_CHROME,
-    panel: { mode: 'reading', title: 'Trick one', narrative: LESSON },
+    panel: { mode: 'reading', callout: 'Hold-up play in notrump', title: 'Trick one', narrative: LESSON },
   },
   {
     id: 'a1-review', app: 'A1', phase: 'Review', ...B1,
-    auction: B1_AUCTION, played: TRICK1, viewer: 'S', orientation: 'compass', show: ['all'], stage: 'review', result: 'Made exactly',
+    auction: B1_AUCTION, played: TRICK1, viewer: 'S', orientation: 'compass', show: ['all'], stage: 'review', result: 'Made exactly', showHcp: true, names: { S: 'Professor' },
     chrome: A1_CHROME,
     panel: { mode: 'reading', title: 'Review', narrative: LESSON },
   },
@@ -91,7 +93,7 @@ export const SCENES = [
   // ---------------- B1
   {
     id: 'b1-bidding', app: 'B1', phase: 'Bidding', ...B2,
-    auction: ['1H', 'X'], viewer: 'S', orientation: 'viewer', show: ['you'], stage: 'bidding', names: BOTS, chrome: B1_CHROME,
+    auction: ['1H', 'X'], viewer: 'S', orientation: 'viewer', show: ['you'], stage: 'bidding', names: BOTS, showHcp: true, chrome: B1_CHROME,
     panel: { narrative: 'Partner opened 1♥ and East doubled. Your call.', biddingBox: true },
   },
   {
@@ -100,8 +102,13 @@ export const SCENES = [
     panel: { narrative: 'Trick five. You led the ♣8 and won with dummy\'s ♣K. East to play.' },
   },
   {
+    id: 'b1-auction-popup', app: 'B1', phase: 'Cardplay, auction opened from the contract', ...B1,
+    auction: B1_AUCTION, played: MID, viewer: 'S', orientation: 'viewer', show: ['you', 'dummy'], stage: 'play', names: BOTS, showHcp: true, chrome: B1_CHROME, auctionPopup: true,
+    panel: { narrative: 'Click the contract to see the auction again, coloured by side.', auction: false },
+  },
+  {
     id: 'b1-review', app: 'B1', phase: 'Review', ...B1,
-    auction: B1_AUCTION, played: MID, viewer: 'S', orientation: 'viewer', stage: 'review', result: 'Made +1', names: BOTS, chrome: B1_CHROME,
+    auction: B1_AUCTION, played: MID, viewer: 'S', orientation: 'viewer', stage: 'review', result: 'Made +1', names: BOTS, showHcp: true, chrome: B1_CHROME,
     panel: { narrative: 'All four hands, the auction and the result.' },
   },
 
@@ -123,6 +130,17 @@ export const SCENES = [
   },
 
   // ---------------- C1
+  {
+    id: 'c1-console', app: 'C1', phase: 'Console: every table at once', kind: 'console', orientation: 'compass',
+    chrome: C1_TEACHER_CHROME,
+    tables: [
+      { name: 'Table 1', ...B1, auction: ['1C', '1S', '3C'], names: CLASS },
+      { name: 'Table 2', ...B1, auction: B1_AUCTION, played: MID, names: { N: 'Fay', E: 'Gus', S: 'Hal', W: 'Ivy' }, watched: true },
+      { name: 'Table 3', ...B1, auction: B1_AUCTION, played: TRICK1, names: { N: 'Jo', E: 'BBA', S: 'Kim', W: 'BBA' } },
+      { name: 'Table 4', ...B1, auction: B1_AUCTION, played: MID, stage: 'review', result: 'Made +1', names: { N: 'Lou', E: 'BBA', S: 'May', W: 'BBA' } },
+    ],
+    panel: { title: 'Lobby', lines: ['Ned — waiting', 'Ola — waiting', 'Seating: two per table (N/S)', 'Bots: Rulebot'] },
+  },
   {
     id: 'c1-watch', app: 'C1', phase: 'Teacher watching a table', ...B1,
     auction: B1_AUCTION, played: MID, viewer: null, orientation: 'compass', show: ['all'], stage: 'play', names: CLASS, chrome: C1_TEACHER_CHROME,

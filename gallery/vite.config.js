@@ -8,6 +8,6 @@ export default defineConfig({
   plugins: [vue()],
   server: { fs: { allow: [resolve(__dirname, '..')] } },
   build: {
-    rollupOptions: { input: { index: resolve(__dirname, 'index.html'), parity: resolve(__dirname, 'parity.html') } },
+    rollupOptions: { input: { index: resolve(__dirname, 'index.html'), parity: resolve(__dirname, 'parity.html'), view: resolve(__dirname, 'view.html') } },
   },
 })

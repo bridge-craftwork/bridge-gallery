@@ -1,6 +1,6 @@
 <template>
   <div :class="[kind, 'bg-abs', { red: card.red, playable: card.playable }]" :style="box(card)" :data-card="card.suit + card.rank">
-    <div class="bg-idx" :style="{ width: `${card.iw}px`, fontSize: `${font}px` }">
+    <div class="bg-idx" :style="{ width: `${card.iw}px`, fontSize: `${card.font}px` }">
       <span class="r">{{ card.rank }}</span>
       <span class="s">{{ card.symbol }}</span>
     </div>
@@ -9,5 +9,5 @@
 
 <script setup>
 import { box } from '../core/index.js'
-defineProps({ card: { type: Object, required: true }, font: { type: Number, required: true }, kind: { type: String, default: 'bg-card' } })
+defineProps({ card: { type: Object, required: true }, kind: { type: String, default: 'bg-card' } })
 </script>

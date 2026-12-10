@@ -54,6 +54,14 @@ whatever the viewer's seat (teacher views, the recording window, A1's
 projector, matching the printed lessons). The gallery shows every
 viewer-oriented scene from two seats, one North–South and one East–West.
 
+**Size first.** Small cards and small calls are the users' first complaint
+(mostly senior players), so everything is drawn as large as the space allows:
+bidding-box cards match the playing cards, East–West hands are rows of
+near-full-size cards that overlap row on row (IntoBridge's side dummy), the
+bidding box is a fixed IntoBridge-like size rather than stretched to the panel,
+and nameplates show the name (or BOT), the seat's relation to you, its role,
+optional HCP and the dealer.
+
 **Table conventions.** Hands are rows of cards; East–West hands, when shown,
 are short rows per suit. Suits alternate colour, trumps on the left. Calls
 stack in front of the player who made them, as bidding-box cards: right to
@@ -80,6 +88,15 @@ gallery/     the gallery app (npm run dev) and the parity page
 elements with the shared classes, so they cannot disagree about where anything
 goes. `npm run parity` draws every scene × layout × viewer with both renderers
 at scale 1 and fails on any pixel difference; CI runs it on every push.
+
+## Gallery
+
+Every cell has an **open ↗** link to `view.html`, which shows that one scene
+full-window, scaled to fit, without the gallery around it. C1 includes the
+console view with several tables at once (each table a small full table with
+East–West as text hands), and B1 includes the auction popped up from the
+contract during play. The live auction is drawn in a framed box; the auction
+grid colours your side and theirs and names each seat.
 
 ## Commands
 

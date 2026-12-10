@@ -21,19 +21,20 @@ export const LAYOUTS = {
 
 export const PANEL_MODES = ['compact', 'reading', 'none']
 
-// App chrome (title, status circles, toolbar buttons) sits in a bar across the
-// top of the canvas when a scene has one. Tall allows two rows of buttons.
-export const CHROME_H = { wide: 64, standard: 68, tall: 112 }
+// App chrome (title, board circles, toolbar buttons) sits in rows across the
+// top of the canvas when a scene has it. A Tall row is taller so its buttons
+// can wrap onto a second line.
+export const CHROME_ROW_H = { wide: 60, standard: 64, tall: 96 }
 
 export const LAYOUT_KEYS = Object.keys(LAYOUTS)
 
 /** The canvas rects for a layout and panel mode. */
-export function canvasFor(key, { panel = 'compact', chrome = false } = {}) {
+export function canvasFor(key, { panel = 'compact', chrome = 0 } = {}) {
   const L = LAYOUTS[key]
   if (!L) throw new Error(`unknown layout: ${key}`)
-  const top = chrome ? CHROME_H[key] : 0
+  const top = (Number(chrome) || 0) * CHROME_ROW_H[key]
   const H = L.h - top
-  const base = { label: L.label, w: L.w, h: L.h, chrome: chrome ? { x: 0, y: 0, w: L.w, h: top } : null }
+  const base = { label: L.label, w: L.w, h: L.h, chrome: top ? { x: 0, y: 0, w: L.w, h: top, rowH: CHROME_ROW_H[key] } : null }
   if (panel === 'none' || panel === false) return { ...base, table: { x: 0, y: top, w: L.w, h: H }, panel: null, corners: 'table' }
   const size = L.panel[panel] ?? L.panel.compact
   if (L.side === 'right') {
@@ -46,4 +47,9 @@ export function canvasFor(key, { panel = 'compact', chrome = false } = {}) {
 /** Fit a canvas into a box (CSS px): the scale to apply. */
 export function fitScale(canvas, boxW, boxH = Infinity) {
   return Math.min(boxW / canvas.w, boxH / canvas.h)
+}
+
+/** A bare rect (no panel, no chrome) — used for the tables tiled in C1's console. */
+export function rectCanvas(w, h) {
+  return { label: 'tile', w, h, chrome: null, table: { x: 0, y: 0, w, h }, panel: null, corners: 'table' }
 }

@@ -37,7 +37,10 @@
                   <JsScene :scene="s" :layout="k" :viewer="v" :width="w" :height="hgt" />
                 </div>
               </div>
-              <figcaption>{{ LAYOUTS[k].label }}<template v-if="v"> · you sit {{ v }}</template><template v-else-if="s.orientation === 'compass'"> · teacher view</template></figcaption>
+              <figcaption>
+                {{ LAYOUTS[k].label }}<template v-if="v"> · you sit {{ v }}</template><template v-else-if="s.orientation === 'compass'"> · teacher view</template>
+                <a class="g-open" :href="viewUrl(s, k, v)" target="_blank" rel="noopener">open ↗</a>
+              </figcaption>
             </figure>
           </template>
         </div>
@@ -66,10 +69,11 @@ watch(layouts, (v) => save('layouts', v), { deep: true })
 watch(renderer, (v) => save('renderer', v))
 watch(cellW, (v) => save('cellW', v))
 
+const viewUrl = (s, k, v) => `view.html?scene=${s.id}&layout=${k}${v ? `&viewer=${v}` : ''}&r=${renderer.value === 'js' ? 'js' : 'vue'}`
 const toggle = (list, k) => { const i = list.indexOf(k); i >= 0 ? list.splice(i, 1) : list.push(k) }
 const shownApps = computed(() => (app.value === 'all' ? APPS : APPS.filter((a) => a.key === app.value)))
 const scenesFor = (key) => SCENES.filter((s) => s.app === key)
-const viewersFor = (s) => (s.orientation === 'viewer' ? [s.viewer, altViewer(s)] : [s.viewer])
+const viewersFor = (s) => (s.orientation === 'viewer' && s.kind !== 'console' ? [s.viewer, altViewer(s)] : [s.viewer || null])
 const hgt = computed(() => Math.round(cellW.value * 0.62))
 const w = computed(() => (renderer.value === 'both' ? Math.round(cellW.value / 2) : cellW.value))
 </script>

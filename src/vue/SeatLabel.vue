@@ -1,8 +1,10 @@
 <template>
-  <div :class="['bg-label', 'bg-abs', { vul: it.vul, active: it.active, right: it.alignRight }]" :style="box({ x: it.x, y: it.y, h: it.h })">
+  <div :class="['bg-label', 'bg-abs', { vul: it.vul, active: it.active, right: it.alignRight }]" :style="box({ x: it.x, y: it.y, h: it.h }, { fontSize: `${it.font}px` })">
     <span class="seat">{{ it.seat }}</span>
     <span v-if="it.name" class="name">{{ it.name }}</span>
+    <span v-if="it.bot" class="bot">BOT</span>
     <span v-if="it.sub" class="sub">{{ it.sub }}</span>
+    <span v-if="it.hcp != null" class="hcp">{{ `${it.hcp} HCP` }}</span>
     <span v-if="it.dealer" class="dlr">D</span>
   </div>
 </template>

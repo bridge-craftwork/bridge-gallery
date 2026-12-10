@@ -54,18 +54,23 @@
   background: repeating-linear-gradient(45deg, #e9c98d 0 7px, #d9ad62 7px 14px);
 }
 
-/* ---- nameplates */
+/* ---- nameplates: seat, name (or BOT), relation/role, HCP, dealer */
 .bg-label {
-  display: flex; align-items: center; gap: 8px; white-space: nowrap;
+  display: flex; align-items: center; gap: 0.4em; white-space: nowrap;
   background: var(--bg-label); color: var(--bg-label-ink); border-radius: 99px;
-  padding: 0 14px 0 4px; font-size: 17px; font-weight: 700;
+  padding: 0 0.7em 0 0.2em; font-weight: 700;
 }
 .bg-label.right { transform: translateX(-100%); }
-.bg-label .seat { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #fff; color: var(--bg-ink); font-size: 14px; }
+.bg-label .seat { display: inline-grid; place-items: center; width: 1.5em; height: 1.5em; border-radius: 50%; background: #fff; color: var(--bg-ink); font-size: 0.95em; }
 .bg-label.vul .seat { background: var(--bg-vul); color: #fff; }
-.bg-label .sub { color: var(--bg-label-sub); font-weight: 500; font-size: 15px; }
-.bg-label .dlr { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--bg-gold); color: #2a1e00; font-size: 12px; }
+.bg-label .bot { font-size: 0.62em; letter-spacing: 0.06em; background: #3d5a4b; color: #d6e8dd; padding: 0.15em 0.45em; border-radius: 4px; }
+.bg-label .sub { color: var(--bg-label-sub); font-weight: 500; font-size: 0.86em; }
+.bg-label .hcp { color: #ffe08a; font-size: 0.86em; }
+.bg-label .dlr { display: inline-grid; place-items: center; width: 1.35em; height: 1.35em; border-radius: 50%; background: var(--bg-gold); color: #2a1e00; font-size: 0.78em; }
 .bg-label.active { box-shadow: 0 0 0 3px var(--bg-gold); }
+
+/* the live auction sits in a framed box, as IntoBridge does */
+.bg-frame { border: 4px solid #e8a33c; border-radius: 18px; background: rgb(0 0 0 / 0.08); box-shadow: inset 0 0 0 2px rgb(0 0 0 / 0.15); }
 
 /* ---- bidding-box cards: stacks run right to left, the call printed at the right edge */
 .bg-bid {
@@ -100,7 +105,7 @@
   position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
   border-radius: 10px; color: #eef3ef; font-family: var(--bg-font-card); font-weight: 700; line-height: 1;
 }
-.bg-counter .arm .n { font-size: 2.5em; }
+.bg-counter .arm .n { font-size: 2.3em; }
 .bg-counter .arm .of { font-family: var(--bg-font); font-size: 0.85em; color: #c4d8cb; margin-top: 0.15em; }
 .bg-counter .arm.us { z-index: 2; background: #46685a; border: 2px solid #7fa391; box-shadow: 3px 3px 8px rgb(0 0 0 / 0.45); }
 .bg-counter .arm.them { background: #2c4639; border: 2px solid #4f6d5e; }
@@ -117,9 +122,9 @@
 .bg-chip .decl { color: #b9d3c3; font-size: 0.8em; margin-left: 0.2em; }
 
 .bg-result { display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; text-align: center; }
-.bg-result .c { font-family: var(--bg-font-card); font-weight: 700; font-size: 54px; line-height: 1; }
+.bg-result .c { font-family: var(--bg-font-card); font-weight: 700; font-size: 1em; line-height: 1; }
 .bg-result .c .red { color: #ff8a80; }
-.bg-result .t { font-size: 30px; font-weight: 700; margin-top: 8px; color: #d6f5e1; }
+.bg-result .t { font-size: 0.55em; font-weight: 700; margin-top: 0.15em; color: #d6f5e1; }
 
 /* ---- panel */
 .bg-panel { padding: 22px 24px; display: flex; flex-direction: column; gap: 18px; color: var(--bg-panel-ink); background: var(--bg-panel); border-left: 1px solid var(--bg-panel-line); overflow: hidden; }
@@ -128,22 +133,56 @@
 .bg-panel .text { flex: 1 1 auto; min-height: 0; overflow-y: auto; font-size: 20px; line-height: 1.45; padding-right: 6px; }
 .bg-panel .text p { margin: 0 0 0.7em; }
 .bg-panel .text p:last-child { margin-bottom: 0; }
-.bg-panel .auction { border-collapse: collapse; width: 100%; font-family: var(--bg-font-card); font-weight: 700; font-size: 26px; text-align: center; }
-.bg-panel .auction th { font-family: var(--bg-font); font-size: 15px; color: var(--bg-panel-muted); padding: 4px; }
-.bg-panel .auction td { padding: 3px 4px; border-top: 1px solid var(--bg-panel-line); }
-.bg-panel .auction .red { color: var(--bg-red); }
-.bg-panel .auction .pass { color: var(--bg-panel-muted); font-size: 21px; }
-.bg-bbox { display: grid; gap: 8px; }
+.bg-panel .callout { background: #e8f1fb; border-left: 4px solid #3b7dd8; color: #1e3f6b; padding: 10px 14px; border-radius: 6px; font-size: 18px; }
+.bg-panel .list { display: grid; gap: 8px; font-size: 18px; }
+.bg-panel .list .li { padding: 8px 12px; background: #fff; border: 1px solid var(--bg-panel-line); border-radius: 8px; }
+
+/* auction grid: your side and theirs tinted, names in the header */
+.auction { border-collapse: separate; border-spacing: 3px; width: 100%; font-family: var(--bg-font-card); font-weight: 700; font-size: 28px; text-align: center; }
+.auction th { font-family: var(--bg-font); font-weight: 700; padding: 5px 2px; border-radius: 6px; color: #fff; line-height: 1.1; }
+.auction th .seat { display: block; font-size: 17px; }
+.auction th .nm { display: block; font-size: 13px; font-weight: 500; opacity: 0.9; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.auction th.us { background: #2f5f8f; } .auction th.them { background: #8f3a3a; }
+.auction td { padding: 4px 2px; border-radius: 6px; height: 40px; }
+.auction td.us { background: #dcebf9; } .auction td.them { background: #f7e3e3; }
+.auction td.red { color: var(--bg-red); }
+.auction td.pass { color: #4f5a54; font-size: 22px; }
+.auction td.dbl { color: #c62828; } .auction td.rdbl { color: #2457a6; }
+
+/* bidding box: a fixed size wherever it sits, like IntoBridge's — never stretched to the panel */
+.bg-bbox { width: 372px; display: grid; gap: 8px; align-self: flex-start; background: #ece9df; border-radius: 12px; padding: 10px; }
 .bg-bbox .rowb { display: grid; gap: 6px; }
 .bg-bbox .levels { grid-template-columns: repeat(7, 1fr); }
 .bg-bbox .strains { grid-template-columns: repeat(5, 1fr); }
 .bg-bbox .calls { grid-template-columns: 2fr 1fr 1fr; }
-.bg-bbox span { display: grid; place-items: center; height: 46px; border-radius: 8px; background: #fff; border: 1px solid var(--bg-panel-line); font-family: var(--bg-font-card); font-weight: 700; font-size: 24px; }
-.bg-bbox span.off { opacity: 0.3; }
+.bg-bbox span { display: grid; place-items: center; height: 50px; border-radius: 8px; background: #fff; border: 1px solid #d6d2c4; font-family: var(--bg-font-card); font-weight: 700; font-size: 26px; color: var(--bg-ink); }
+.bg-bbox .strains span { display: flex; justify-content: center; align-items: baseline; padding-top: 6px; }
+.bg-bbox span span { display: inline; height: auto; border: 0; background: none; padding: 0; font-size: 1em; color: inherit; }
+.bg-bbox span .nt { font-size: 0.7em; }
+.bg-bbox span.on { background: #222b26; color: #fff; border-color: #222b26; }
+.bg-bbox span.off { opacity: 0.35; }
 .bg-bbox span.red { color: var(--bg-red); }
-.bg-bbox span.pass { background: #2f8a55; color: #fff; border-color: #2f8a55; }
+.bg-bbox span.pass { background: #2f8a55; color: #fff; border-color: #2f8a55; font-size: 22px; letter-spacing: 0.06em; }
 .bg-bbox span.double { background: #c62828; color: #fff; border-color: #c62828; }
 .bg-bbox span.redouble { background: #2457a6; color: #fff; border-color: #2457a6; }
+
+/* auction popup from the contract chip */
+.bg-popup { z-index: 40; background: #fff; border-radius: 12px; padding: 12px; box-shadow: 0 10px 30px rgb(0 0 0 / 0.45); }
+.bg-popup .ptitle { font-weight: 700; font-size: 16px; color: var(--bg-panel-muted); margin: 0 0 6px 4px; }
+
+/* C1 console: the desk and each table's header strip */
+.bg-desk { background: #e9ece7; }
+.bg-tilehead { display: flex; align-items: center; gap: 8px; padding: 0 10px; background: #ffffff; border-radius: 10px 10px 0 0; border: 1px solid var(--bg-panel-line); border-bottom: 0; font-size: 16px; color: var(--bg-panel-ink); white-space: nowrap; }
+.bg-tilehead.watched { box-shadow: 0 0 0 3px #1f7a4f; }
+.bg-tilehead b { font-size: 18px; color: #1d4f8f; }
+.bg-tilehead .tchip { padding: 2px 9px; border-radius: 99px; background: #eef1ee; font-size: 14px; font-weight: 600; }
+.bg-tilehead .tchip.bidding { background: #fdf3d8; } .bg-tilehead .tchip.play { background: #e3f2ec; } .bg-tilehead .tchip.complete { background: #ece8f6; }
+.bg-tilehead .tchip.contract { font-family: var(--bg-font-card); font-size: 16px; }
+.bg-tilehead .tchip.contract .red { color: var(--bg-red); }
+.bg-tilehead .tchip.contract .decl { margin-left: 4px; color: var(--bg-panel-muted); }
+.bg-tilehead .spacer { flex: 1; }
+.bg-tilehead .tbtn { padding: 3px 12px; border: 1px solid var(--bg-panel-line); border-radius: 8px; font-weight: 600; font-size: 14px; }
+
 .bg-stage.panel-bottom .bg-panel { border-left: 0; border-top: 1px solid var(--bg-panel-line); }
 .bg-board, .bg-counter, .bg-chip { z-index: 20; }
 
@@ -176,3 +215,24 @@
 .bg-chrome .tabs { display: inline-flex; background: #eef1ee; border-radius: 10px; padding: 3px; }
 .bg-chrome .tab { padding: 5px 16px; border-radius: 8px; font-weight: 600; color: var(--bg-panel-muted); }
 .bg-chrome .tab.on { background: #1f7a4f; color: #fff; }
+
+.bg-chrome.lesson-head .heading { font-family: Georgia, "Times New Roman", serif; font-weight: 700; font-size: 26px; color: #2a6b47; }
+.bg-chrome .pill { padding: 5px 12px; border-radius: 99px; font-size: 14px; font-weight: 600; }
+.bg-chrome .pill.grey { background: #eef0ee; color: #4f5a54; } .bg-chrome .pill.green { background: #e2f1e8; color: #1f7a4f; }
+.bg-chrome .pill.blue { background: #e3eefb; color: #2457a6; } .bg-chrome .pill.orange { background: #fdf0dd; color: #b5650d; }
+.bg-chrome.boards-row { background: #f7f8f5; justify-content: center; }
+.bg-chrome .boards { display: inline-flex; align-items: center; gap: 6px; }
+.bg-chrome .boards .intro { padding: 5px 14px; border-radius: 99px; background: #6b57c9; color: #fff; font-weight: 700; font-size: 14px; }
+.bg-chrome .boards .num { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #d3d9d4; color: #4f5a54; font-style: normal; font-size: 14px; font-weight: 700; }
+.bg-chrome .boards .num.mastered { background: #1f9d55; color: #fff; }
+.bg-chrome .boards .num.retaining { background: #57b97f; color: #fff; }
+.bg-chrome .boards .num.learning { background: #e0a800; color: #fff; }
+.bg-chrome .boards .num.exploring { background: #f4b183; color: #5a2f0c; }
+.bg-chrome .boards .num.current { box-shadow: 0 0 0 3px #fff, 0 0 0 5px #3b7dd8; }
+
+/* ---- a hand as four lines of text (console tiles) */
+.bg-texthand { font-weight: 700; color: #f2f6f3; white-space: nowrap; overflow: hidden; }
+.bg-texthand.right { text-align: right; }
+.bg-texthand .s { display: inline-block; width: 1.1em; text-align: center; color: #fff; }
+.bg-texthand .s.red { color: #ff8a80; }
+.bg-texthand .rk { letter-spacing: 0.04em; }
