@@ -37,7 +37,7 @@ for (const st of STEPS) {
       const el = page.locator(sel).first()
       if (!(await el.count())) { console.log(`✗ ${st.scene} ${r}: nothing matches ${sel}`); failures++; continue }
       await el.click({ force: true })
-      await page.waitForTimeout(60)
+      await page.waitForTimeout(150)
     }
     events[r] = await page.evaluate(() => (window.__events || []).map((e) => e.type))
     if (st.keepScroll) {
