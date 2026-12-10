@@ -1,5 +1,5 @@
 <template>
-  <div :class="['bg-label', 'bg-abs', { vul: it.vul, active: it.active, right: it.alignRight }]" :style="box({ x: it.x, y: it.y, h: it.h }, { fontSize: `${it.font}px` })" data-act="seat" :data-seat="it.seat">
+  <div :class="['bg-label', 'bg-abs', { vul: it.vul, active: it.active, right: it.alignRight, center: it.alignCenter, help: it.help }]" :style="box({ x: it.x, y: it.y, h: it.h }, { fontSize: `${it.font}px` })" data-act="seat" :data-seat="it.seat">
     <span class="seat">{{ it.seat }}</span>
     <span v-if="it.name" class="name">{{ it.name }}</span>
     <span v-if="it.bot" class="bot">BOT</span>

@@ -1,11 +1,12 @@
 <template>
   <div
-    :class="[kind, 'bg-abs', { red: card.red, playable: card.playable, dim: card.dim }]"
+    :class="[kind, 'bg-abs', { red: card.red, playable: card.playable, dim: card.dim, cur: card.tag?.current, focus: card.tag?.focus }]"
     :style="box(card)"
-    :data-act="card.playable ? 'card' : null"
+    :data-act="card.playable ? 'card' : card.tag ? 'trick' : null"
     :data-card="card.playable ? card.code : null"
     :data-seat="card.playable ? card.seat : null"
-    :data-table="card.playable ? card.table : null"
+    :data-n="!card.playable && card.tag ? card.tag.n : null"
+    :data-table="card.playable || card.tag ? card.table : null"
   >
     <div class="bg-idx" :style="{ width: `${card.iw}px`, fontSize: `${card.font}px` }">
       <span class="r">{{ card.rank }}</span>

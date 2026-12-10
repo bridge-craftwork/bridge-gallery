@@ -38,17 +38,23 @@ const B3_CHROME = {
   left: [{ t: 'button', text: '‹ Leave table' }, { t: 'title', text: 'Table 1', sub: "Rick's table" }, { t: 'badge', text: 'bots: rules', tone: 'info' }],
   right: [{ t: 'badge', text: 'CONNECTED', tone: 'ok' }, { t: 'button', text: 'Undo' }, { t: 'button', text: '⚙ Table settings' }],
 }
+// One bar: the class, the deal source and board, board controls; the rest is in
+// the panel's tabs (narrative, lobby, deal source, rotation) or under More.
 const C1_TEACHER_CHROME = {
-  rows: [
-    { left: [{ t: 'brand', text: '♠ Tuesday class' }, { t: 'tabs', items: ['Watch', 'Answer', 'Play'], active: 'Play' }, { t: 'title', text: 'Board 1', sub: 'of 24' }, { t: 'button', text: '‹ Prev' }, { t: 'button', text: 'Next ›', style: 'primary' }, { t: 'button', text: 'Sync tables' }],
-      right: [{ t: 'button', text: 'Results' }, { t: 'button', text: 'Open recording window' }, { t: 'button', text: 'End session', style: 'danger' }] },
-    { left: [{ t: 'button', text: 'Deal source…' }, { t: 'button', text: 'History' }, { t: 'pill', text: 'Rotate: declarer ▾', id: 'rotation' }, { t: 'button', text: 'Undo' }],
-      right: [{ t: 'seg', act: 'density', items: ['4-up', 'Summary'], active: '4-up' }] },
-  ],
+  left: [{ t: 'brand', text: '♠ Tuesday class' }, { t: 'source', text: 'Opening Leads Against NT', sub: 'Board 1 of 24' }, { t: 'button', text: '‹' }, { t: 'button', text: 'Next board ›', style: 'primary', id: 'next' }, { t: 'button', text: '↺ Restart deal', id: 'restart-all' }],
+  right: [{ t: 'seg', act: 'density', items: ['4-up', 'Summary'], active: '4-up' }, { t: 'tabs', items: ['Watch', 'Answer', 'Play'], active: 'Play' }, { t: 'button', text: '🎥 ↗', style: 'icon', id: 'recording', title: 'Open the recording window' }, { t: 'button', text: 'More ▾', id: 'more' }, { t: 'button', text: 'End', style: 'danger', id: 'end' }],
 }
+const C1_PANEL_TABS = [
+  { id: 'hand', label: 'Hand', title: 'Board 1 · 3NT by South', narrative: `West leads the ♠K. Count your sure tricks before you play from dummy: two spades once the ace goes, three hearts, three diamonds — eight. The ninth must come from clubs, and the ♣A is the defenders' entry.
+
+Duck the first spade, and the second if West continues. When West leads a third, East has none left to return after winning the ♣A.` },
+  { id: 'lobby', label: 'Lobby', lines: ['Ned — waiting', 'Ola — waiting', 'Seating: two per table (N/S)'], buttons: [{ id: 'seat-waiting', label: 'Seat waiting students', style: 'primary' }] },
+  { id: 'source', label: 'Source', title: 'Opening Leads Against NT', lines: ['Baker Bridge · 24 boards', 'Board 1 of 24 · 2 tables finished'], buttons: [{ id: 'change-source', label: 'Change…' }, { id: 'history', label: 'History' }] },
+  { id: 'rotation', label: 'Rotation', act: 'rotation', options: [{ label: 'Declarer between the humans', on: true }, { label: 'Dealer' }, { label: 'Opening leader' }, { label: 'Third hand' }, { label: 'No rotation' }] },
+]
 const C1_STUDENT_CHROME = {
   left: [{ t: 'brand', text: '♠ Tuesday class' }, { t: 'tabs', items: ['Watch', 'Answer', 'Play'], active: 'Play' }],
-  right: [{ t: 'badge', text: 'CONNECTED', tone: 'ok' }, { t: 'button', text: 'Undo' }, { t: 'avatar', text: 'D' }],
+  right: [{ t: 'button', text: 'Help!', style: 'help', id: 'help' }, { t: 'badge', text: 'CONNECTED', tone: 'ok' }, { t: 'button', text: 'Undo' }, { t: 'avatar', text: 'D' }],
 }
 
 const LESSON = `West leads the ♠K against your 3NT. Before you play from dummy, count your winners: two in spades once the ace is played, three hearts, three diamonds. That is eight. The ninth has to come from clubs, and to set up clubs you must give up the lead to the ♣A.
@@ -71,10 +77,10 @@ function consoleTables(n) {
     const names = { N: PEOPLE[(2 * i) % 26], S: PEOPLE[(2 * i + 1) % 26], E: i % 3 ? 'BBA' : PEOPLE[(2 * i + 7) % 26], W: i % 3 ? 'BBA' : PEOPLE[(2 * i + 9) % 26] }
     const kind = i % 5
     const t = { name: `Table ${i + 1}`, ...B1, names, sourceAuction: B1_AUCTION, sourcePlayed: MID }
-    if (kind === 0) out.push({ ...t, auction: ['1C', '1S', '3C'], waitingSec: i ? 75 : 0 })
+    if (kind === 0) out.push({ ...t, auction: ['1C', '1S', '3C'], waitingSec: i ? 75 : 0, help: i ? null : 'E' })
     else if (kind === 1) out.push({ ...t, auction: B1_AUCTION, played: MID, watched: i === 1 })
     else if (kind === 2) out.push({ ...t, auction: ['1C', '1S', '2C', 'P', '3NT', 'P', 'P', 'P'], played: TRICK1, waitingSec: 145 })
-    else if (kind === 3) out.push({ ...t, board: 2, auction: B1_AUCTION, played: [...TRICK1, 'SQ', 'S6', 'S4', 'SJ'], waitingSec: 40 })
+    else if (kind === 3) out.push({ ...t, takenOver: i === 3, auction: B1_AUCTION, played: [...TRICK1, 'SQ', 'S6', 'S4', 'SJ'], waitingSec: 40 })
     else out.push({ ...t, auction: B1_AUCTION, played: MID, stage: 'review', result: 'Made +1' })
   }
   return out
@@ -156,16 +162,15 @@ export const SCENES = [
     id: 'c1-console', app: 'C1', phase: 'Console: 4-up', kind: 'console', board: 1, orientation: 'compass', density: '4up',
     chrome: C1_TEACHER_CHROME,
     tables: consoleTables(4),
-    panel: { title: 'Lobby', lines: ['Ned — waiting', 'Ola — waiting', 'Seating: two per table (N/S)', 'Rotation: declarer between the humans'] },
+    panel: { tabs: C1_PANEL_TABS },
   },
   {
     id: 'c1-console-8', app: 'C1', phase: 'Console: 8 tables, 4-up (scrolls in fours)', kind: 'console', board: 1, orientation: 'compass', density: '4up',
-    chrome: C1_TEACHER_CHROME, tables: consoleTables(8),
-    panel: { title: 'Lobby', lines: ['Nobody waiting'] },
+    chrome: C1_TEACHER_CHROME, tables: consoleTables(8), panel: { tabs: C1_PANEL_TABS },
   },
   {
     id: 'c1-console-18', app: 'C1', phase: 'Console: 18 tables, summary', kind: 'console', board: 1, orientation: 'compass', density: 'summary',
-    chrome: { rows: [C1_TEACHER_CHROME.rows[0], { ...C1_TEACHER_CHROME.rows[1], right: [{ t: 'seg', act: 'density', items: ['4-up', 'Summary'], active: 'Summary' }] }] },
+    chrome: { ...C1_TEACHER_CHROME, right: [{ t: 'seg', act: 'density', items: ['4-up', 'Summary'], active: 'Summary' }, ...C1_TEACHER_CHROME.right.slice(1)] },
     tables: consoleTables(18), panel: false,
   },
   {

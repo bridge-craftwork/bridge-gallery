@@ -7,11 +7,12 @@
         <span
           v-for="r in l.ranks"
           :key="r.code"
-          :class="cx('rk', r.played && 'played', r.playable && 'playable', r.diverged && 'div')"
-          :data-act="r.playable ? 'card' : null"
+          :class="cx('rk', r.played && 'played', r.playable && 'playable', r.diverged && 'div', r.current && 'cur', r.focus && 'focus')"
+          :data-act="r.playable ? 'card' : r.played ? 'trick' : null"
           :data-card="r.playable ? r.code : null"
           :data-seat="r.playable ? it.seat : null"
-          :data-table="r.playable ? it.table : null"
+          :data-n="!r.playable && r.played ? r.trick : null"
+          :data-table="r.playable || r.played ? it.table : null"
         >{{ r.rank }}<sup v-if="r.played" :class="cx(r.lead && 'lead', r.win && 'win') || null">{{ r.trick }}</sup></span>
       </template>
     </div>

@@ -18,7 +18,8 @@ const STEPS = [
   { scene: 'a1-bidding', viewer: 'S', clicks: ['[data-act="level"][data-level="4"]', '[data-act="level"][data-level="3"]', '[data-call="3NT"]', '[data-act="card"]', '[data-act="contract"]'], expect: ['call', 'card'] },
   { scene: 'b3-defence', viewer: 'W', clicks: ['[data-act="card"]', '[data-act="action"]', '[data-act="seat"]'], expect: ['card', 'action', 'seat'] },
   { scene: 'b1-bidding', viewer: 'S', clicks: ['[data-call="XX"]', '[data-act="card"]'], expect: ['call', 'card'] },
-  { scene: 'c1-console', viewer: '', clicks: ['[data-act="tilebid"]', '[data-call="P"]', '[data-act="card"]', '[data-act="claim"]', '[data-act="watch"]'], expect: ['call', 'card', 'claim', 'watch'] },
+  { scene: 'c1-console', viewer: '', clicks: ['[data-act="tilebid"]', '[data-call="P"]', '[data-act="card"]', '[data-act="claim"]'], expect: ['call', 'card', 'claim'] },
+  { scene: 'c1-console', viewer: '', clicks: ['.bg-card[data-act="trick"]', '[data-act="tilemenu"]', '.bg-menu [data-id="take-over"]', '[data-act="tab"][data-value="rotation"]', '[data-act="rotation"]'], expect: ['action', 'rotation'] },
   { scene: 'c1-console-18', viewer: '', clicks: ['[data-act="card"]', '[data-act="density"][data-value="4-up"]', '[data-act="claim"]'], expect: ['card', 'claim'] },
 ]
 let failures = 0
@@ -29,6 +30,8 @@ for (const st of STEPS) {
     const page = await browser.newPage({ viewport: { width: 1600, height: 900 } })
     await page.goto(`${base}/view.html?scene=${st.scene}&layout=wide${st.viewer ? `&viewer=${st.viewer}` : ''}&r=${r}&play=1`)
     await page.waitForFunction(() => window.__ready === true)
+    // animations (the Help pulse) would make the two screenshots differ by timing alone
+    await page.addStyleTag({ content: '*, *::before, *::after { animation: none !important; transition: none !important; }' })
     for (const sel of st.clicks) {
       const el = page.locator(sel).first()
       if (!(await el.count())) { console.log(`✗ ${st.scene} ${r}: nothing matches ${sel}`); failures++; continue }

@@ -11,6 +11,15 @@
       </div>
       <AuctionGrid v-else-if="b.type === 'auction'" :g="b" />
       <BiddingBox v-else-if="b.type === 'biddingbox'" :b="b" />
+      <div v-else-if="b.type === 'tabs'" class="ptabs">
+        <span v-for="x in b.items" :key="x.id" :class="cx('ptab', x.id === b.active && 'on')" data-act="tab" :data-value="x.id">{{ x.label }}</span>
+      </div>
+      <div v-else-if="b.type === 'options'" class="options">
+        <span v-for="x in b.items" :key="x.label" :class="cx('opt', x.on && 'on')" :data-act="b.act" :data-value="x.value || x.label">{{ x.label }}</span>
+      </div>
+      <div v-else-if="b.type === 'buttons'" class="pbuttons">
+        <span v-for="x in b.items" :key="x.id" :class="`btn ${x.style || 'plain'}`" data-act="action" :data-id="x.id">{{ x.label }}</span>
+      </div>
       <div v-else />
     </template>
   </div>
@@ -21,4 +30,5 @@ import { box } from '../core/index.js'
 import AuctionGrid from './AuctionGrid.vue'
 import BiddingBox from './BiddingBox.vue'
 defineProps({ panel: { type: Object, required: true } })
+const cx = (...p) => p.filter(Boolean).join(' ')
 </script>

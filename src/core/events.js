@@ -11,6 +11,8 @@
 //   { type: 'watch', table: 'Table 2' }         a console table's Watch button
 //   { type: 'tilebid', table } / { type: 'density', value }   console UI (handled inside)
 //   { type: 'claim', table }                    a console table's Claim button
+//   { type: 'trick', n } / tilemenu / tab        UI: highlight a trick, open a table's menu, switch panel tab (handled inside)
+//   { type: 'rotation', value }                 rotation option in the console panel
 //   any event inside a console table also carries { table }
 //   { type: 'seat', seat: 'N' }                 a nameplate
 
@@ -32,6 +34,7 @@ function baseEvent(target, root) {
       case 'card': return { type: 'card', card: d.card, seat: d.seat }
       case 'call': return { type: 'call', call: d.call }
       case 'level': return { type: 'level', level: Number(d.level) }
+      case 'trick': return { type: 'trick', n: Number(d.n) }
       case 'board': return { type: 'board', n: Number(d.n) }
       case 'action': return { type: 'action', id: d.id }
       case 'mode': return { type: 'mode', mode: d.mode }
@@ -53,5 +56,15 @@ export function uiReduce(ui, ev) {
   // console: open a bidding box on one table to bid for it; switch tile density
   if (ev.type === 'tilebid') return { ...ui, tileBid: ui.tileBid === ev.table ? null : ev.table }
   if (ev.type === 'density') return { ...ui, density: ev.value }
+  if (ev.type === 'tilemenu') return { ...ui, tileMenu: ui.tileMenu === ev.table ? null : ev.table }
+  if (ev.type === 'tab') return { ...ui, panelTab: ev.value }
+  // a played card: highlight that trick's four cards round the table (click again to clear)
+  if (ev.type === 'trick') {
+    const same = ui.focus && ui.focus.table === ev.table && ui.focus.n === ev.n
+    return { ...ui, focus: same ? null : { table: ev.table ?? null, n: ev.n } }
+  }
   return null
 }
+
+/** After an event goes out to the host: close any open table menu. */
+export const uiAfter = (ui) => (ui.tileMenu ? { ...ui, tileMenu: null } : ui)

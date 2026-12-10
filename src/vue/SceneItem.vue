@@ -8,6 +8,7 @@
     <BiddingBox :b="it" />
   </div>
   <TileHead v-else-if="it.type === 'tilehead'" :it="it" />
+  <TableMenu v-else-if="it.type === 'menu'" :it="it" />
   <div v-else-if="it.type === 'felt'" class="bg-felt bg-abs" :style="box(it)" />
   <div v-else-if="it.type === 'frame'" class="bg-frame bg-abs" :style="box(it)" />
   <template v-else-if="it.type === 'row'"><PlayingCard v-for="c in it.cards" :key="c.suit + c.rank" :card="c" /></template>
@@ -37,6 +38,7 @@ import ContractChip from './ContractChip.vue'
 import ResultBox from './ResultBox.vue'
 import ChromeBar from './ChromeBar.vue'
 import TileHead from './TileHead.vue'
+import TableMenu from './TableMenu.vue'
 import TextHand from './TextHand.vue'
 import AuctionPopup from './AuctionPopup.vue'
 import AuctionGrid from './AuctionGrid.vue'

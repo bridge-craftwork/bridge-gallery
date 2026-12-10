@@ -14,7 +14,7 @@
 
 import { SUITS, SYMBOL, isRed, parseDeal, rankLabel } from './cards.js'
 import { auctionRows, finalContract, isComplete, parseCall, seatedCalls } from './auction.js'
-import { legalCards, remainingHands, replay } from './play.js'
+import { counterState, legalCards, remainingHands, replay } from './play.js'
 import { canvasFor } from './layouts.js'
 import { SEATS, nextSeat, partnerOf, sideOf } from './seats.js'
 import { biddingBoxState, callFace, chipText } from './faces.js'
@@ -63,6 +63,18 @@ export function buildConsolePlan(scene, opts) {
     const P = canvas.panel
     const pc = scene.panel || {}
     const blocks = []
+    // tabs: this hand's narrative from the PBN, the lobby, the deal source, rotation
+    const tabs = pc.tabs || null
+    if (tabs) {
+      const active = tabs.find((x) => x.id === ui.panelTab) ? ui.panelTab : tabs[0].id
+      blocks.push({ type: 'tabs', items: tabs.map((x) => ({ id: x.id, label: x.label })), active })
+      const tab = tabs.find((x) => x.id === active)
+      if (tab.title) blocks.push({ type: 'title', text: tab.title })
+      if (tab.narrative) blocks.push({ type: 'text', paragraphs: String(tab.narrative).split(/\n\s*\n/) })
+      if (tab.lines) blocks.push({ type: 'list', lines: tab.lines })
+      if (tab.options) blocks.push({ type: 'options', act: tab.act || 'option', items: tab.options })
+      if (tab.buttons) blocks.push({ type: 'buttons', items: tab.buttons })
+    }
     if (pc.title) blocks.push({ type: 'title', text: pc.title })
     if (pc.narrative) blocks.push({ type: 'text', paragraphs: String(pc.narrative).split(/\n\s*\n/) })
     if (pc.lines) blocks.push({ type: 'list', lines: pc.lines })
@@ -110,16 +122,30 @@ function buildTile(t, w, h, density, ui, scene) {
   const legal = stage === 'play' && toAct ? new Set(legalCards(remaining[toAct], play.current)) : new Set()
   const names = t.names || {}
   const bidOpen = ui.tileBid === t.name && stage === 'bidding'
+  // a played card clicked on this table: highlight its whole trick
+  const focus = ui.focus && ui.focus.table === t.name ? ui.focus.n : null
+  const cardState = (tag) => (tag ? { n: tag.trick, lead: tag.lead, win: tag.win, diverged: tag.diverged, current: tag.current, focus: tag.trick === focus } : null)
 
   // ---- header strip
   const headH = HEAD_H[density]
   const waiting = toAct && (t.waitingSec || 0) >= 30 ? { seat: toAct, text: clock(t.waitingSec), level: t.waitingSec >= 120 ? 'red' : t.waitingSec >= 60 ? 'amber' : 'calm' } : null
   out.push({
-    // the board shows only when this table is on a different board from the class; status only when no contract says it
-    type: 'tilehead', x: 0, y: 0, w, h: headH, name: t.name, board: t.sameBoard ? null : t.board, status: contract && stage === 'play' ? null : stage === 'review' ? 'done' : stage,
-    contract: contract ? chipText(contract) : null, tricks: play ? play.tricks : null, watched: !!t.watched, waiting, compact: density === 'summary',
-    canBid: stage === 'bidding', canClaim: stage === 'play', short: density === 'summary', bidOpen, diverged: divergedCount(auction, t.sourceAuction, t.played, t.sourcePlayed),
+    // every table plays the same board, so no board number; tricks are an L in the tile, not text here
+    type: 'tilehead', x: 0, y: 0, w, h: headH, name: t.name, status: contract && stage === 'play' ? null : stage === 'review' ? 'done' : stage,
+    contract: contract ? chipText(contract) : null, watched: !!t.watched, waiting, compact: density === 'summary',
+    canBid: stage === 'bidding', canClaim: stage === 'play', bidOpen, diverged: divergedCount(auction, t.sourceAuction, t.played, t.sourcePlayed),
+    help: t.help ? { seat: t.help, name: names[t.help] || t.help } : null, takenOver: !!t.takenOver, menuOpen: ui.tileMenu === t.name,
   })
+  if (ui.tileMenu === t.name) {
+    // the table's less-used actions
+    const entries = [
+      { id: 'watch', label: 'Watch full size' },
+      t.takenOver ? { id: 'release', label: 'Release this table' } : { id: 'take-over', label: 'Take over this table' },
+      ...(t.takenOver ? [{ id: 'sync-here', label: 'Sync all tables to here' }] : []),
+      { id: 'restart', label: 'Restart this deal' },
+    ]
+    out.push({ type: 'menu', x: w - 220, y: headH - 4, w: 214, entries, table: t.name })
+  }
   const bodyY = headH
   const bodyH = h - headH
   out.push({ type: 'tilebody', x: 0, y: bodyY, w, h: bodyH, table: t.name })
@@ -130,7 +156,8 @@ function buildTile(t, w, h, density, ui, scene) {
   const label = (seat, x, y, right = false) => ({
     type: 'label', seat, name: names[seat] && !['Bot', 'BBA'].includes(names[seat]) ? names[seat] : '', bot: ['Bot', 'BBA'].includes(names[seat]),
     sub: density === 'summary' ? '' : contract && stage !== 'bidding' ? (seat === contract.declarer ? 'Declarer' : seat === partnerOf(contract.declarer) ? 'Dummy' : '') : '',
-    dealer: seat === dealer, vul: false, active: seat === toAct, font: labelFont, x, y, h: labelH, alignRight: right,
+    dealer: seat === dealer, vul: false, active: seat === toAct, font: labelFont, x, y, h: labelH, alignRight: right === true, alignCenter: right === 'center',
+    help: t.help === seat,
   })
 
   // a hand as text, suits in fixed order ♠ ♥ ♦ ♣ (they're on separate lines already, so no colour alternation)
@@ -139,7 +166,7 @@ function buildTile(t, w, h, density, ui, scene) {
       symbol: SYMBOL[s], red: isRed(s),
       ranks: deal[seat][s].map((r) => {
         const tag = tags[s + r]
-        return { rank: rankLabel(r), code: s + r, ...(tag ? { played: true, trick: tag.trick, lead: tag.lead, win: tag.win, diverged: tag.diverged } : {}), playable: seat === toAct && legal.has(s + r) }
+        return { rank: rankLabel(r), code: s + r, ...(tag ? { played: true, trick: tag.trick, lead: tag.lead, win: tag.win, diverged: tag.diverged, current: tag.current, focus: tag.trick === focus } : {}), playable: seat === toAct && legal.has(s + r) }
       }),
     }))
     return { type: 'texthand', seat, x, y, w: width, h: inline ? lh : lh * 4, font: Math.round(lh * 0.78), lh, alignRight: right, lines, table: t.name, rich: true, inline }
@@ -164,7 +191,7 @@ function buildTile(t, w, h, density, ui, scene) {
           cards.push({
             suit: s, rank: rankLabel(r), red: isRed(s), symbol: SYMBOL[s], code: s + r, seat, table: t.name,
             x, y, w: cw, h: ch, iw: Math.min(step, cw), font: Math.round(cw * 0.6),
-            playable: seat === toAct && legal.has(s + r), dim: !!tag, tag: tag ? { n: tag.trick, lead: tag.lead, win: tag.win, diverged: tag.diverged } : null,
+            playable: seat === toAct && legal.has(s + r), dim: !!tag && !tag.current && tag.trick !== focus, tag: cardState(tag),
           })
           x += step
         }
@@ -174,13 +201,13 @@ function buildTile(t, w, h, density, ui, scene) {
     const nY = bodyY + pad
     const sY = h - pad - ch
     out.push(row('N', nY))
-    out.push(label('N', pad, nY + ch + 4))
+    out.push(label('N', w / 2, nY + ch + 4, 'center'))
     out.push(row('S', sY))
-    out.push(label('S', pad, sY - labelH - 4))
+    out.push(label('S', w / 2, sY - labelH - 4, 'center'))
     const bandY = nY + ch + labelH + 10
     const bandH = sY - labelH - 10 - bandY
     const lh = Math.max(14, Math.min(24, Math.floor((bandH - labelH - 4) / 4)))
-    const sideW = Math.round(w * 0.3)
+    const sideW = Math.round(w * 0.24)
     out.push(label('W', pad, bandY))
     out.push(textHand('W', pad, bandY + labelH + 4, sideW, lh, false))
     out.push(label('E', w - pad, bandY, true))
@@ -262,10 +289,25 @@ function centre(out, box, { stage, auction, dealer, t, play, contract, cw, ch, n
     const tw = Math.round(th * 0.68)
     const mx = box.x + box.w / 2
     const my = box.y + box.h / 2
-    const spot = { N: [mx - tw / 2, box.y], S: [mx - tw / 2, box.y + box.h - th], W: [mx - tw * 1.75, my - th / 2], E: [mx + tw * 0.75, my - th / 2] }
+    const spot = { N: [mx - tw / 2, box.y], S: [mx - tw / 2, box.y + box.h - th], W: [mx - tw * 1.65, my - th / 2], E: [mx + tw * 0.65, my - th / 2] }
     tr.plays.forEach((p, i) => {
       const s = p.card[0]
       out.push({ type: 'trick', x: spot[p.seat][0], y: spot[p.seat][1], w: tw, h: th, font: Math.round(tw * 0.6), suit: s, rank: rankLabel(p.card.slice(1)), symbol: SYMBOL[s], red: isRed(s), lead: i === 0, z: 5 + i })
+    })
+  }
+  // tricks as a small L in the tile's corner (North–South upright), not as text in the header
+  if (play && contract) {
+    const k = tiny ? 0.34 : 0.48
+    const cw2 = Math.round(168 * k)
+    const ch2 = Math.round(124 * k)
+    const cs = counterState(contract, play.tricks, 'ns')
+    const usW = Math.round(cw2 * 0.39)
+    const themX = Math.round(cw2 * 0.31)
+    const themY = Math.round(ch2 * 0.4)
+    out.push({
+      type: 'counter', x: box.x, y: box.y + box.h - ch2, w: cw2, h: ch2, font: Math.round(16 * k),
+      us: { ...cs.us, x: 0, y: 0, w: usW, h: ch2, padBottom: Math.round(6 * k) },
+      them: { ...cs.them, x: themX, y: themY, w: cw2 - themX, h: ch2 - themY, padBottom: Math.round(6 * k), padLeft: usW - themX },
     })
   }
 }

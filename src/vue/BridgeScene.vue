@@ -17,7 +17,7 @@
 <script setup>
 // Vue renderer: the twin of src/js/index.js. Same plan, same CSS classes.
 import { computed, ref, watch } from 'vue'
-import { buildPlan, box, eventFrom, fitScale, uiReduce } from '../core/index.js'
+import { buildPlan, box, eventFrom, fitScale, uiAfter, uiReduce } from '../core/index.js'
 import ScenePanel from './ScenePanel.vue'
 import SceneItem from './SceneItem.vue'
 
@@ -44,6 +44,7 @@ function onClick(e) {
   if (!ev) return
   const next = uiReduce(ui.value, ev)
   if (next) { ui.value = next; return }
+  ui.value = uiAfter(ui.value)
   emit('event', ev)
   emit(ev.type, ev)
 }

@@ -5,7 +5,7 @@
 //   import { renderScene } from '@bridge-craftwork/bridge-components/js'
 //   renderScene(el, scene, { layout: 'wide', orientation: 'viewer', viewer: 'W', width: 800 })
 
-import { actionId, buildPlan, box, DEALER_SPOT, eventFrom, fitScale, uiReduce } from '../core/index.js'
+import { actionId, buildPlan, box, DEALER_SPOT, eventFrom, fitScale, uiAfter, uiReduce } from '../core/index.js'
 
 function el(tag, cls, style, text, data) {
   const e = document.createElement(tag)
@@ -18,7 +18,8 @@ function el(tag, cls, style, text, data) {
 const cx = (...parts) => parts.filter(Boolean).join(' ')
 
 export function renderCard(c, cls = 'bg-card') {
-  const e = el('div', cx(cls, 'bg-abs', c.red && 'red', c.playable && 'playable', c.dim && 'dim'), box(c), null, c.playable ? { act: 'card', card: c.code, seat: c.seat, table: c.table } : null)
+  const data = c.playable ? { act: 'card', card: c.code, seat: c.seat, table: c.table } : c.tag ? { act: 'trick', n: c.tag.n, table: c.table } : null
+  const e = el('div', cx(cls, 'bg-abs', c.red && 'red', c.playable && 'playable', c.dim && 'dim', c.tag?.current && 'cur', c.tag?.focus && 'focus'), box(c), null, data)
   const idx = el('div', 'bg-idx', { width: `${c.iw}px`, fontSize: `${c.font}px` })
   idx.append(el('span', 'r', null, c.rank), el('span', 's', null, c.symbol))
   e.append(idx)
@@ -27,7 +28,7 @@ export function renderCard(c, cls = 'bg-card') {
 }
 
 export function renderLabel(it) {
-  const e = el('div', cx('bg-label', 'bg-abs', it.vul && 'vul', it.active && 'active', it.alignRight && 'right'), box({ x: it.x, y: it.y, h: it.h }, { fontSize: `${it.font}px` }), null, { act: 'seat', seat: it.seat })
+  const e = el('div', cx('bg-label', 'bg-abs', it.vul && 'vul', it.active && 'active', it.alignRight && 'right', it.alignCenter && 'center', it.help && 'help'), box({ x: it.x, y: it.y, h: it.h }, { fontSize: `${it.font}px` }), null, { act: 'seat', seat: it.seat })
   e.append(el('span', 'seat', null, it.seat))
   if (it.name) e.append(el('span', 'name', null, it.name))
   if (it.bot) e.append(el('span', 'bot', null, 'BOT'))
@@ -152,6 +153,21 @@ function renderPanelBlock(b) {
   }
   if (b.type === 'auction') return renderAuctionGrid(b)
   if (b.type === 'biddingbox') return renderBiddingBox(b)
+  if (b.type === 'tabs') {
+    const d = el('div', 'ptabs')
+    b.items.forEach((x) => d.append(el('span', cx('ptab', x.id === b.active && 'on'), null, x.label, { act: 'tab', value: x.id })))
+    return d
+  }
+  if (b.type === 'options') {
+    const d = el('div', 'options')
+    b.items.forEach((x) => d.append(el('span', cx('opt', x.on && 'on'), null, x.label, { act: b.act, value: x.value || x.label })))
+    return d
+  }
+  if (b.type === 'buttons') {
+    const d = el('div', 'pbuttons')
+    b.items.forEach((x) => d.append(el('span', `btn ${x.style || 'plain'}`, null, x.label, { act: 'action', id: x.id })))
+    return d
+  }
   return el('div')
 }
 
@@ -177,7 +193,12 @@ function renderPiece(p) {
       p.marks.forEach((m) => e.append(el('i', `dot ${m}`)))
       return e
     }
-    case 'button': return el('span', `btn ${p.style || 'plain'}`, null, p.text, { act: 'action', id: actionId(p) })
+    case 'button': { const b = el('span', `btn ${p.style || 'plain'}`, null, p.text, { act: 'action', id: actionId(p) }); if (p.title) b.title = p.title; return b }
+    case 'source': {
+      const e = el('span', 'source')
+      e.append(el('b', null, null, p.text), el('span', 'sub', null, p.sub))
+      return e
+    }
     case 'pill': return el('span', `pill ${p.tone || 'grey'}`, null, p.text, { act: 'action', id: actionId(p) })
     case 'badge': return el('span', `badge ${p.tone || 'info'}`, null, p.text)
     case 'url': return el('span', 'url', null, p.text)
@@ -214,7 +235,8 @@ export function renderTextHand(it) {
     if (typeof l.ranks === 'string') ln.append(el('span', 'rk', null, l.ranks))
     else {
       for (const r of l.ranks) {
-        const sp = el('span', cx('rk', r.played && 'played', r.playable && 'playable', r.diverged && 'div'), null, r.rank, r.playable ? { act: 'card', card: r.code, seat: it.seat, table: it.table } : null)
+        const sp = el('span', cx('rk', r.played && 'played', r.playable && 'playable', r.diverged && 'div', r.current && 'cur', r.focus && 'focus'), null, r.rank,
+          r.playable ? { act: 'card', card: r.code, seat: it.seat, table: it.table } : r.played ? { act: 'trick', n: r.trick, table: it.table } : null)
         if (r.played) sp.append(el('sup', cx(r.lead && 'lead', r.win && 'win'), null, String(r.trick)))
         ln.append(sp)
       }
@@ -225,23 +247,31 @@ export function renderTextHand(it) {
 }
 
 export function renderTileHead(it) {
-  const e = el('div', cx('bg-tilehead', 'bg-abs', it.watched && 'watched', it.compact && 'compact'), box(it), null, { table: it.name })
+  const e = el('div', cx('bg-tilehead', 'bg-abs', it.watched && 'watched', it.compact && 'compact', it.help && 'help', it.takenOver && 'taken'), box(it), null, { table: it.name })
   e.append(el('b', null, null, it.name))
-  if (it.board) e.append(el('span', 'tchip board', null, `Bd ${it.board}`))
   if (it.status) e.append(el('span', cx('tchip', it.status), null, it.status))
   if (it.contract) {
     const c = el('span', 'tchip contract')
     chipParts(c, it.contract)
     e.append(c)
   }
-  if (it.tricks) e.append(el('span', 'tchip', null, it.short ? `${it.tricks.ns}–${it.tricks.ew}` : `NS ${it.tricks.ns} · EW ${it.tricks.ew}`))
+  if (it.takenOver) e.append(el('span', 'tchip taken', null, 'You'))
   if (it.diverged) e.append(el('span', 'tchip div', null, `⚑ ${it.diverged}`))
   if (it.waiting) e.append(el('span', cx('wait', it.waiting.level), null, `${it.waiting.seat} ${it.waiting.text}`))
+  if (it.help) e.append(el('span', 'helpme', null, `Help: ${it.help.name}`))
   e.append(el('span', 'spacer'))
-  // compact tiles (text density) use short labels so the strip fits
   if (it.canBid) e.append(el('span', cx('tbtn', it.bidOpen && 'on'), null, 'Bid…', { act: 'tilebid' }))
   if (it.canClaim) e.append(el('span', 'tbtn', null, 'Claim', { act: 'claim' }))
-  e.append(el('span', 'tbtn', null, it.compact ? '↶' : 'Undo', { act: 'action', id: 'undo' }), el('span', 'tbtn', null, it.compact ? '⤢' : it.watched ? 'Watching' : 'Watch', { act: 'watch' }))
+  const r = el('span', 'tbtn icon', null, '↺', { act: 'action', id: 'restart' }); r.title = 'Restart this deal'
+  const u = el('span', 'tbtn icon', null, '↶', { act: 'action', id: 'undo' }); u.title = 'Undo'
+  const m = el('span', cx('tbtn', 'icon', it.menuOpen && 'on'), null, '⋯', { act: 'tilemenu' }); m.title = 'More for this table'
+  e.append(r, u, m)
+  return e
+}
+
+export function renderMenu(it) {
+  const e = el('div', 'bg-menu bg-abs', box({ x: it.x, y: it.y, w: it.w }), null, { table: it.table })
+  it.entries.forEach((x) => e.append(el('span', 'mi', null, x.label, { act: 'action', id: x.id })))
   return e
 }
 
@@ -257,6 +287,7 @@ const ITEM = {
   grid: (it) => { const e = el('div', 'bg-gridbox bg-abs', box(it), null, { table: it.table }); e.append(renderAuctionGrid(it.grid, true, it.tiny)); return e },
   bbox: (it) => { const e = el('div', 'bg-abs', box({ x: it.x, y: it.y }, { zIndex: 45, transform: `scale(${it.scale ?? 1})`, transformOrigin: '0 0' }), null, { table: it.table }); e.append(renderBiddingBox(it)); return e },
   tilehead: renderTileHead,
+  menu: renderMenu,
   felt: (it) => el('div', 'bg-felt bg-abs', box(it)),
   frame: (it) => el('div', 'bg-frame bg-abs', box(it)),
   row: (it) => it.cards.map((c) => renderCard(c)),
@@ -327,6 +358,8 @@ export function createTable(container, scene, opts = {}) {
     if (!ev) return
     const next = uiReduce(ui, ev)
     if (next) { ui = next; draw(); return }
+    const after = uiAfter(ui)
+    if (after !== ui) { ui = after; draw() }
     opts.on?.(ev)
   }
   container.addEventListener('click', onClick)

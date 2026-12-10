@@ -23,6 +23,7 @@ const page = await browser.newPage({ viewport: { width: 1700, height: 1300 } })
 const shot = async (q) => {
   await page.goto(`${base}/parity.html?${q}`)
   await page.waitForFunction(() => window.__ready === true)
+  await page.addStyleTag({ content: '*, *::before, *::after { animation: none !important; transition: none !important; }' })
   await page.waitForTimeout(50)
   return PNG.sync.read(await page.locator('.bg-outer').screenshot())
 }

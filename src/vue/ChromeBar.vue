@@ -16,7 +16,11 @@
           <span v-if="p.label" class="clabel">{{ p.label }}</span>
           <i v-for="(m, mi) in p.marks" :key="mi" :class="`dot ${m}`" />
         </span>
-        <span v-else-if="p.t === 'button'" :class="`btn ${p.style || 'plain'}`" data-act="action" :data-id="actionId(p)">{{ p.text }}</span>
+        <span v-else-if="p.t === 'button'" :class="`btn ${p.style || 'plain'}`" data-act="action" :data-id="actionId(p)" :title="p.title || null">{{ p.text }}</span>
+        <span v-else-if="p.t === 'source'" class="source">
+          <b>{{ p.text }}</b>
+          <span class="sub">{{ p.sub }}</span>
+        </span>
         <span v-else-if="p.t === 'pill'" :class="`pill ${p.tone || 'grey'}`" data-act="action" :data-id="actionId(p)">{{ p.text }}</span>
         <span v-else-if="p.t === 'badge'" :class="`badge ${p.tone || 'info'}`">{{ p.text }}</span>
         <span v-else-if="p.t === 'url'" class="url">{{ p.text }}</span>

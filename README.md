@@ -145,9 +145,21 @@ The teacher's view of every table differs from a player's (Rick, 2026-12-09):
 - **The teacher can act for a table:** the seat to act's legal cards are
   clickable in the tile, **Bid…** opens a bidding box sized to the tile, and
   **Claim** (during play) claims for that table. Events carry `table`.
-- **Toolbar:** Prev / Next, Sync tables, Deal source, History, rotation, Undo,
-  per-table Undo and Watch, Results, the recording window. (No bot start /
-  pause.) A table on a different board from the class shows its board number.
+- **One bar at the top:** the class, the deal source and board ("Opening Leads
+  Against NT · Board 1 of 24"), Next board, Restart deal, the 4-up / Summary
+  switch, Watch · Answer · Play, the recording window (🎥 ↗), More, End.
+  Everything else sits in the panel's tabs — **Hand** (the PBN narrative for
+  this board), **Lobby**, **Source**, **Rotation** — or in a table's ⋯ menu.
+- **Each table:** Bid… / Claim, ↺ restart this deal, ↶ undo, and ⋯ for Watch
+  full size, **Take over this table** and then **Sync all tables to here** (a
+  one-time action; no separate teacher's table), Restart. Tricks are a small L
+  in the tile, not text in the header; no board number (every table plays the
+  same board, each at its own pace).
+- **Tricks:** click any played card to highlight that whole trick round the
+  table; cards in the trick being played are tinted blue in the hands.
+- **Help!** on the student's page lights the table up for the teacher (an
+  orange pill and outline) so the teacher can click the call or card, or talk
+  to them on Zoom. (No bot start / pause.)
 
 ## Commands
 
