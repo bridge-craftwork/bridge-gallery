@@ -189,7 +189,7 @@
 /* ---- app chrome: title, status circles, toolbar */
 .bg-chrome {
   display: flex; flex-wrap: wrap; align-content: center; justify-content: space-between; gap: 8px 16px;
-  padding: 0 22px; background: #ffffff; border-bottom: 1px solid var(--bg-panel-line); color: var(--bg-panel-ink); font-size: 17px;
+  padding: 6px 22px; background: #ffffff; border-bottom: 1px solid var(--bg-panel-line); color: var(--bg-panel-ink); font-size: 17px;
 }
 .bg-chrome .grp { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
 .bg-chrome .brand { font-weight: 800; color: #2a6b47; font-size: 19px; }
@@ -350,3 +350,14 @@
 .bg-chrome .btn.help { background: #ff7a1a; border-color: #ff7a1a; color: #fff; font-weight: 800; }
 .bg-chrome .btn.icon { font-size: 18px; padding: 4px 12px; }
 .bg-panel .ptab { white-space: nowrap; }
+
+.bg-panel .ptab .count { display: inline-grid; place-items: center; min-width: 1.35em; height: 1.35em; margin-left: 6px; padding: 0 4px; border-radius: 99px; background: #e8a33c; color: #fff; font-size: 13px; font-weight: 800; vertical-align: 1px; }
+.bg-panel .text { flex: 1 1 auto; }
+.bg-panel .ddwrap { margin-top: auto; }
+.bg-panel .ddcap { font-size: 13px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--bg-panel-muted); margin-bottom: 4px; }
+.bg-panel .ddt { border-collapse: separate; border-spacing: 3px; font-family: var(--bg-font-card); font-weight: 700; font-size: 24px; text-align: center; }
+.bg-panel .ddt th { font-size: 22px; color: var(--bg-panel-ink); padding: 0 8px; }
+.bg-panel .ddt th.red { color: var(--bg-red); }
+.bg-panel .ddt th.seat { font-family: var(--bg-font); font-size: 16px; color: var(--bg-panel-muted); text-align: left; }
+.bg-panel .ddt td { background: #fff; border: 1px solid var(--bg-panel-line); border-radius: 6px; min-width: 44px; padding: 3px 6px; }
+.bg-panel .ddt td.hit { background: #e2f1e8; border-color: #1f7a4f; color: #1f7a4f; }

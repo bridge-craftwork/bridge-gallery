@@ -32,3 +32,29 @@ export function biddingBoxState(auction, dealer, chosen) {
   const canRedouble = lastNonPass?.kind === 'double' && sideOf(lastNonPass.seat) !== sideOf(nextSeat)
   return { minLevel, level, levels: [1, 2, 3, 4, 5, 6, 7], strains, canDouble, canRedouble }
 }
+
+/**
+ * A double-dummy table from the solver's 20-character `ddtricks` string
+ * (seats N, S, E, W; strains NT, ♠, ♥, ♦, ♣ in that order; hex digits).
+ * Rows of a partnership that agree collapse to one ("NS", "EW"), as in Bridge-Classroom.
+ * Columns are shown ♣ ♦ ♥ ♠ NT. `contract` marks its cell.
+ */
+export function ddTable(ddtricks, contract = null) {
+  if (!ddtricks || ddtricks.length < 20) return null
+  const STR = ['NT', 'S', 'H', 'D', 'C']
+  const COLS = ['C', 'D', 'H', 'S', 'NT']
+  const at = (seat, strain) => parseInt(ddtricks[['N', 'S', 'E', 'W'].indexOf(seat) * 5 + STR.indexOf(strain)], 16)
+  const row = (seat) => COLS.map((s) => at(seat, s))
+  const rows = []
+  for (const [a, b, pair] of [['N', 'S', 'NS'], ['E', 'W', 'EW']]) {
+    const ra = row(a)
+    const rb = row(b)
+    if (ra.every((v, i) => v === rb[i])) rows.push({ seat: pair, cells: ra })
+    else rows.push({ seat: a, cells: ra }, { seat: b, cells: rb })
+  }
+  const mark = contract ? { strain: contract.strain, seat: contract.declarer } : null
+  return {
+    columns: COLS.map((s) => ({ s, symbol: SYMBOL[s], red: isRed(s) })),
+    rows: rows.map((r) => ({ ...r, cells: r.cells.map((v, i) => ({ v, hit: !!mark && COLS[i] === mark.strain && r.seat.includes(mark.seat) })) })),
+  }
+}

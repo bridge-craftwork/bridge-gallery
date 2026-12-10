@@ -246,19 +246,42 @@ function biddingBoxState(auction, dealer, chosen) {
   const canRedouble = (lastNonPass == null ? void 0 : lastNonPass.kind) === "double" && sideOf(lastNonPass.seat) !== sideOf(nextSeat2);
   return { minLevel, level, levels: [1, 2, 3, 4, 5, 6, 7], strains, canDouble, canRedouble };
 }
+function ddTable(ddtricks, contract = null) {
+  if (!ddtricks || ddtricks.length < 20) return null;
+  const STR = ["NT", "S", "H", "D", "C"];
+  const COLS = ["C", "D", "H", "S", "NT"];
+  const at = (seat, strain) => parseInt(ddtricks[["N", "S", "E", "W"].indexOf(seat) * 5 + STR.indexOf(strain)], 16);
+  const row = (seat) => COLS.map((s) => at(seat, s));
+  const rows = [];
+  for (const [a, b, pair] of [["N", "S", "NS"], ["E", "W", "EW"]]) {
+    const ra = row(a);
+    const rb = row(b);
+    if (ra.every((v, i) => v === rb[i])) rows.push({ seat: pair, cells: ra });
+    else rows.push({ seat: a, cells: ra }, { seat: b, cells: rb });
+  }
+  const mark = contract ? { strain: contract.strain, seat: contract.declarer } : null;
+  return {
+    columns: COLS.map((s) => ({ s, symbol: SYMBOL[s], red: isRed(s) })),
+    rows: rows.map((r) => ({ ...r, cells: r.cells.map((v, i) => ({ v, hit: !!mark && COLS[i] === mark.strain && r.seat.includes(mark.seat) })) }))
+  };
+}
 const SUMMARY_MIN_W = 330;
 const SUMMARY_H = 172;
 const HEAD_H = { "4up": 40, summary: 30 };
 const DENSITY = { "4-up": "4up", "4up": "4up", cards: "4up", summary: "summary", text: "summary" };
 function buildConsolePlan(scene, opts) {
   var _a;
-  const chromeRows = scene.chrome ? scene.chrome.rows ? scene.chrome.rows.length : 1 : 0;
-  const canvas = canvasFor(opts.layout, { panel: scene.panel === false ? "none" : ((_a = scene.panel) == null ? void 0 : _a.mode) || "compact", chrome: chromeRows });
+  const chromeList = scene.chrome ? scene.chrome.rows || [scene.chrome] : [];
+  const lines = (r) => r.lines && r.lines[opts.layout] || 1;
+  const units = chromeList.reduce((n, r) => n + lines(r), 0);
+  const canvas = canvasFor(opts.layout, { panel: scene.panel === false ? "none" : ((_a = scene.panel) == null ? void 0 : _a.mode) || "compact", chrome: units });
   const ui = opts.ui || {};
   const items = [];
-  if (canvas.chrome) {
-    const rows2 = scene.chrome.rows || [scene.chrome];
-    rows2.forEach((r, i) => items.push({ type: "chrome", x: 0, y: i * canvas.chrome.rowH, w: canvas.w, h: canvas.chrome.rowH, layout: opts.layout, kind: r.kind || "bar", left: r.left || [], right: r.right || [] }));
+  let cy = 0;
+  for (const r of chromeList) {
+    const hh = lines(r) * canvas.chrome.rowH;
+    items.push({ type: "chrome", x: 0, y: cy, w: canvas.w, h: hh, layout: opts.layout, kind: r.kind || "bar", left: r.left || [], right: r.right || [] });
+    cy += hh;
   }
   const T = canvas.table;
   const density = DENSITY[ui.density || scene.density || (scene.tables.length > 4 ? "summary" : "4up")];
@@ -290,13 +313,17 @@ function buildConsolePlan(scene, opts) {
     const tabs = pc.tabs || null;
     if (tabs) {
       const active = tabs.find((x) => x.id === ui.panelTab) ? ui.panelTab : tabs[0].id;
-      blocks.push({ type: "tabs", items: tabs.map((x) => ({ id: x.id, label: x.label })), active });
+      blocks.push({ type: "tabs", items: tabs.map((x) => ({ id: x.id, label: x.label, count: x.count || 0 })), active });
       const tab = tabs.find((x) => x.id === active);
       if (tab.title) blocks.push({ type: "title", text: tab.title });
       if (tab.narrative) blocks.push({ type: "text", paragraphs: String(tab.narrative).split(/\n\s*\n/) });
       if (tab.lines) blocks.push({ type: "list", lines: tab.lines });
       if (tab.options) blocks.push({ type: "options", act: tab.act || "option", items: tab.options });
       if (tab.buttons) blocks.push({ type: "buttons", items: tab.buttons });
+      if (tab.dd) {
+        const dd = ddTable(tab.dd, tab.ddContract ? finalContract(tab.ddContract.auction, tab.ddContract.dealer) : null);
+        if (dd) blocks.push({ type: "dd", ...dd });
+      }
     }
     if (pc.title) blocks.push({ type: "title", text: pc.title });
     if (pc.narrative) blocks.push({ type: "text", paragraphs: String(pc.narrative).split(/\n\s*\n/) });
@@ -1081,8 +1108,30 @@ function renderPanelBlock(b) {
   if (b.type === "biddingbox") return renderBiddingBox(b);
   if (b.type === "tabs") {
     const d = el("div", "ptabs");
-    b.items.forEach((x) => d.append(el("span", cx("ptab", x.id === b.active && "on"), null, x.label, { act: "tab", value: x.id })));
+    b.items.forEach((x) => {
+      const tab = el("span", cx("ptab", x.id === b.active && "on"), null, x.label, { act: "tab", value: x.id });
+      if (x.count) tab.append(el("span", "count", null, String(x.count)));
+      d.append(tab);
+    });
     return d;
+  }
+  if (b.type === "dd") {
+    const tb = el("table", "ddt");
+    const body = el("tbody");
+    tb.append(body);
+    const hr = el("tr");
+    hr.append(el("th"));
+    b.columns.forEach((c) => hr.append(el("th", c.red ? "red" : null, null, c.symbol)));
+    body.append(hr);
+    for (const r of b.rows) {
+      const tr = el("tr");
+      tr.append(el("th", "seat", null, r.seat));
+      r.cells.forEach((c) => tr.append(el("td", c.hit ? "hit" : null, null, String(c.v))));
+      body.append(tr);
+    }
+    const wrap = el("div", "ddwrap");
+    wrap.append(el("div", "ddcap", null, "Double dummy"), tb);
+    return wrap;
   }
   if (b.type === "options") {
     const d = el("div", "options");

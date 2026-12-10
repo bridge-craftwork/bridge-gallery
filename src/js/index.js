@@ -155,8 +155,30 @@ function renderPanelBlock(b) {
   if (b.type === 'biddingbox') return renderBiddingBox(b)
   if (b.type === 'tabs') {
     const d = el('div', 'ptabs')
-    b.items.forEach((x) => d.append(el('span', cx('ptab', x.id === b.active && 'on'), null, x.label, { act: 'tab', value: x.id })))
+    b.items.forEach((x) => {
+      const tab = el('span', cx('ptab', x.id === b.active && 'on'), null, x.label, { act: 'tab', value: x.id })
+      if (x.count) tab.append(el('span', 'count', null, String(x.count)))
+      d.append(tab)
+    })
     return d
+  }
+  if (b.type === 'dd') {
+    const tb = el('table', 'ddt')
+    const body = el('tbody')
+    tb.append(body)
+    const hr = el('tr')
+    hr.append(el('th'))
+    b.columns.forEach((c) => hr.append(el('th', c.red ? 'red' : null, null, c.symbol)))
+    body.append(hr)
+    for (const r of b.rows) {
+      const tr = el('tr')
+      tr.append(el('th', 'seat', null, r.seat))
+      r.cells.forEach((c) => tr.append(el('td', c.hit ? 'hit' : null, null, String(c.v))))
+      body.append(tr)
+    }
+    const wrap = el('div', 'ddwrap')
+    wrap.append(el('div', 'ddcap', null, 'Double dummy'), tb)
+    return wrap
   }
   if (b.type === 'options') {
     const d = el('div', 'options')

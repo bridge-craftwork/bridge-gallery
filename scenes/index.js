@@ -43,12 +43,13 @@ const B3_CHROME = {
 const C1_TEACHER_CHROME = {
   left: [{ t: 'brand', text: '♠ Tuesday class' }, { t: 'source', text: 'Opening Leads Against NT', sub: 'Board 1 of 24' }, { t: 'button', text: '‹' }, { t: 'button', text: 'Next board ›', style: 'primary', id: 'next' }, { t: 'button', text: '↺ Restart deal', id: 'restart-all' }],
   right: [{ t: 'seg', act: 'density', items: ['4-up', 'Summary'], active: '4-up' }, { t: 'tabs', items: ['Watch', 'Answer', 'Play'], active: 'Play' }, { t: 'button', text: '🎥 ↗', style: 'icon', id: 'recording', title: 'Open the recording window' }, { t: 'button', text: 'More ▾', id: 'more' }, { t: 'button', text: 'End', style: 'danger', id: 'end' }],
+  lines: { standard: 2 }, // one line on Wide; it wraps to two on Standard (Tall rows are already two lines high)
 }
 const C1_PANEL_TABS = [
-  { id: 'hand', label: 'Hand', title: 'Board 1 · 3NT by South', narrative: `West leads the ♠K. Count your sure tricks before you play from dummy: two spades once the ace goes, three hearts, three diamonds — eight. The ninth must come from clubs, and the ♣A is the defenders' entry.
+  { id: 'hand', label: 'Hand', title: 'Board 1 · 3NT by South', dd: '88aabb9aab2433224332', ddContract: { auction: B1_AUCTION, dealer: 'S' }, narrative: `West leads the ♠K. Count your sure tricks before you play from dummy: two spades once the ace goes, three hearts, three diamonds — eight. The ninth must come from clubs, and the ♣A is the defenders' entry.
 
 Duck the first spade, and the second if West continues. When West leads a third, East has none left to return after winning the ♣A.` },
-  { id: 'lobby', label: 'Lobby', lines: ['Ned — waiting', 'Ola — waiting', 'Seating: two per table (N/S)'], buttons: [{ id: 'seat-waiting', label: 'Seat waiting students', style: 'primary' }] },
+  { id: 'lobby', label: 'Lobby', count: 2, lines: ['Ned — waiting', 'Ola — waiting', 'Seating: two per table (N/S)'], buttons: [{ id: 'seat-waiting', label: 'Seat waiting students', style: 'primary' }] },
   { id: 'source', label: 'Source', title: 'Opening Leads Against NT', lines: ['Baker Bridge · 24 boards', 'Board 1 of 24 · 2 tables finished'], buttons: [{ id: 'change-source', label: 'Change…' }, { id: 'history', label: 'History' }] },
   { id: 'rotation', label: 'Rotation', act: 'rotation', options: [{ label: 'Declarer between the humans', on: true }, { label: 'Dealer' }, { label: 'Opening leader' }, { label: 'Third hand' }, { label: 'No rotation' }] },
 ]

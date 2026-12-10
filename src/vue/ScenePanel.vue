@@ -12,7 +12,22 @@
       <AuctionGrid v-else-if="b.type === 'auction'" :g="b" />
       <BiddingBox v-else-if="b.type === 'biddingbox'" :b="b" />
       <div v-else-if="b.type === 'tabs'" class="ptabs">
-        <span v-for="x in b.items" :key="x.id" :class="cx('ptab', x.id === b.active && 'on')" data-act="tab" :data-value="x.id">{{ x.label }}</span>
+        <span v-for="x in b.items" :key="x.id" :class="cx('ptab', x.id === b.active && 'on')" data-act="tab" :data-value="x.id">{{ x.label }}<span v-if="x.count" class="count">{{ x.count }}</span></span>
+      </div>
+      <div v-else-if="b.type === 'dd'" class="ddwrap">
+        <div class="ddcap">Double dummy</div>
+        <table class="ddt">
+          <tbody>
+            <tr>
+              <th />
+              <th v-for="c in b.columns" :key="c.s" :class="c.red ? 'red' : null">{{ c.symbol }}</th>
+            </tr>
+            <tr v-for="r in b.rows" :key="r.seat">
+              <th class="seat">{{ r.seat }}</th>
+              <td v-for="(c, ci) in r.cells" :key="ci" :class="c.hit ? 'hit' : null">{{ c.v }}</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
       <div v-else-if="b.type === 'options'" class="options">
         <span v-for="x in b.items" :key="x.label" :class="cx('opt', x.on && 'on')" :data-act="b.act" :data-value="x.value || x.label">{{ x.label }}</span>
