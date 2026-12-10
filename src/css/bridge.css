@@ -392,3 +392,10 @@
   box-shadow: 0 4px 12px rgb(0 0 0 / 0.3); pointer-events: none;
 }
 .bg-panel .st[data-tip]:hover::after { right: auto; left: 0; }
+
+/* status-grid tooltips sit under the whole grid, full width, so a box near the panel's edge can't clip them */
+.bg-panel .statusgrid { position: relative; }
+.bg-stage .bg-panel .st[data-tip] { position: static; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; padding: 2px 5px 0; }
+.bg-panel .st .n { position: static; line-height: 1; text-align: left; }
+.bg-panel .st .c { margin-top: 0; text-align: center; line-height: 1.1; }
+.bg-stage .bg-panel .st[data-tip]:hover::after { left: 0; right: auto; top: calc(100% + 6px); white-space: normal; max-width: 100%; }
