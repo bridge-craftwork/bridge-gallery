@@ -12,6 +12,7 @@
 //   { type: 'tilebid', table } / { type: 'density', value }   console UI (handled inside)
 //   { type: 'claim', table }                    a console table's Claim button
 //   { type: 'trick', n } / tilemenu / tab        UI: highlight a trick, open a table's menu, switch panel tab (handled inside)
+//   { type: 'jump', table }                     status grid box: scroll to that table (handled inside)
 //   { type: 'rotation', value }                 rotation option in the console panel
 //   any event inside a console table also carries { table }
 //   { type: 'seat', seat: 'N' }                 a nameplate
@@ -58,6 +59,7 @@ export function uiReduce(ui, ev) {
   if (ev.type === 'density') return { ...ui, density: ev.value }
   if (ev.type === 'tilemenu') return { ...ui, tileMenu: ui.tileMenu === ev.table ? null : ev.table }
   if (ev.type === 'tab') return { ...ui, panelTab: ev.value }
+  if (ev.type === 'jump') return { ...ui, jumpTo: ev.table }
   // a played card: highlight that trick's four cards round the table (click again to clear)
   if (ev.type === 'trick') {
     const same = ui.focus && ui.focus.table === ev.table && ui.focus.n === ev.n

@@ -58,10 +58,14 @@ export function buildConsolePlan(scene, opts) {
   const rows = Math.ceil(scene.tables.length / cols)
   const contentH = gap + rows * (th + gap)
   items.push({ type: 'desk', x: T.x, y: T.y, w: T.w, h: T.h, contentH, density })
+  let deskScroll = null
   scene.tables.forEach((t, i) => {
     const x = gap + (i % cols) * (tw + gap)
     const y = gap + Math.floor(i / cols) * (th + gap)
-    for (const it of buildTile({ ...t, sameBoard: t.board === scene.board }, tw, th, density, ui, scene)) items.push({ ...shift(it, x, y), inDesk: true })
+    // jumping from the status grid scrolls the desk to this table and flags it
+    const jumped = ui.jumpTo === t.name
+    if (jumped) deskScroll = Math.max(0, y - gap)
+    for (const it of buildTile({ ...t, sameBoard: t.board === scene.board, jumped }, tw, th, density, ui, scene)) items.push({ ...shift(it, x, y), inDesk: true })
   })
   let panel = null
   if (canvas.panel) {
@@ -69,6 +73,8 @@ export function buildConsolePlan(scene, opts) {
     const pc = scene.panel || {}
     const blocks = []
     // tabs: this hand's narrative from the PBN, the lobby, the deal source, rotation
+    // results at a glance: one box per table (A-E: East to bid; T4-S: South to play to trick 4; =, +1, -2: done)
+    if (pc.status !== false) blocks.push({ type: 'status', cells: scene.tables.map((t) => statusCell(t, ui)) })
     const tabs = pc.tabs || null
     if (tabs) {
       const active = tabs.find((x) => x.id === ui.panelTab) ? ui.panelTab : tabs[0].id
@@ -90,7 +96,7 @@ export function buildConsolePlan(scene, opts) {
     if (pc.lines) blocks.push({ type: 'list', lines: pc.lines })
     panel = { x: P.x, y: P.y, w: P.w, h: P.h, side: canvas.corners === 'panel' ? 'bottom' : 'right', blocks }
   }
-  return { canvas: { w: canvas.w, h: canvas.h }, items, panel, meta: { stage: 'console', density, cols } }
+  return { canvas: { w: canvas.w, h: canvas.h }, items, panel, meta: { stage: 'console', density, cols, deskScroll } }
 }
 
 function shift(it, dx, dy) {
@@ -144,7 +150,7 @@ function buildTile(t, w, h, density, ui, scene) {
     type: 'tilehead', x: 0, y: 0, w, h: headH, name: t.name, status: contract && stage === 'play' ? null : stage === 'review' ? 'done' : stage,
     contract: contract ? chipText(contract) : null, watched: !!t.watched, waiting, compact: density === 'summary',
     canBid: stage === 'bidding', canClaim: stage === 'play', bidOpen, diverged: divergedCount(auction, t.sourceAuction, t.played, t.sourcePlayed),
-    help: t.help ? { seat: t.help, name: names[t.help] || t.help } : null, takenOver: !!t.takenOver, menuOpen: ui.tileMenu === t.name,
+    help: t.help ? { seat: t.help, name: names[t.help] || t.help } : null, takenOver: !!t.takenOver, menuOpen: ui.tileMenu === t.name, jumped: !!t.jumped,
   })
   if (ui.tileMenu === t.name) {
     // the table's less-used actions
@@ -297,7 +303,9 @@ function centre(out, box, { stage, auction, dealer, t, play, contract, cw, ch, n
     if (!tr) return
     const th = Math.round(Math.min(ch * 0.95, box.h / 2 - 2))
     const tw = Math.round(th * 0.68)
-    const mx = box.x + box.w / 2
+    // in a summary tile the trick moves right of the small trick counter, which sits bottom-left
+    const reserve = tiny ? Math.round(168 * 0.3) + 4 : 0
+    const mx = box.x + reserve + (box.w - reserve) / 2
     const my = box.y + box.h / 2
     const spot = { N: [mx - tw / 2, box.y], S: [mx - tw / 2, box.y + box.h - th], W: [mx - tw * 1.65, my - th / 2], E: [mx + tw * 0.65, my - th / 2] }
     tr.plays.forEach((p, i) => {
@@ -306,8 +314,8 @@ function centre(out, box, { stage, auction, dealer, t, play, contract, cw, ch, n
     })
   }
   // tricks as a small L in the tile's corner (North–South upright), not as text in the header
-  if (play && contract) {
-    const k = tiny ? 0.34 : 0.48
+  if (play && contract && stage === 'play') {
+    const k = tiny ? 0.3 : 0.48
     const cw2 = Math.round(168 * k)
     const ch2 = Math.round(124 * k)
     const cs = counterState(contract, play.tricks, 'ns')
@@ -320,6 +328,29 @@ function centre(out, box, { stage, auction, dealer, t, play, contract, cw, ch, n
       them: { ...cs.them, x: themX, y: themY, w: cw2 - themX, h: ch2 - themY, padBottom: Math.round(6 * k), padLeft: usW - themX },
     })
   }
+}
+
+/** One table's box in the status grid. */
+export function statusCell(t, ui = {}) {
+  const dealer = t.dealer || 'N'
+  const auction = t.auction || []
+  const complete = isComplete(auction)
+  const contract = complete ? finalContract(auction, dealer) : null
+  const n = (t.name.match(/\d+/) || [t.name])[0]
+  const base = { table: t.name, n, slow: (t.waitingSec || 0) >= 60, help: !!t.help, sel: ui.jumpTo === t.name }
+  if (complete && !contract) return { ...base, kind: 'done', code: 'P/O' }
+  if (!contract) return { ...base, kind: 'bid', code: `A-${nextSeat(dealer, auction.length)}` }
+  const play = replay(contract, t.played || [])
+  const done = t.stage === 'review' || (t.played || []).length >= 52
+  if (done) {
+    // from the result text if the table has one ("Made +1", "Down 2"), else from the tricks
+    const r = t.result || ''
+    const down = /down\s*(\d+)/i.exec(r)
+    const over = /made\s*\+\s*(\d+)/i.exec(r)
+    const diff = down ? -Number(down[1]) : over ? Number(over[1]) : /made/i.test(r) ? 0 : play.tricks[sideOf(contract.declarer)] - (contract.level + 6)
+    return { ...base, kind: diff >= 0 ? 'made' : 'down', code: diff === 0 ? '=' : diff > 0 ? `+${diff}` : `${diff}` }
+  }
+  return { ...base, kind: 'play', code: `T${play.completed.length + 1}-${play.next}` }
 }
 
 const srcLabel = (c) => (c.kind === 'pass' ? 'Pass' : c.kind === 'bid' ? `${c.level}${SYMBOL[c.strain]}` : c.call)

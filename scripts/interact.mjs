@@ -20,6 +20,7 @@ const STEPS = [
   { scene: 'b1-bidding', viewer: 'S', clicks: ['[data-call="XX"]', '[data-act="card"]'], expect: ['call', 'card'] },
   { scene: 'c1-console', viewer: '', clicks: ['[data-act="tilebid"]', '[data-call="P"]', '[data-act="card"]', '[data-act="claim"]'], expect: ['call', 'card', 'claim'] },
   { scene: 'c1-console', viewer: '', clicks: ['.bg-card[data-act="trick"]', '[data-act="tilemenu"]', '.bg-menu [data-id="take-over"]', '[data-act="tab"][data-value="rotation"]', '[data-act="rotation"]'], expect: ['action', 'rotation'] },
+  { scene: 'c1-console-18', viewer: '', clicks: ['.st[data-table="Table 17"]', '[data-act="density"][data-value="4-up"]', '.st[data-table="Table 9"]'], expect: [], keepScroll: true },
   { scene: 'c1-console-18', viewer: '', clicks: ['[data-act="card"]', '[data-act="density"][data-value="4-up"]', '[data-act="claim"]'], expect: ['card', 'claim'] },
 ]
 let failures = 0
@@ -39,11 +40,17 @@ for (const st of STEPS) {
       await page.waitForTimeout(60)
     }
     events[r] = await page.evaluate(() => (window.__events || []).map((e) => e.type))
+    if (st.keepScroll) {
+      // the jump must have scrolled the desk away from the top
+      const top = await page.evaluate(() => document.querySelector('.bg-desk').scrollTop)
+      if (!(top > 0)) { failures++; console.log(`✗ ${st.scene} ${r}: status-grid jump did not scroll the desk`) }
+      await page.evaluate(() => { window.__keepScroll = true })
+    }
     await page.mouse.move(0, 0)
     await page.evaluate(() => {
       document.getElementById('event-log').style.display = 'none'
       // clicking scrolls the console desk to the clicked tile; compare both from the top
-      document.querySelectorAll('.bg-desk').forEach((d) => { d.scrollTop = 0 })
+      if (!window.__keepScroll) document.querySelectorAll('.bg-desk').forEach((d) => { d.scrollTop = 0 })
     })
     await page.waitForTimeout(400)
     shots[r] = PNG.sync.read(await page.locator('.bg-outer').screenshot())

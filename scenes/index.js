@@ -82,7 +82,7 @@ function consoleTables(n) {
     else if (kind === 1) out.push({ ...t, auction: B1_AUCTION, played: MID, watched: i === 1 })
     else if (kind === 2) out.push({ ...t, auction: ['1C', '1S', '2C', 'P', '3NT', 'P', 'P', 'P'], played: TRICK1, waitingSec: 145 })
     else if (kind === 3) out.push({ ...t, takenOver: i === 3, auction: B1_AUCTION, played: [...TRICK1, 'SQ', 'S6', 'S4', 'SJ'], waitingSec: 40 })
-    else out.push({ ...t, auction: B1_AUCTION, played: MID, stage: 'review', result: 'Made +1' })
+    else out.push({ ...t, auction: B1_AUCTION, played: MID, stage: 'review', result: i % 10 === 9 ? 'Down 1' : i % 3 ? 'Made exactly' : 'Made +1', help: i === 14 ? 'S' : null })
   }
   return out
 }
@@ -172,7 +172,7 @@ export const SCENES = [
   {
     id: 'c1-console-18', app: 'C1', phase: 'Console: 18 tables, summary', kind: 'console', board: 1, orientation: 'compass', density: 'summary',
     chrome: { ...C1_TEACHER_CHROME, right: [{ t: 'seg', act: 'density', items: ['4-up', 'Summary'], active: 'Summary' }, ...C1_TEACHER_CHROME.right.slice(1)] },
-    tables: consoleTables(18), panel: false,
+    tables: consoleTables(18), panel: { tabs: C1_PANEL_TABS },
   },
   {
     id: 'c1-watch', app: 'C1', phase: 'Teacher watching a table', ...B1,

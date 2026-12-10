@@ -300,16 +300,20 @@ function buildConsolePlan(scene, opts) {
   const rows = Math.ceil(scene.tables.length / cols);
   const contentH = gap + rows * (th + gap);
   items.push({ type: "desk", x: T.x, y: T.y, w: T.w, h: T.h, contentH, density });
+  let deskScroll = null;
   scene.tables.forEach((t, i) => {
     const x = gap + i % cols * (tw + gap);
     const y = gap + Math.floor(i / cols) * (th + gap);
-    for (const it of buildTile({ ...t, sameBoard: t.board === scene.board }, tw, th, density, ui)) items.push({ ...shift(it, x, y), inDesk: true });
+    const jumped = ui.jumpTo === t.name;
+    if (jumped) deskScroll = Math.max(0, y - gap);
+    for (const it of buildTile({ ...t, sameBoard: t.board === scene.board, jumped }, tw, th, density, ui)) items.push({ ...shift(it, x, y), inDesk: true });
   });
   let panel = null;
   if (canvas.panel) {
     const P = canvas.panel;
     const pc = scene.panel || {};
     const blocks = [];
+    if (pc.status !== false) blocks.push({ type: "status", cells: scene.tables.map((t) => statusCell(t, ui)) });
     const tabs = pc.tabs || null;
     if (tabs) {
       const active = tabs.find((x) => x.id === ui.panelTab) ? ui.panelTab : tabs[0].id;
@@ -330,7 +334,7 @@ function buildConsolePlan(scene, opts) {
     if (pc.lines) blocks.push({ type: "list", lines: pc.lines });
     panel = { x: P.x, y: P.y, w: P.w, h: P.h, side: canvas.corners === "panel" ? "bottom" : "right", blocks };
   }
-  return { canvas: { w: canvas.w, h: canvas.h }, items, panel, meta: { stage: "console", density, cols } };
+  return { canvas: { w: canvas.w, h: canvas.h }, items, panel, meta: { stage: "console", density, cols, deskScroll } };
 }
 function shift(it, dx, dy) {
   const o = { ...it, x: it.x + dx, y: it.y + dy };
@@ -389,7 +393,8 @@ function buildTile(t, w, h, density, ui, scene) {
     diverged: divergedCount(auction, t.sourceAuction, t.played, t.sourcePlayed),
     help: t.help ? { seat: t.help, name: names[t.help] || t.help } : null,
     takenOver: !!t.takenOver,
-    menuOpen: ui.tileMenu === t.name
+    menuOpen: ui.tileMenu === t.name,
+    jumped: !!t.jumped
   });
   if (ui.tileMenu === t.name) {
     const entries = [
@@ -558,7 +563,8 @@ function centre(out, box2, { stage, auction, dealer, t, play, contract, cw, ch, 
     if (!tr) return;
     const th = Math.round(Math.min(ch * 0.95, box2.h / 2 - 2));
     const tw = Math.round(th * 0.68);
-    const mx = box2.x + box2.w / 2;
+    const reserve = tiny ? Math.round(168 * 0.3) + 4 : 0;
+    const mx = box2.x + reserve + (box2.w - reserve) / 2;
     const my = box2.y + box2.h / 2;
     const spot = { N: [mx - tw / 2, box2.y], S: [mx - tw / 2, box2.y + box2.h - th], W: [mx - tw * 1.65, my - th / 2], E: [mx + tw * 0.65, my - th / 2] };
     tr.plays.forEach((p, i) => {
@@ -566,8 +572,8 @@ function centre(out, box2, { stage, auction, dealer, t, play, contract, cw, ch, 
       out.push({ type: "trick", x: spot[p.seat][0], y: spot[p.seat][1], w: tw, h: th, font: Math.round(tw * 0.6), suit: s, rank: rankLabel(p.card.slice(1)), symbol: SYMBOL[s], red: isRed(s), lead: i === 0, z: 5 + i });
     });
   }
-  if (play && contract) {
-    const k = tiny ? 0.34 : 0.48;
+  if (play && contract && stage === "play") {
+    const k = tiny ? 0.3 : 0.48;
     const cw2 = Math.round(168 * k);
     const ch2 = Math.round(124 * k);
     const cs = counterState(contract, play.tricks, "ns");
@@ -585,6 +591,26 @@ function centre(out, box2, { stage, auction, dealer, t, play, contract, cw, ch, 
       them: { ...cs.them, x: themX, y: themY, w: cw2 - themX, h: ch2 - themY, padBottom: Math.round(6 * k), padLeft: usW - themX }
     });
   }
+}
+function statusCell(t, ui = {}) {
+  const dealer = t.dealer || "N";
+  const auction = t.auction || [];
+  const complete = isComplete(auction);
+  const contract = complete ? finalContract(auction, dealer) : null;
+  const n = (t.name.match(/\d+/) || [t.name])[0];
+  const base = { table: t.name, n, slow: (t.waitingSec || 0) >= 60, help: !!t.help, sel: ui.jumpTo === t.name };
+  if (complete && !contract) return { ...base, kind: "done", code: "P/O" };
+  if (!contract) return { ...base, kind: "bid", code: `A-${nextSeat(dealer, auction.length)}` };
+  const play = replay(contract, t.played || []);
+  const done = t.stage === "review" || (t.played || []).length >= 52;
+  if (done) {
+    const r = t.result || "";
+    const down = /down\s*(\d+)/i.exec(r);
+    const over = /made\s*\+\s*(\d+)/i.exec(r);
+    const diff = down ? -Number(down[1]) : over ? Number(over[1]) : /made/i.test(r) ? 0 : play.tricks[sideOf(contract.declarer)] - (contract.level + 6);
+    return { ...base, kind: diff >= 0 ? "made" : "down", code: diff === 0 ? "=" : diff > 0 ? `+${diff}` : `${diff}` };
+  }
+  return { ...base, kind: "play", code: `T${play.completed.length + 1}-${play.next}` };
 }
 const srcLabel = (c) => c.kind === "pass" ? "Pass" : c.kind === "bid" ? `${c.level}${SYMBOL[c.strain]}` : c.call;
 const VUL_SIDES = { None: [], NS: ["ns"], EW: ["ew"], All: ["ns", "ew"], Both: ["ns", "ew"] };
@@ -962,6 +988,7 @@ function uiReduce(ui, ev) {
   if (ev.type === "density") return { ...ui, density: ev.value };
   if (ev.type === "tilemenu") return { ...ui, tileMenu: ui.tileMenu === ev.table ? null : ev.table };
   if (ev.type === "tab") return { ...ui, panelTab: ev.value };
+  if (ev.type === "jump") return { ...ui, jumpTo: ev.table };
   if (ev.type === "trick") {
     const same = ui.focus && ui.focus.table === ev.table && ui.focus.n === ev.n;
     return { ...ui, focus: same ? null : { table: ev.table ?? null, n: ev.n } };
@@ -1115,6 +1142,16 @@ function renderPanelBlock(b) {
     });
     return d;
   }
+  if (b.type === "status") {
+    const d = el("div", "statusgrid");
+    for (const c of b.cells) {
+      const s = el("span", cx("st", c.kind, c.slow && "slow", c.help && "help", c.sel && "sel"), null, null, { act: "jump", table: c.table });
+      s.title = c.table;
+      s.append(el("span", "n", null, c.n), el("span", "c", null, c.code));
+      d.append(s);
+    }
+    return d;
+  }
   if (b.type === "dd") {
     const tb = el("table", "ddt");
     const body = el("tbody");
@@ -1235,28 +1272,30 @@ function renderTextHand(it) {
   return e;
 }
 function renderTileHead(it) {
-  const e = el("div", cx("bg-tilehead", "bg-abs", it.watched && "watched", it.compact && "compact", it.help && "help", it.takenOver && "taken"), box(it), null, { table: it.name });
-  e.append(el("b", null, null, it.name));
-  if (it.status) e.append(el("span", cx("tchip", it.status), null, it.status));
+  const e = el("div", cx("bg-tilehead", "bg-abs", it.watched && "watched", it.compact && "compact", it.help && "help", it.takenOver && "taken", it.jumped && "jumped"), box(it), null, { table: it.name });
+  const l = el("span", "lhs");
+  l.append(el("b", null, null, it.name));
+  if (it.status) l.append(el("span", cx("tchip", it.status), null, it.status));
   if (it.contract) {
     const c = el("span", "tchip contract");
     chipParts(c, it.contract);
-    e.append(c);
+    l.append(c);
   }
-  if (it.takenOver) e.append(el("span", "tchip taken", null, "You"));
-  if (it.diverged) e.append(el("span", "tchip div", null, `⚑ ${it.diverged}`));
-  if (it.waiting) e.append(el("span", cx("wait", it.waiting.level), null, `${it.waiting.seat} ${it.waiting.text}`));
-  if (it.help) e.append(el("span", "helpme", null, `Help: ${it.help.name}`));
-  e.append(el("span", "spacer"));
-  if (it.canBid) e.append(el("span", cx("tbtn", it.bidOpen && "on"), null, "Bid…", { act: "tilebid" }));
-  if (it.canClaim) e.append(el("span", "tbtn", null, "Claim", { act: "claim" }));
-  const r = el("span", "tbtn icon", null, "↺", { act: "action", id: "restart" });
-  r.title = "Restart this deal";
+  if (it.takenOver && !it.compact) l.append(el("span", "tchip taken", null, "You"));
+  if (it.help) l.append(el("span", "helpme", null, it.compact ? "Help!" : `Help: ${it.help.name}`));
+  if (it.waiting) l.append(el("span", cx("wait", it.waiting.level), null, `${it.waiting.seat} ${it.waiting.text}`));
+  if (it.diverged) l.append(el("span", "tchip div", null, `⚑ ${it.diverged}`));
+  const r = el("span", "rhs");
+  if (it.canBid) r.append(el("span", cx("tbtn", it.bidOpen && "on"), null, "Bid…", { act: "tilebid" }));
+  if (it.canClaim) r.append(el("span", "tbtn", null, "Claim", { act: "claim" }));
+  const rs = el("span", "tbtn icon", null, "↺", { act: "action", id: "restart" });
+  rs.title = "Restart this deal";
   const u = el("span", "tbtn icon", null, "↶", { act: "action", id: "undo" });
   u.title = "Undo";
   const m = el("span", cx("tbtn", "icon", it.menuOpen && "on"), null, "⋯", { act: "tilemenu" });
   m.title = "More for this table";
-  e.append(r, u, m);
+  r.append(rs, u, m);
+  e.append(l, r);
   return e;
 }
 function renderMenu(it) {
@@ -1300,7 +1339,7 @@ const ITEM = {
   popup: renderPopup
 };
 function renderPlan(container, plan, { width, height } = {}) {
-  var _a;
+  var _a, _b;
   const scale = width ? fitScale(plan.canvas, width, height ?? Infinity) : 1;
   const outer = el("div", "bg-outer", { width: `${plan.canvas.w * scale}px`, height: `${plan.canvas.h * scale}px`, overflow: "hidden" });
   const stage = el("div", cx("bg-stage", ((_a = plan.panel) == null ? void 0 : _a.side) === "bottom" && "panel-bottom"), { width: `${plan.canvas.w}px`, height: `${plan.canvas.h}px`, transform: `scale(${scale})` });
@@ -1325,6 +1364,7 @@ function renderPlan(container, plan, { width, height } = {}) {
   }
   outer.append(stage);
   container.replaceChildren(outer);
+  if (desk && ((_b = plan.meta) == null ? void 0 : _b.deskScroll) != null) desk.parentElement.scrollTop = plan.meta.deskScroll;
   return outer;
 }
 function renderScene(container, scene, opts) {

@@ -1,5 +1,5 @@
 <template>
-  <div class="bg-outer" :style="{ width: `${plan.canvas.w * scale}px`, height: `${plan.canvas.h * scale}px`, overflow: 'hidden' }">
+  <div ref="root" class="bg-outer" :style="{ width: `${plan.canvas.w * scale}px`, height: `${plan.canvas.h * scale}px`, overflow: 'hidden' }">
     <div :class="['bg-stage', { 'panel-bottom': plan.panel?.side === 'bottom' }]" @click="onClick" :style="{ width: `${plan.canvas.w}px`, height: `${plan.canvas.h}px`, transform: `scale(${scale})` }">
       <template v-for="(it, i) in stageItems" :key="i">
         <div v-if="it.type === 'desk'" class="bg-desk bg-abs" :style="box(it)">
@@ -16,7 +16,7 @@
 
 <script setup>
 // Vue renderer: the twin of src/js/index.js. Same plan, same CSS classes.
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { buildPlan, box, eventFrom, fitScale, uiAfter, uiReduce } from '../core/index.js'
 import ScenePanel from './ScenePanel.vue'
 import SceneItem from './SceneItem.vue'
@@ -48,6 +48,14 @@ function onClick(e) {
   emit('event', ev)
   emit(ev.type, ev)
 }
+const root = ref(null)
+// a jump from the console's status grid scrolls the desk to that table
+watch(() => plan.value.meta?.deskScroll, async (v) => {
+  if (v == null) return
+  await nextTick()
+  const d = root.value?.querySelector('.bg-desk')
+  if (d) d.scrollTop = v
+})
 const stageItems = computed(() => plan.value.items.filter((i) => !i.inDesk))
 const deskItems = computed(() => plan.value.items.filter((i) => i.inDesk))
 const scale = computed(() => (props.width ? fitScale(plan.value.canvas, props.width, props.height ?? Infinity) : 1))

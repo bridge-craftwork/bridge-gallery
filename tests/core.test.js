@@ -125,3 +125,22 @@ describe('interaction', () => {
     expect(actionId({ text: 'Invite friends…' })).toBe('invite-friends')
   })
 })
+
+import { statusCell } from '../src/core/console.js'
+
+describe('console status grid', () => {
+  const base = { name: 'Table 3', dealer: 'S', deal: SCENES[0].deal }
+  it('bidding: A-<seat to bid>', () => expect(statusCell({ ...base, auction: ['1C', '1S'] }).code).toBe('A-N'))
+  it('play: T<trick>-<seat to play>', () => {
+    expect(statusCell({ ...base, auction: ['1C', '1S', '3C', 'P', '3NT', 'P', 'P', 'P'], played: ['SK', 'S3', 'S7', 'S5'] }).code).toBe('T2-W')
+  })
+  it('done: =, +n, -n from the result', () => {
+    const done = { ...base, auction: ['1C', '1S', '3C', 'P', '3NT', 'P', 'P', 'P'], stage: 'review' }
+    expect(statusCell({ ...done, result: 'Made exactly' }).code).toBe('=')
+    expect(statusCell({ ...done, result: 'Made +1' }).code).toBe('+1')
+    expect(statusCell({ ...done, result: 'Down 2' })).toMatchObject({ code: '-2', kind: 'down' })
+  })
+  it('slow after a minute; help flagged', () => {
+    expect(statusCell({ ...base, auction: [], waitingSec: 75, help: 'E' })).toMatchObject({ slow: true, help: true, n: '3' })
+  })
+})

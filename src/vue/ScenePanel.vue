@@ -14,6 +14,19 @@
       <div v-else-if="b.type === 'tabs'" class="ptabs">
         <span v-for="x in b.items" :key="x.id" :class="cx('ptab', x.id === b.active && 'on')" data-act="tab" :data-value="x.id">{{ x.label }}<span v-if="x.count" class="count">{{ x.count }}</span></span>
       </div>
+      <div v-else-if="b.type === 'status'" class="statusgrid">
+        <span
+          v-for="c in b.cells"
+          :key="c.table"
+          :class="cx('st', c.kind, c.slow && 'slow', c.help && 'help', c.sel && 'sel')"
+          data-act="jump"
+          :data-table="c.table"
+          :title="c.table"
+        >
+          <span class="n">{{ c.n }}</span>
+          <span class="c">{{ c.code }}</span>
+        </span>
+      </div>
       <div v-else-if="b.type === 'dd'" class="ddwrap">
         <div class="ddcap">Double dummy</div>
         <table class="ddt">

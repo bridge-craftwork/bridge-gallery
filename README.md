@@ -155,6 +155,10 @@ The teacher's view of every table differs from a player's (Rick, 2026-12-09):
   one-time action; no separate teacher's table), Restart. Tricks are a small L
   in the tile, not text in the header; no board number (every table plays the
   same board, each at its own pace).
+- **Status grid** at the top of the panel: one box per table — `A-E` (East to
+  bid), `T4-S` (South to play to trick 4), `=`, `+1`, `-2` when done — coloured
+  by stage, striped red if someone has been thinking over a minute, ringed
+  orange for Help. Clicking a box scrolls to that table and rings it.
 - **Tricks:** click any played card to highlight that whole trick round the
   table; cards in the trick being played are tinted blue in the hands.
 - **Help!** on the student's page lights the table up for the teacher (an

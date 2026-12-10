@@ -162,6 +162,16 @@ function renderPanelBlock(b) {
     })
     return d
   }
+  if (b.type === 'status') {
+    const d = el('div', 'statusgrid')
+    for (const c of b.cells) {
+      const s = el('span', cx('st', c.kind, c.slow && 'slow', c.help && 'help', c.sel && 'sel'), null, null, { act: 'jump', table: c.table })
+      s.title = c.table
+      s.append(el('span', 'n', null, c.n), el('span', 'c', null, c.code))
+      d.append(s)
+    }
+    return d
+  }
   if (b.type === 'dd') {
     const tb = el('table', 'ddt')
     const body = el('tbody')
@@ -269,25 +279,28 @@ export function renderTextHand(it) {
 }
 
 export function renderTileHead(it) {
-  const e = el('div', cx('bg-tilehead', 'bg-abs', it.watched && 'watched', it.compact && 'compact', it.help && 'help', it.takenOver && 'taken'), box(it), null, { table: it.name })
-  e.append(el('b', null, null, it.name))
-  if (it.status) e.append(el('span', cx('tchip', it.status), null, it.status))
+  const e = el('div', cx('bg-tilehead', 'bg-abs', it.watched && 'watched', it.compact && 'compact', it.help && 'help', it.takenOver && 'taken', it.jumped && 'jumped'), box(it), null, { table: it.name })
+  // left: what's happening (may clip); right: the buttons (never clip)
+  const l = el('span', 'lhs')
+  l.append(el('b', null, null, it.name))
+  if (it.status) l.append(el('span', cx('tchip', it.status), null, it.status))
   if (it.contract) {
     const c = el('span', 'tchip contract')
     chipParts(c, it.contract)
-    e.append(c)
+    l.append(c)
   }
-  if (it.takenOver) e.append(el('span', 'tchip taken', null, 'You'))
-  if (it.diverged) e.append(el('span', 'tchip div', null, `⚑ ${it.diverged}`))
-  if (it.waiting) e.append(el('span', cx('wait', it.waiting.level), null, `${it.waiting.seat} ${it.waiting.text}`))
-  if (it.help) e.append(el('span', 'helpme', null, `Help: ${it.help.name}`))
-  e.append(el('span', 'spacer'))
-  if (it.canBid) e.append(el('span', cx('tbtn', it.bidOpen && 'on'), null, 'Bid…', { act: 'tilebid' }))
-  if (it.canClaim) e.append(el('span', 'tbtn', null, 'Claim', { act: 'claim' }))
-  const r = el('span', 'tbtn icon', null, '↺', { act: 'action', id: 'restart' }); r.title = 'Restart this deal'
+  if (it.takenOver && !it.compact) l.append(el('span', 'tchip taken', null, 'You'))
+  if (it.help) l.append(el('span', 'helpme', null, it.compact ? 'Help!' : `Help: ${it.help.name}`))
+  if (it.waiting) l.append(el('span', cx('wait', it.waiting.level), null, `${it.waiting.seat} ${it.waiting.text}`))
+  if (it.diverged) l.append(el('span', 'tchip div', null, `⚑ ${it.diverged}`))
+  const r = el('span', 'rhs')
+  if (it.canBid) r.append(el('span', cx('tbtn', it.bidOpen && 'on'), null, 'Bid…', { act: 'tilebid' }))
+  if (it.canClaim) r.append(el('span', 'tbtn', null, 'Claim', { act: 'claim' }))
+  const rs = el('span', 'tbtn icon', null, '↺', { act: 'action', id: 'restart' }); rs.title = 'Restart this deal'
   const u = el('span', 'tbtn icon', null, '↶', { act: 'action', id: 'undo' }); u.title = 'Undo'
   const m = el('span', cx('tbtn', 'icon', it.menuOpen && 'on'), null, '⋯', { act: 'tilemenu' }); m.title = 'More for this table'
-  e.append(r, u, m)
+  r.append(rs, u, m)
+  e.append(l, r)
   return e
 }
 
@@ -353,6 +366,8 @@ export function renderPlan(container, plan, { width, height } = {}) {
   }
   outer.append(stage)
   container.replaceChildren(outer)
+  // a jump from the console's status grid scrolls the desk to that table
+  if (desk && plan.meta?.deskScroll != null) desk.parentElement.scrollTop = plan.meta.deskScroll
   return outer
 }
 
