@@ -173,7 +173,7 @@ function buildTile(t, w, h, density, ui, scene) {
     type: 'label', seat, name: names[seat] && !['Bot', 'BBA'].includes(names[seat]) ? names[seat] : '', bot: ['Bot', 'BBA'].includes(names[seat]),
     sub: density === 'summary' ? '' : contract && stage !== 'bidding' ? (seat === contract.declarer ? 'Declarer' : seat === partnerOf(contract.declarer) ? 'Dummy' : '') : '',
     dealer: seat === dealer, vul: false, active: seat === toAct, font: labelFont, x, y, h: labelH, alignRight: right === true, alignCenter: right === 'center',
-    help: t.help === seat,
+    help: t.help === seat, table: t.name,
   })
 
   // a hand as text, suits in fixed order ♠ ♥ ♦ ♣ (they're on separate lines already, so no colour alternation)
@@ -185,7 +185,11 @@ function buildTile(t, w, h, density, ui, scene) {
         return { rank: rankLabel(r), code: s + r, ...(tag ? { played: true, trick: tag.trick, lead: tag.lead, win: tag.win, diverged: tag.diverged, current: tag.current, focus: tag.trick === focus } : {}), playable: seat === toAct && legal.has(s + r) }
       }),
     }))
-    return { type: 'texthand', seat, x, y, w: width, h: inline ? lh : lh * 4, font: Math.round(lh * 0.78), lh, alignRight: right, lines, table: t.name, rich: true, inline }
+    // shrink the type until the longest line fits: once the play is over every
+    // card carries a trick number (two digits from trick 10), and a full suit
+    // of them ran past the tile's edge
+    const font = Math.max(7, Math.min(Math.round(lh * 0.78), Math.floor(width / handEm(lines, inline))))
+    return { type: 'texthand', seat, x, y, w: width, h: inline ? lh : lh * 4, font, lh, alignRight: right, lines, table: t.name, rich: true, inline }
   }
 
   // ---- hands
@@ -249,6 +253,17 @@ function buildTile(t, w, h, density, ui, scene) {
     centre(out, { x: pad + sideW + 4, y: midY, w: w - 2 * (pad + sideW + 4), h: midH }, { stage, auction, dealer, t, play, contract, cw: 22, ch: 32, names, bidOpen, density })
   }
   return out
+}
+
+// A text hand's width in em, as bridge.css sets it out in DM Sans bold (measured,
+// then rounded up so the estimate errs wide): the suit symbol, each rank with
+// its gap, and its trick number in 0.55em type where one is shown.
+function handEm(lines, inline) {
+  const lineEm = (l, symbol, gap) => symbol + l.ranks.reduce((k, r) =>
+    k + (r.rank === '10' ? 1.34 : 0.86) + gap + (r.played ? 0.46 * String(r.trick).length : 0), 0)
+  return inline
+    ? lines.reduce((k, l) => k + lineEm(l, 0.95, 0.16), 0) + 0.55 * (lines.length - 1)
+    : Math.max(...lines.map((l) => lineEm(l, 1.1, 0.32)))
 }
 
 function divergedCount(auction, srcA, played, srcP) {
