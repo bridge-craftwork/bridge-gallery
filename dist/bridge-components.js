@@ -438,7 +438,8 @@ function buildTile(t, w, h, density, ui, scene) {
         return { rank: rankLabel(r), code: s + r, ...tag ? { played: true, trick: tag.trick, lead: tag.lead, win: tag.win, diverged: tag.diverged, current: tag.current, focus: tag.trick === focus } : {}, playable: seat === toAct && legal.has(s + r) };
       })
     }));
-    return { type: "texthand", seat, x, y, w: width, h: inline ? lh : lh * 4, font: Math.round(lh * 0.78), lh, alignRight: right, lines, table: t.name, rich: true, inline };
+    const font = Math.max(7, Math.min(Math.round(lh * 0.78), Math.floor(width / handEm(lines, inline))));
+    return { type: "texthand", seat, x, y, w: width, h: inline ? lh : lh * 4, font, lh, alignRight: right, lines, table: t.name, rich: true, inline };
   };
   if (density === "4up") {
     const ch = Math.round(Math.min(bodyH * 0.21, 92));
@@ -512,6 +513,10 @@ function buildTile(t, w, h, density, ui, scene) {
     centre(out, { x: pad + sideW + 4, y: midY, w: w - 2 * (pad + sideW + 4), h: midH }, { stage, auction, dealer, t, play, contract, cw: 22, ch: 32, names, bidOpen, density });
   }
   return out;
+}
+function handEm(lines, inline) {
+  const lineEm = (l, symbol, gap) => symbol + l.ranks.reduce((k, r) => k + (r.rank === "10" ? 1.34 : 0.86) + gap + (r.played ? 0.46 * String(r.trick).length : 0), 0);
+  return inline ? lines.reduce((k, l) => k + lineEm(l, 0.95, 0.16), 0) + 0.55 * (lines.length - 1) : Math.max(...lines.map((l) => lineEm(l, 1.1, 0.32)));
 }
 function divergedCount(auction, srcA, played, srcP) {
   let n = 0;
