@@ -15,7 +15,7 @@
 //   { type: 'jump', table }                     status grid box: scroll to that table (handled inside)
 //   { type: 'rotation', value }                 rotation option in the console panel
 //   any event inside a console table also carries { table }
-//   { type: 'seat', seat: 'N' }                 a nameplate
+//   { type: 'seat', seat: 'N' }                 a nameplate (in a console table, with its { table })
 
 export function eventFrom(target, root) {
   const ev = baseEvent(target, root)

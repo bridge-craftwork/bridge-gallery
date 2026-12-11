@@ -173,7 +173,7 @@ function buildTile(t, w, h, density, ui, scene) {
     type: 'label', seat, name: names[seat] && !['Bot', 'BBA'].includes(names[seat]) ? names[seat] : '', bot: ['Bot', 'BBA'].includes(names[seat]),
     sub: density === 'summary' ? '' : contract && stage !== 'bidding' ? (seat === contract.declarer ? 'Declarer' : seat === partnerOf(contract.declarer) ? 'Dummy' : '') : '',
     dealer: seat === dealer, vul: false, active: seat === toAct, font: labelFont, x, y, h: labelH, alignRight: right === true, alignCenter: right === 'center',
-    help: t.help === seat,
+    help: t.help === seat, table: t.name,
   })
 
   // a hand as text, suits in fixed order ♠ ♥ ♦ ♣ (they're on separate lines already, so no colour alternation)
