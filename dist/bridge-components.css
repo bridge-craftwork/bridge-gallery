@@ -399,3 +399,23 @@
 .bg-panel .st .n { position: static; line-height: 1; text-align: left; }
 .bg-panel .st .c { margin-top: 0; text-align: center; line-height: 1.1; }
 .bg-stage .bg-panel .st[data-tip]:hover::after { left: 0; right: auto; top: calc(100% + 6px); white-space: normal; max-width: 100%; }
+
+/* ---- served tables (B3): notices, claim, call meanings, a bot thinking */
+.bg-panel .notice { padding: 10px 14px; border-radius: 8px; font-size: 18px; line-height: 1.35; border: 1px solid #bcd6f0; background: #eef5fc; color: #1d3f63; }
+.bg-panel .notice.ok { border-color: #b7dcc5; background: #eef8f1; color: #1f5a3a; }
+.bg-panel .notice.warn { border-color: #f0d49a; background: #fff8e8; color: #6b4a00; }
+.bg-panel .notice.error { border-color: #f0b4ae; background: #fff6f5; color: #8c1d16; }
+.bg-panel .claimbox { display: grid; gap: 10px; padding: 12px; border: 2px solid #1f7a4f; border-radius: 10px; background: #fff; }
+.bg-panel .claimbox .cq { font-size: 18px; font-weight: 700; }
+.bg-panel .claimbox .options { grid-template-columns: repeat(7, 1fr); }
+.bg-panel .claimbox .opt { text-align: center; font-size: 20px; font-weight: 700; padding: 8px 0; }
+.bg-panel .claimbox .opt.on { background: #1f7a4f; color: #fff; box-shadow: none; }
+.bg-bid.info, .auction td.info { cursor: help; }
+.bg-bid.alert::before { content: '!'; position: absolute; top: -0.35em; left: -0.35em; width: 1.1em; height: 1.1em; border-radius: 50%; background: #e8a33c; color: #fff; font: 800 0.45em/1.1em var(--bg-font); text-align: center; }
+.auction td.alert { box-shadow: inset 0 -3px 0 #e8a33c; }
+.auction td .bba { display: block; font-family: var(--bg-font); font-size: 0.5em; font-weight: 700; color: #b5650d; line-height: 1; }
+.bg-label.thinking .sub { animation: bg-think 1.2s ease-in-out infinite; }
+@keyframes bg-think { 50% { opacity: 0.45; } }
+/* call meanings: the tooltip wraps (an explanation is a sentence), and a bid card keeps its absolute place */
+.bg-stage .bg-bid[data-tip] { position: absolute; }
+.bg-stage .bg-bid[data-tip]:hover::after, .bg-stage .auction td[data-tip]:hover::after { white-space: normal; width: max-content; max-width: 320px; left: 0; right: auto; text-align: left; }

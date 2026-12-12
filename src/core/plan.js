@@ -7,16 +7,35 @@
 // are drawn as large as the space allows, and calls match the playing cards.
 
 import { SUITS, SYMBOL, hcp, isRed, parseDeal, rankLabel, suitOrder } from './cards.js'
-import { finalContract, isComplete, seatedCalls, stacksBySeat, auctionRows } from './auction.js'
+import { finalContract, isComplete, parseCall, seatedCalls, stacksBySeat, auctionRows } from './auction.js'
 import { counterState, legalCards, remainingHands, replay, resultText } from './play.js'
 import { canvasFor, rectCanvas } from './layouts.js'
-import { biddingBoxState, callFace, chipText } from './faces.js'
+import { biddingBoxState, callFace, chipText, ddTable } from './faces.js'
 import { buildConsolePlan } from './console.js'
 import { SEATS, SEAT_NAME, partnerOf, relation, screenSeats, sideOf, lhoOf } from './seats.js'
 
 const VUL_SIDES = { None: [], NS: ['ns'], EW: ['ew'], All: ['ns', 'ew'], Both: ['ns', 'ew'] }
 const isVul = (vul, seat) => (VUL_SIDES[vul] || []).includes(sideOf(seat))
 const BOT_NAMES = new Set(['Bot', 'BBA', 'Rusty', 'BEN', 'Rulebot'])
+
+/**
+ * What a call means, for its bid card and auction cell: `scene.notes[i]` is
+ * {text, alert} (a bot's explanation) or null; `scene.diverged[i]` is the call
+ * BBA would have made instead (the student's own calls, at review).
+ */
+function callNotes(scene, index) {
+  const n = scene.notes?.[index]
+  const bba = scene.diverged?.[index]
+  const out = {}
+  if (n && n.text) Object.assign(out, { tip: n.text, alert: !!n.alert, info: index })
+  if (bba) {
+    const f = callFace(parseCall(bba))
+    out.bba = f.lines.join('')
+    out.tip = [out.tip, `BBA would bid ${f.kind === 'pass' ? 'Pass' : out.bba}`].filter(Boolean).join(' · ')
+    out.info = index
+  }
+  return out
+}
 
 /** Resolve a scene's `show` list (seats or role words) to seats. */
 export function visibleSeats(scene, viewer, contract, leadMade) {
@@ -118,8 +137,9 @@ export function buildPlan(scene, opts = {}) {
     const bot = !scene.aliases && (BOT_NAMES.has(raw) || (scene.bots || []).includes(seat))
     const rel = orientation === 'viewer' ? relation(viewer, seat) : null
     const role = contract && stage !== 'bidding' ? (seat === contract.declarer ? 'Declarer' : seat === partnerOf(contract.declarer) ? 'Dummy' : null) : null
+    const thinking = scene.thinking === seat
     return {
-      seat, name: bot ? '' : name || rel || '', bot, sub: [name && rel && !bot ? rel : bot ? rel : null, role].filter(Boolean).join(' · '),
+      seat, name: bot ? '' : name || rel || '', bot, sub: [name && rel && !bot ? rel : bot ? rel : null, role, thinking ? 'thinking…' : null].filter(Boolean).join(' · '), thinking,
       hcp: scene.showHcp && shown.has(seat) ? hcp(deal[seat]) : null,
       dealer: seat === dealer, vul: isVul(scene.vul, seat), active: seat === toAct, font: labelFont,
     }
@@ -148,6 +168,9 @@ export function buildPlan(scene, opts = {}) {
       add({ type: 'row', seat, cards })
       const lx = cards.length ? cards[0].x - T.x : G.pad + G.cornerW
       add({ type: 'label', ...labelFor(seat), ...at({ x: lx, y: labY }), h: G.labelH })
+    } else if (scene.counts && scene.counts[seat] === 0) {
+      // a hidden hand with no cards left: just the nameplate
+      add({ type: 'label', ...labelFor(seat), ...at({ x: (G.w - G.cw * 2.4) / 2, y: p === 'top' ? rowY : rowY + G.ch - G.labelH }), h: G.labelH })
     } else {
       const bw = Math.round(G.cw * 2.4)
       const bh = Math.round(G.ch * 0.8)
@@ -190,6 +213,9 @@ export function buildPlan(scene, opts = {}) {
       add({ type: 'side', seat, cards })
       add({ type: 'label', ...labelFor(seat), ...at({ x: right ? G.w - G.pad : G.pad, y: G.y0 }), h: G.labelH, alignRight: right })
       sideEdge[p] = G.pad + G.sideW
+    } else if (scene.counts && scene.counts[seat] === 0) {
+      add({ type: 'label', ...labelFor(seat), ...at({ x: right ? G.w - G.pad : G.pad, y: (G.y0 + G.y1) / 2 - G.labelH / 2 }), h: G.labelH, alignRight: right })
+      sideEdge[p] = G.pad + Math.round(G.cw * 0.85)
     } else {
       const bw = Math.round(G.cw * 0.85)
       const bh = Math.round((G.y1 - G.y0) * 0.5)
@@ -230,7 +256,7 @@ export function buildPlan(scene, opts = {}) {
       if (p === 'left') { right = cx0 + 8 + total; y = my - bh / 2 }
       if (p === 'right') { right = cx1 - 8; y = my - bh / 2 }
       calls.forEach((c, j) => {
-        add({ type: 'bid', ...at({ x: right - bw - j * reveal, y }), w: bw, h: bh, font, z: 10 + j, face: callFace(c), first: c.first, latest: c.latest, seat: c.seat })
+        add({ type: 'bid', ...at({ x: right - bw - j * reveal, y }), w: bw, h: bh, font, z: 10 + j, face: callFace(c), first: c.first, latest: c.latest, seat: c.seat, ...callNotes(scene, c.index) })
       })
     }
   } else if (stage === 'play' && play) {
@@ -304,14 +330,35 @@ export function buildPlan(scene, opts = {}) {
     const pc = scene.panel || {}
     if (pc.callout) blocks.push({ type: 'callout', text: pc.callout })
     if (pc.title) blocks.push({ type: 'title', text: pc.title })
+    for (const n of pc.notices || []) blocks.push({ type: 'notice', text: n.text, tone: n.tone || 'info' })
     if (pc.narrative) blocks.push({ type: 'text', paragraphs: String(pc.narrative).split(/\n\s*\n/) })
     if (pc.lines) blocks.push({ type: 'list', lines: pc.lines })
+    if (pc.claim && stage === 'play') blocks.push(claimBlock(pc.claim))
     if (stage === 'bidding' && pc.biddingBox) blocks.push({ type: 'biddingbox', ...biddingBoxState(auction, dealer, ui.level), waiting: !!toAct && humans.size > 0 && !humans.has(toAct) })
     if (stage !== 'bidding' && auction.length && pc.auction !== false) blocks.push({ type: 'auction', ...auctionGrid(scene, auction, dealer, orientation, viewer, viewerSide) })
+    const dd = stage === 'review' && pc.dd ? ddTable(pc.dd, contract) : null
+    if (dd) blocks.push({ type: 'dd', ...dd })
+    if (pc.buttons) blocks.push({ type: 'buttons', items: pc.buttons })
     panel = { x: P.x + inset, y: P.y, w: P.w - inset, h: P.h, side: canvas.corners === 'panel' ? 'bottom' : 'right', blocks }
   }
 
   return { canvas: { w: canvas.w, h: canvas.h }, items, panel, meta: { stage, contract, orientation, viewer, panelMode } }
+}
+
+/**
+ * The claim panel: how many of the remaining tricks you claim, then Claim or
+ * Cancel. `claim` is {max, chosen, checking, error}; choosing a number is a
+ * `claimtricks` event, the buttons are actions `claim-send` / `claim-cancel`.
+ */
+function claimBlock(c) {
+  const max = Math.max(0, c.max | 0)
+  const chosen = c.chosen == null ? max : Math.min(max, Math.max(0, c.chosen | 0))
+  return {
+    type: 'claim', max, chosen, checking: !!c.checking, error: c.error || '',
+    question: `How many of the last ${max} tricks will your side take?`,
+    options: Array.from({ length: max + 1 }, (_, k) => ({ value: String(k), on: k === chosen })),
+    send: c.checking ? 'Checking…' : `Claim ${chosen}`,
+  }
 }
 
 /** An auction grid: your side tinted, the other side tinted differently, names in the header. */
@@ -325,7 +372,11 @@ function auctionGrid(scene, auction, dealer, orientation, viewer, viewerSide) {
       // label the viewer's partner as well as the viewer: who bid what is the point of the grid
       name: scene.aliases ? SEAT_NAME[s] : viewer ? relation(viewer, s) : names[s] || SEAT_NAME[s],
     })),
-    rows: g.rows.map((r) => r.map((c, i) => (c ? { ...callFace(c), side: sideOf(c.seat) === viewerSide ? 'us' : 'them' } : { kind: 'empty', side: sideOf(g.columns[i]) === viewerSide ? 'us' : 'them' }))),
+    rows: g.rows.map((r) => r.map((c, i) => {
+      if (!c) return { kind: 'empty', side: sideOf(g.columns[i]) === viewerSide ? 'us' : 'them' }
+      const notes = callNotes(scene, c.index)
+      return { ...callFace(c), side: sideOf(c.seat) === viewerSide ? 'us' : 'them', ...notes, diverged: !!notes.bba }
+    })),
   }
 }
 

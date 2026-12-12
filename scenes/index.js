@@ -38,6 +38,10 @@ const B3_CHROME = {
   left: [{ t: 'button', text: '‹ Leave table' }, { t: 'title', text: 'Table 1', sub: "Rick's table" }, { t: 'badge', text: 'bots: rules', tone: 'info' }],
   right: [{ t: 'badge', text: 'CONNECTED', tone: 'ok' }, { t: 'button', text: 'Undo' }, { t: 'button', text: '⚙ Table settings' }],
 }
+const B3_PLAY_CHROME = {
+  left: B3_CHROME.left,
+  right: [{ t: 'badge', text: 'CONNECTED', tone: 'ok' }, { t: 'button', text: 'Claim', id: 'claim' }, { t: 'button', text: 'Undo' }, { t: 'button', text: '⚙ Table settings' }],
+}
 // One bar: the class, the deal source and board, board controls; the rest is in
 // the panel's tabs (narrative, lobby, deal source, rotation) or under More.
 const C1_TEACHER_CHROME = {
@@ -156,6 +160,25 @@ export const SCENES = [
     id: 'b3-defence', app: 'B3', phase: 'Defence, side dummy', ...B1,
     auction: B1_AUCTION, played: TRICK1, viewer: 'W', orientation: 'viewer', show: ['you', 'dummy'], stage: 'play', names: CLASS, playable: true, chrome: B3_CHROME,
     panel: { narrative: 'Your ♠K held. Your lead again, Ben.' },
+  },
+
+  {
+    id: 'b3-explained', app: 'B3', phase: 'Bot calls explained, an undo', ...B2,
+    auction: ['1H', 'X', 'XX', '2C'], viewer: 'N', orientation: 'viewer', show: ['you'], stage: 'bidding', names: { N: 'Cal', E: 'Bot', S: 'Ana', W: 'Bot' }, chrome: B3_CHROME,
+    notes: [null, { text: 'Takeout double: opening values, short in hearts' }, null, { text: 'Escape to clubs: 4+ clubs, weak', alert: true }],
+    panel: { notices: [{ text: 'Ana undid the last call.' }], narrative: 'Your turn, Cal. Point at a bot’s call (or tap it) to see what it means.', biddingBox: true },
+  },
+  {
+    id: 'b3-claim', app: 'B3', phase: 'Claiming the rest', ...B1,
+    auction: B1_AUCTION, played: MID.slice(0, 16), viewer: 'S', orientation: 'viewer', show: ['you', 'dummy'], stage: 'play', names: { N: 'Cal', E: 'Bot', S: 'Ana', W: 'Bot' }, playable: true, chrome: B3_PLAY_CHROME,
+    thinking: null,
+    panel: { claim: { max: 9, chosen: 7 } },
+  },
+  {
+    id: 'b3-review', app: 'B3', phase: 'Review: result, double dummy, your calls against BBA', ...B1,
+    auction: B1_AUCTION, played: MID.slice(0, 16), viewer: 'S', orientation: 'viewer', stage: 'review', result: 'Made +1', names: { N: 'Cal', E: 'Bot', S: 'Ana', W: 'Bot' }, chrome: B3_CHROME,
+    notes: [null, { text: 'Overcall: 5+ spades, 8–16 HCP' }, null, { text: 'Pass' }], diverged: { 4: '5C' },
+    panel: { notices: [{ text: 'Ana claimed the rest: 10 tricks.', tone: 'ok' }], dd: '88aabb9aab2433224332' },
   },
 
   // ---------------- C1
