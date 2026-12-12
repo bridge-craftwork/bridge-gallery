@@ -30,7 +30,7 @@ export function renderCard(c, cls = 'bg-card') {
 }
 
 export function renderLabel(it) {
-  const e = el('div', cx('bg-label', 'bg-abs', it.vul && 'vul', it.active && 'active', it.alignRight && 'right', it.alignCenter && 'center', it.help && 'help'), box({ x: it.x, y: it.y, h: it.h }, { fontSize: `${it.font}px` }), null, { act: 'seat', seat: it.seat, table: it.table })
+  const e = el('div', cx('bg-label', 'bg-abs', it.vul && 'vul', it.active && 'active', it.thinking && 'thinking', it.alignRight && 'right', it.alignCenter && 'center', it.help && 'help'), box({ x: it.x, y: it.y, h: it.h }, { fontSize: `${it.font}px` }), null, { act: 'seat', seat: it.seat, table: it.table })
   e.append(el('span', 'seat', null, it.seat))
   if (it.name) e.append(el('span', 'name', null, it.name))
   if (it.bot) e.append(el('span', 'bot', null, 'BOT'))
@@ -42,7 +42,8 @@ export function renderLabel(it) {
 
 export function renderBid(it) {
   const f = it.face
-  const e = el('div', cx('bg-bid', 'bg-abs', f.kind, f.red && 'red', it.first && 'first', it.latest && 'latest'), box(it, { fontSize: `${it.font}px`, zIndex: it.z }))
+  const e = el('div', cx('bg-bid', 'bg-abs', f.kind, f.red && 'red', it.first && 'first', it.latest && 'latest', it.alert && 'alert', it.info != null && 'info'), box(it, { fontSize: `${it.font}px`, zIndex: it.z }), null, it.info != null ? { act: 'callinfo', value: it.info } : null)
+  if (it.tip) tip(e, it.tip)
   const face = el('div', 'face')
   f.lines.forEach((line, i) => face.append(el('span', i === 1 && f.nt ? 'nt' : null, null, line)))
   e.append(face)
@@ -109,9 +110,11 @@ export function renderAuctionGrid(g, compact = false, tiny = false) {
     const tr = el('tr')
     for (let i = 0; i < 4; i++) {
       const c = row[i] || { kind: 'empty', side: g.columns[i].side }
-      const td = el('td', cx(c.side, c.kind === 'empty' && 'empty', c.kind === 'pass' && 'pass', c.kind === 'double' && 'dbl', c.kind === 'redouble' && 'rdbl', c.red && 'red', c.diverged && 'div', c.kind === 'next' && 'next'))
+      const td = el('td', cx(c.side, c.kind === 'empty' && 'empty', c.kind === 'pass' && 'pass', c.kind === 'double' && 'dbl', c.kind === 'redouble' && 'rdbl', c.red && 'red', c.diverged && 'div', c.kind === 'next' && 'next', c.alert && 'alert', c.info != null && 'info'), null, null, c.info != null ? { act: 'callinfo', value: c.info } : null)
+      if (c.tip) tip(td, c.tip)
       td.textContent = c.kind === 'empty' ? '' : c.kind === 'next' ? '?' : c.kind === 'pass' ? 'Pass' : c.lines.join('')
       if (c.source) td.append(el('span', 'src', null, c.source))
+      if (c.bba) td.append(el('span', 'bba', null, `BBA ${c.bba}`))
       tr.append(td)
     }
     body.append(tr)
@@ -146,6 +149,18 @@ function renderPanelBlock(b) {
   if (b.type === 'text') {
     const d = el('div', 'text')
     b.paragraphs.forEach((para) => d.append(el('p', null, null, para)))
+    return d
+  }
+  if (b.type === 'notice') return el('div', `notice ${b.tone}`, null, b.text)
+  if (b.type === 'claim') {
+    const d = el('div', 'claimbox')
+    d.append(el('div', 'cq', null, b.question))
+    const o = el('div', 'options')
+    b.options.forEach((x) => o.append(el('span', cx('opt', x.on && 'on'), null, x.value, { act: 'claimtricks', value: x.value })))
+    const bt = el('div', 'pbuttons')
+    bt.append(el('span', 'btn primary', null, b.send, { act: 'action', id: 'claim-send' }), el('span', 'btn plain', null, 'Cancel', { act: 'action', id: 'claim-cancel' }))
+    d.append(o, bt)
+    if (b.error) d.append(el('div', 'notice error', null, b.error))
     return d
   }
   if (b.type === 'list') {
