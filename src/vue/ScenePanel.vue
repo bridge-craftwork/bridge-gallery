@@ -6,6 +6,18 @@
       <div v-else-if="b.type === 'text'" class="text">
         <p v-for="(para, pi) in b.paragraphs" :key="pi">{{ para }}</p>
       </div>
+      <div v-else-if="b.type === 'notice'" :class="`notice ${b.tone}`">{{ b.text }}</div>
+      <div v-else-if="b.type === 'claim'" class="claimbox">
+        <div class="cq">{{ b.question }}</div>
+        <div class="options">
+          <span v-for="x in b.options" :key="x.value" :class="cx('opt', x.on && 'on')" data-act="claimtricks" :data-value="x.value">{{ x.value }}</span>
+        </div>
+        <div class="pbuttons">
+          <span class="btn primary" data-act="action" data-id="claim-send">{{ b.send }}</span>
+          <span class="btn plain" data-act="action" data-id="claim-cancel">Cancel</span>
+        </div>
+        <div v-if="b.error" class="notice error">{{ b.error }}</div>
+      </div>
       <div v-else-if="b.type === 'list'" class="list">
         <div v-for="(line, li) in b.lines" :key="li" class="li">{{ line }}</div>
       </div>

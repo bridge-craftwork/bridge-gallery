@@ -16,6 +16,8 @@
 //   { type: 'rotation', value }                 rotation option in the console panel
 //   any event inside a console table also carries { table }
 //   { type: 'seat', seat: 'N' }                 a nameplate (in a console table, with its { table })
+//   { type: 'callinfo', value: '3' }            a call that has a meaning or a BBA note: its auction index
+//   { type: 'claimtricks', value: '4' }         the claim panel: tricks chosen
 
 export function eventFrom(target, root) {
   const ev = baseEvent(target, root)
