@@ -138,6 +138,7 @@ function buildTile(t, w, h, density, ui, scene) {
   const legal = stage === 'play' && toAct ? new Set(legalCards(remaining[toAct], play.current)) : new Set()
   const names = t.names || {}
   const bidOpen = ui.tileBid === t.name && stage === 'bidding'
+  const planned = new Set(scene?.plannedIds || [])
   // a played card clicked on this table: highlight its whole trick
   const focus = ui.focus && ui.focus.table === t.name ? ui.focus.n : null
   const cardState = (tag) => (tag ? { n: tag.trick, lead: tag.lead, win: tag.win, diverged: tag.diverged, current: tag.current, focus: tag.trick === focus } : null)
@@ -151,6 +152,8 @@ function buildTile(t, w, h, density, ui, scene) {
     contract: contract ? chipText(contract) : null, watched: !!t.watched, waiting, compact: density === 'summary',
     canBid: stage === 'bidding', canClaim: stage === 'play', bidOpen, diverged: divergedCount(auction, t.sourceAuction, t.played, t.sourcePlayed),
     help: t.help ? { seat: t.help, name: names[t.help] || t.help } : null, takenOver: !!t.takenOver, menuOpen: ui.tileMenu === t.name, jumped: !!t.jumped,
+    // controls that are designed but not built yet, by id (scene.plannedIds): marked so
+    planned: Object.fromEntries(['bid', 'claim', 'restart', 'undo', 'help'].map((k) => [k, planned.has(k)])),
   })
   if (ui.tileMenu === t.name) {
     // the table's less-used actions
@@ -159,7 +162,7 @@ function buildTile(t, w, h, density, ui, scene) {
       t.takenOver ? { id: 'release', label: 'Release this table' } : { id: 'take-over', label: 'Take over this table' },
       ...(t.takenOver ? [{ id: 'sync-here', label: 'Sync all tables to here' }] : []),
       { id: 'restart', label: 'Restart this deal' },
-    ]
+    ].map((x) => ({ ...x, planned: planned.has(x.id) }))
     out.push({ type: 'menu', x: w - 220, y: headH - 4, w: 214, entries, table: t.name })
   }
   const bodyY = headH

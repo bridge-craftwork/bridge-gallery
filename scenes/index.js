@@ -43,12 +43,32 @@ const B3_PLAY_CHROME = {
   right: [{ t: 'badge', text: 'CONNECTED', tone: 'ok' }, { t: 'button', text: 'Claim', id: 'claim' }, { t: 'button', text: 'Undo' }, { t: 'button', text: '⚙ Table settings' }],
 }
 // One bar: the class, the deal source and board, board controls; the rest is in
-// the panel's tabs (narrative, lobby, deal source, rotation) or under More.
-const C1_TEACHER_CHROME = {
-  left: [{ t: 'brand', text: '♠ Tuesday class' }, { t: 'source', text: 'Opening Leads Against NT', sub: 'Board 1 of 24' }, { t: 'button', text: '‹', id: 'prev', title: 'Previous board' }, { t: 'button', text: 'Next board ›', style: 'primary', id: 'next' }, { t: 'button', text: '↺ Restart deal', id: 'restart-all' }],
-  right: [{ t: 'seg', act: 'density', items: ['4-up', 'Summary'], active: '4-up' }, { t: 'tabs', items: ['Watch', 'Answer', 'Play'], active: 'Play' }, { t: 'button', text: '🎥 ↗', style: 'icon', id: 'recording', title: 'Open the recording window' }, { t: 'button', text: 'More ▾', id: 'more' }, { t: 'button', text: 'End', style: 'danger', id: 'end' }],
-  lines: { standard: 2 }, // one line on Wide; it wraps to two on Standard (Tall rows are already two lines high)
+// the panel's tabs. This is the console as built (Bridge-Classroom consoleScene.js),
+// in Tables with the class video on.
+const C1_LEFT = [{ t: 'brand', text: '♠ Rick’s class' }, { t: 'source', text: 'Opening Leads Against NT', sub: 'Board 1 of 24' }, { t: 'button', text: '‹', id: 'prev', title: 'Back every table up one board' }, { t: 'button', text: 'Next board ›', style: 'primary', id: 'next', title: 'Move every table to the next board' }]
+const C1_SOURCE = { t: 'button', text: 'Deal source…', id: 'change-source' }
+const C1_DESKMODE = { t: 'seg', act: 'deskmode', items: ['Present', 'Screen', 'Tables'], active: 'Tables' }
+const c1Density = (active) => ({ t: 'seg', act: 'density', items: ['4-up', 'Summary'], active })
+const C1_VIDEO = { t: 'button', id: 'video', text: '🎥 Video on', style: 'primary', title: 'The class video: cameras, microphones, and sharing a window (Zoom)' }
+const C1_TAIL = [
+  { t: 'button', text: '📱 Pair iPad…', id: 'present', title: 'Present from lesson-stage on your iPad (or a second screen): get a pairing code' },
+  { t: 'button', text: '🔗 Class link', id: 'copy-link', title: 'Copy the class link for students' },
+  { t: 'button', text: 'End', style: 'danger', id: 'end', title: 'End the class session' },
+]
+const c1Chrome = (density = '4-up') => ({
+  left: [...C1_LEFT, C1_SOURCE],
+  right: [C1_DESKMODE, c1Density(density), C1_VIDEO, ...C1_TAIL],
+  lines: { wide: 2, standard: 2, tall: 2 }, // two lines; Tall's two double-height rows fit the wrapped groups
+})
+const C1_TEACHER_CHROME = c1Chrome()
+// The same bar with the ideas designed but not built yet, marked `planned`.
+const C1_PLANNED_CHROME = {
+  left: [...C1_LEFT, { t: 'button', text: '↺ Restart deal', id: 'restart-all', planned: true }, C1_SOURCE],
+  right: [C1_DESKMODE, { t: 'tabs', items: ['Watch', 'Answer', 'Play'], active: 'Play', planned: true }, c1Density('4-up'), C1_VIDEO, { t: 'button', text: '🎥 ↗', style: 'icon', id: 'recording', title: 'Open the recording window', planned: true }, { t: 'button', text: 'More ▾', id: 'more', planned: true }, ...C1_TAIL],
+  lines: { wide: 2, standard: 2, tall: 2 },
 }
+// A console table's controls that aren't built yet (Bridge-Classroom shows "not yet").
+const C1_UNBUILT = ['bid', 'restart', 'undo', 'help', 'take-over', 'release', 'sync-here']
 const C1_PANEL_TABS = [
   { id: 'hand', label: 'Hand', title: 'Board 1 · 3NT by South', dd: '88aabb9aab2433224332', ddContract: { auction: B1_AUCTION, dealer: 'S' }, narrative: `West leads the ♠K. Count your sure tricks before you play from dummy: two spades once the ace goes, three hearts, three diamonds — eight. The ninth must come from clubs, and the ♣A is the defenders' entry.
 
@@ -58,8 +78,8 @@ Duck the first spade, and the second if West continues. When West leads a third,
   { id: 'rotation', label: 'Rotation', act: 'rotation', options: [{ label: 'Declarer between the humans', on: true }, { label: 'Dealer' }, { label: 'Opening leader' }, { label: 'Third hand' }, { label: 'No rotation' }] },
 ]
 const C1_STUDENT_CHROME = {
-  left: [{ t: 'brand', text: '♠ Tuesday class' }, { t: 'tabs', items: ['Watch', 'Answer', 'Play'], active: 'Play' }],
-  right: [{ t: 'button', text: 'Help!', style: 'help', id: 'help' }, { t: 'badge', text: 'CONNECTED', tone: 'ok' }, { t: 'button', text: 'Undo' }, { t: 'avatar', text: 'D' }],
+  left: [{ t: 'brand', text: '♠ Rick’s class' }, { t: 'tabs', items: ['Watch', 'Answer', 'Play'], active: 'Play', planned: true }],
+  right: [{ t: 'button', text: 'Help!', style: 'help', id: 'help', planned: true }, { t: 'badge', text: 'CONNECTED', tone: 'ok' }, { t: 'button', text: 'Undo' }, { t: 'avatar', text: 'D' }],
 }
 
 const LESSON = `West leads the ♠K against your 3NT. Before you play from dummy, count your winners: two in spades once the ace is played, three hearts, three diamonds. That is eight. The ninth has to come from clubs, and to set up clubs you must give up the lead to the ♣A.
@@ -184,17 +204,23 @@ export const SCENES = [
   // ---------------- C1
   {
     id: 'c1-console', app: 'C1', phase: 'Console: 4-up', kind: 'console', board: 1, orientation: 'compass', density: '4up',
-    chrome: C1_TEACHER_CHROME,
+    chrome: C1_TEACHER_CHROME, plannedIds: C1_UNBUILT,
+    tables: consoleTables(4),
+    panel: { tabs: C1_PANEL_TABS },
+  },
+  {
+    id: 'c1-console-planned', app: 'C1', phase: 'Console with the planned ideas (dashed purple = not built yet)', kind: 'console', board: 1, orientation: 'compass', density: '4up',
+    chrome: C1_PLANNED_CHROME, plannedIds: C1_UNBUILT,
     tables: consoleTables(4),
     panel: { tabs: C1_PANEL_TABS },
   },
   {
     id: 'c1-console-8', app: 'C1', phase: 'Console: 8 tables, 4-up (scrolls in fours)', kind: 'console', board: 1, orientation: 'compass', density: '4up',
-    chrome: C1_TEACHER_CHROME, tables: consoleTables(8), panel: { tabs: C1_PANEL_TABS },
+    chrome: C1_TEACHER_CHROME, plannedIds: C1_UNBUILT, tables: consoleTables(8), panel: { tabs: C1_PANEL_TABS },
   },
   {
     id: 'c1-console-18', app: 'C1', phase: 'Console: 18 tables, summary', kind: 'console', board: 1, orientation: 'compass', density: 'summary',
-    chrome: { ...C1_TEACHER_CHROME, right: [{ t: 'seg', act: 'density', items: ['4-up', 'Summary'], active: 'Summary' }, ...C1_TEACHER_CHROME.right.slice(1)] },
+    chrome: c1Chrome('Summary'), plannedIds: C1_UNBUILT,
     tables: consoleTables(18), panel: { tabs: C1_PANEL_TABS },
   },
   {
@@ -203,7 +229,7 @@ export const SCENES = [
     panel: { title: 'Table 1 · Board 1', narrative: 'Ana is declaring 3NT. Four tables in session.' },
   },
   {
-    id: 'c1-record', app: 'C1', phase: 'Recording window (aliases)', ...B1,
+    id: 'c1-record', app: 'C1', phase: 'Recording window (aliases)', planned: true, ...B1,
     auction: B1_AUCTION, played: MID, viewer: null, orientation: 'compass', show: ['all'], stage: 'play', names: CLASS, aliases: true, panel: false,
   },
   {

@@ -5,15 +5,15 @@
       <span v-if="it.status" :class="['tchip', it.status]">{{ it.status }}</span>
       <span v-if="it.contract" class="tchip contract"><ChipParts :c="it.contract" /></span>
       <span v-if="it.takenOver && !it.compact" class="tchip taken">You</span>
-      <span v-if="it.help" class="helpme">{{ it.compact ? 'Help!' : `Help: ${it.help.name}` }}</span>
+      <span v-if="it.help" :class="['helpme', { planned: it.planned?.help }]">{{ it.compact ? 'Help!' : `Help: ${it.help.name}` }}</span>
       <span v-if="it.waiting" :class="['wait', it.waiting.level]">{{ `${it.waiting.seat} ${it.waiting.text}` }}</span>
       <span v-if="it.diverged" class="tchip div">{{ `⚑ ${it.diverged}` }}</span>
     </span>
     <span class="rhs">
-      <span v-if="it.canBid" :class="['tbtn', { on: it.bidOpen }]" data-act="tilebid">Bid…</span>
-      <span v-if="it.canClaim" class="tbtn" data-act="claim">Claim</span>
-      <span class="tbtn icon" data-act="action" data-id="restart" data-tip="Restart this deal" aria-label="Restart this deal">↺</span>
-      <span class="tbtn icon" data-act="action" data-id="undo" data-tip="Undo the last call or card" aria-label="Undo the last call or card">↶</span>
+      <span v-if="it.canBid" :class="['tbtn', { on: it.bidOpen, planned: it.planned?.bid }]" data-act="tilebid">Bid…</span>
+      <span v-if="it.canClaim" :class="['tbtn', { planned: it.planned?.claim }]" data-act="claim">Claim</span>
+      <span :class="['tbtn', 'icon', { planned: it.planned?.restart }]" data-act="action" data-id="restart" data-tip="Restart this deal" aria-label="Restart this deal">↺</span>
+      <span :class="['tbtn', 'icon', { planned: it.planned?.undo }]" data-act="action" data-id="undo" data-tip="Undo the last call or card" aria-label="Undo the last call or card">↶</span>
       <span :class="['tbtn', 'icon', { on: it.menuOpen }]" data-act="tilemenu" data-tip="More for this table" aria-label="More for this table">⋯</span>
     </span>
   </div>
