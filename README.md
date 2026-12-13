@@ -48,6 +48,12 @@ link and table controls, the C1 Watch · Answer · Play switch. The bar takes a
 fixed height (64 / 68 / 112 px; Tall allows two rows) and the table and panel
 sit below it. Phones get a fallback, not a designed layout (not built yet).
 
+**Planned controls.** A chrome piece with `planned: true`, and a console tile
+control whose id is in the scene's `plannedIds` (`bid`, `claim`, `restart`,
+`undo`, `help`, and the tile menu's `take-over` / `release` / `sync-here`), is
+drawn with a dashed purple outline: designed, not built yet. The gallery's C1
+scenes use it to tell the console as built from the ideas still to come.
+
 **Two orientations.** `viewer`: your own seat at the bottom, partner opposite
 (students: B1–B3, the C1 student page). `compass`: South at the bottom
 whatever the viewer's seat (teacher views, the recording window, A1's

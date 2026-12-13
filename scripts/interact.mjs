@@ -33,7 +33,8 @@ for (const st of STEPS) {
     await page.goto(`${base}/view.html?scene=${st.scene}&layout=wide${st.viewer ? `&viewer=${st.viewer}` : ''}&r=${r}&play=1`)
     await page.waitForFunction(() => window.__ready === true)
     // animations (the Help pulse) would make the two screenshots differ by timing alone
-    await page.addStyleTag({ content: '*, *::before, *::after { animation: none !important; transition: none !important; }' })
+    // and macOS switches text between subpixel and greyscale antialiasing as layers change: pin it
+    await page.addStyleTag({ content: '*, *::before, *::after { animation: none !important; transition: none !important; -webkit-font-smoothing: antialiased !important; }' })
     for (const sel of st.clicks) {
       const el = page.locator(sel).first()
       if (!(await el.count())) { console.log(`✗ ${st.scene} ${r}: nothing matches ${sel}`); failures++; continue }

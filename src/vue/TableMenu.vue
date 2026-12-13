@@ -1,6 +1,6 @@
 <template>
   <div class="bg-menu bg-abs" :style="box({ x: it.x, y: it.y, w: it.w })" :data-table="it.table">
-    <span v-for="x in it.entries" :key="x.id" class="mi" data-act="action" :data-id="x.id">{{ x.label }}</span>
+    <span v-for="x in it.entries" :key="x.id" :class="['mi', { planned: x.planned }]" data-act="action" :data-id="x.id">{{ x.label }}</span>
   </div>
 </template>
 

@@ -306,7 +306,7 @@ function buildConsolePlan(scene, opts) {
     const y = gap + Math.floor(i / cols) * (th + gap);
     const jumped = ui.jumpTo === t.name;
     if (jumped) deskScroll = Math.max(0, y - gap);
-    for (const it of buildTile({ ...t, sameBoard: t.board === scene.board, jumped }, tw, th, density, ui)) items.push({ ...shift(it, x, y), inDesk: true });
+    for (const it of buildTile({ ...t, sameBoard: t.board === scene.board, jumped }, tw, th, density, ui, scene)) items.push({ ...shift(it, x, y), inDesk: true });
   });
   let panel = null;
   if (canvas.panel) {
@@ -370,6 +370,7 @@ function buildTile(t, w, h, density, ui, scene) {
   const legal = stage === "play" && toAct ? new Set(legalCards(remaining[toAct], play.current)) : /* @__PURE__ */ new Set();
   const names = t.names || {};
   const bidOpen = ui.tileBid === t.name && stage === "bidding";
+  const planned = new Set((scene == null ? void 0 : scene.plannedIds) || []);
   const focus = ui.focus && ui.focus.table === t.name ? ui.focus.n : null;
   const cardState = (tag) => tag ? { n: tag.trick, lead: tag.lead, win: tag.win, diverged: tag.diverged, current: tag.current, focus: tag.trick === focus } : null;
   const headH = HEAD_H[density];
@@ -394,7 +395,9 @@ function buildTile(t, w, h, density, ui, scene) {
     help: t.help ? { seat: t.help, name: names[t.help] || t.help } : null,
     takenOver: !!t.takenOver,
     menuOpen: ui.tileMenu === t.name,
-    jumped: !!t.jumped
+    jumped: !!t.jumped,
+    // controls that are designed but not built yet, by id (scene.plannedIds): marked so
+    planned: Object.fromEntries(["bid", "claim", "restart", "undo", "help"].map((k) => [k, planned.has(k)]))
   });
   if (ui.tileMenu === t.name) {
     const entries = [
@@ -402,7 +405,7 @@ function buildTile(t, w, h, density, ui, scene) {
       t.takenOver ? { id: "release", label: "Release this table" } : { id: "take-over", label: "Take over this table" },
       ...t.takenOver ? [{ id: "sync-here", label: "Sync all tables to here" }] : [],
       { id: "restart", label: "Restart this deal" }
-    ];
+    ].map((x) => ({ ...x, planned: planned.has(x.id) }));
     out.push({ type: "menu", x: w - 220, y: headH - 4, w: 214, entries, table: t.name });
   }
   const bodyY = headH;
@@ -1325,7 +1328,11 @@ function renderChrome(it) {
   const e = el("div", cx("bg-chrome", "bg-abs", it.layout, it.kind), box(it));
   for (const side of ["left", "right"]) {
     const g = el("div", `grp ${side}`);
-    it[side].forEach((p) => g.append(renderPiece(p)));
+    it[side].forEach((p) => {
+      const n = renderPiece(p);
+      if (p.planned) n.classList.add("planned");
+      g.append(n);
+    });
     e.append(g);
   }
   return e;
@@ -1354,6 +1361,7 @@ function renderTextHand(it) {
   return e;
 }
 function renderTileHead(it) {
+  var _a, _b, _c, _d, _e;
   const e = el("div", cx("bg-tilehead", "bg-abs", it.watched && "watched", it.compact && "compact", it.help && "help", it.takenOver && "taken", it.jumped && "jumped"), box(it), null, { table: it.name });
   const l = el("span", "lhs");
   l.append(el("b", null, null, it.name));
@@ -1364,15 +1372,15 @@ function renderTileHead(it) {
     l.append(c);
   }
   if (it.takenOver && !it.compact) l.append(el("span", "tchip taken", null, "You"));
-  if (it.help) l.append(el("span", "helpme", null, it.compact ? "Help!" : `Help: ${it.help.name}`));
+  if (it.help) l.append(el("span", cx("helpme", ((_a = it.planned) == null ? void 0 : _a.help) && "planned"), null, it.compact ? "Help!" : `Help: ${it.help.name}`));
   if (it.waiting) l.append(el("span", cx("wait", it.waiting.level), null, `${it.waiting.seat} ${it.waiting.text}`));
   if (it.diverged) l.append(el("span", "tchip div", null, `⚑ ${it.diverged}`));
   const r = el("span", "rhs");
-  if (it.canBid) r.append(el("span", cx("tbtn", it.bidOpen && "on"), null, "Bid…", { act: "tilebid" }));
-  if (it.canClaim) r.append(el("span", "tbtn", null, "Claim", { act: "claim" }));
-  const rs = el("span", "tbtn icon", null, "↺", { act: "action", id: "restart" });
+  if (it.canBid) r.append(el("span", cx("tbtn", it.bidOpen && "on", ((_b = it.planned) == null ? void 0 : _b.bid) && "planned"), null, "Bid…", { act: "tilebid" }));
+  if (it.canClaim) r.append(el("span", cx("tbtn", ((_c = it.planned) == null ? void 0 : _c.claim) && "planned"), null, "Claim", { act: "claim" }));
+  const rs = el("span", cx("tbtn", "icon", ((_d = it.planned) == null ? void 0 : _d.restart) && "planned"), null, "↺", { act: "action", id: "restart" });
   tip(rs, "Restart this deal");
-  const u = el("span", "tbtn icon", null, "↶", { act: "action", id: "undo" });
+  const u = el("span", cx("tbtn", "icon", ((_e = it.planned) == null ? void 0 : _e.undo) && "planned"), null, "↶", { act: "action", id: "undo" });
   tip(u, "Undo the last call or card");
   const m = el("span", cx("tbtn", "icon", it.menuOpen && "on"), null, "⋯", { act: "tilemenu" });
   tip(m, "More for this table");
@@ -1382,7 +1390,7 @@ function renderTileHead(it) {
 }
 function renderMenu(it) {
   const e = el("div", "bg-menu bg-abs", box({ x: it.x, y: it.y, w: it.w }), null, { table: it.table });
-  it.entries.forEach((x) => e.append(el("span", "mi", null, x.label, { act: "action", id: x.id })));
+  it.entries.forEach((x) => e.append(el("span", cx("mi", x.planned && "planned"), null, x.label, { act: "action", id: x.id })));
   return e;
 }
 function renderPopup(it) {

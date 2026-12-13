@@ -192,6 +192,8 @@
   padding: 6px 22px; background: #ffffff; border-bottom: 1px solid var(--bg-panel-line); color: var(--bg-panel-ink); font-size: 17px;
 }
 .bg-chrome .grp { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+/* on Tall a long group wraps within its own rows rather than running off the edge */
+.bg-chrome.tall .grp { flex-wrap: wrap; row-gap: 8px; }
 .bg-chrome .brand { font-weight: 800; color: #2a6b47; font-size: 19px; }
 .bg-chrome .title b { font-weight: 700; }
 .bg-chrome .title .sub { color: var(--bg-panel-muted); margin-left: 8px; }
@@ -419,3 +421,14 @@
 /* call meanings: the tooltip wraps (an explanation is a sentence), and a bid card keeps its absolute place */
 .bg-stage .bg-bid[data-tip] { position: absolute; }
 .bg-stage .bg-bid[data-tip]:hover::after, .bg-stage .auction td[data-tip]:hover::after { white-space: normal; width: max-content; max-width: 320px; left: 0; right: auto; text-align: left; }
+
+/* Planned: a control that's designed but not built yet (`planned: true` on a
+   chrome piece; scene.planned ids on a console tile). Dashed purple, whatever
+   its usual style, so a design review can tell the two apart. */
+.bg-chrome .planned, .bg-tilehead .planned, .bg-menu .mi.planned {
+  outline: 2px dashed #8a4fd8; outline-offset: 2px;
+  background: #f3ecff !important; border-color: #c9adf2 !important; color: #5b2a9e !important;
+  animation: none;
+}
+.bg-chrome .tabs.planned .tab.on { background: #8a4fd8 !important; color: #fff !important; }
+.bg-chrome .tabs.planned .tab { color: #5b2a9e; }

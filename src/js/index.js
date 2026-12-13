@@ -270,7 +270,12 @@ export function renderChrome(it) {
   const e = el('div', cx('bg-chrome', 'bg-abs', it.layout, it.kind), box(it))
   for (const side of ['left', 'right']) {
     const g = el('div', `grp ${side}`)
-    it[side].forEach((p) => g.append(renderPiece(p)))
+    it[side].forEach((p) => {
+      const n = renderPiece(p)
+      // a piece that's designed but not built yet (`planned: true`) is marked
+      if (p.planned) n.classList.add('planned')
+      g.append(n)
+    })
     e.append(g)
   }
   return e
@@ -307,14 +312,14 @@ export function renderTileHead(it) {
     l.append(c)
   }
   if (it.takenOver && !it.compact) l.append(el('span', 'tchip taken', null, 'You'))
-  if (it.help) l.append(el('span', 'helpme', null, it.compact ? 'Help!' : `Help: ${it.help.name}`))
+  if (it.help) l.append(el('span', cx('helpme', it.planned?.help && 'planned'), null, it.compact ? 'Help!' : `Help: ${it.help.name}`))
   if (it.waiting) l.append(el('span', cx('wait', it.waiting.level), null, `${it.waiting.seat} ${it.waiting.text}`))
   if (it.diverged) l.append(el('span', 'tchip div', null, `⚑ ${it.diverged}`))
   const r = el('span', 'rhs')
-  if (it.canBid) r.append(el('span', cx('tbtn', it.bidOpen && 'on'), null, 'Bid…', { act: 'tilebid' }))
-  if (it.canClaim) r.append(el('span', 'tbtn', null, 'Claim', { act: 'claim' }))
-  const rs = el('span', 'tbtn icon', null, '↺', { act: 'action', id: 'restart' }); tip(rs, 'Restart this deal')
-  const u = el('span', 'tbtn icon', null, '↶', { act: 'action', id: 'undo' }); tip(u, 'Undo the last call or card')
+  if (it.canBid) r.append(el('span', cx('tbtn', it.bidOpen && 'on', it.planned?.bid && 'planned'), null, 'Bid…', { act: 'tilebid' }))
+  if (it.canClaim) r.append(el('span', cx('tbtn', it.planned?.claim && 'planned'), null, 'Claim', { act: 'claim' }))
+  const rs = el('span', cx('tbtn', 'icon', it.planned?.restart && 'planned'), null, '↺', { act: 'action', id: 'restart' }); tip(rs, 'Restart this deal')
+  const u = el('span', cx('tbtn', 'icon', it.planned?.undo && 'planned'), null, '↶', { act: 'action', id: 'undo' }); tip(u, 'Undo the last call or card')
   const m = el('span', cx('tbtn', 'icon', it.menuOpen && 'on'), null, '⋯', { act: 'tilemenu' }); tip(m, 'More for this table')
   r.append(rs, u, m)
   e.append(l, r)
@@ -323,7 +328,7 @@ export function renderTileHead(it) {
 
 export function renderMenu(it) {
   const e = el('div', 'bg-menu bg-abs', box({ x: it.x, y: it.y, w: it.w }), null, { table: it.table })
-  it.entries.forEach((x) => e.append(el('span', 'mi', null, x.label, { act: 'action', id: x.id })))
+  it.entries.forEach((x) => e.append(el('span', cx('mi', x.planned && 'planned'), null, x.label, { act: 'action', id: x.id })))
   return e
 }
 

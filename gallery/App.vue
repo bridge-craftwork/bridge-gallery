@@ -2,7 +2,7 @@
   <header class="g-head">
     <div>
       <h1>Bridge Gallery</h1>
-      <p class="g-sub">Every app's scenes at each supported layout, drawn live by both implementations. Nothing is captured or regenerated: change a component and reload.</p>
+      <p class="g-sub">Every app's scenes at each supported layout, drawn live by both implementations. Nothing is captured or regenerated: change a component and reload. <span class="g-key">Dashed purple</span> marks a control that's designed but not built yet.</p>
     </div>
     <div class="g-controls">
       <div class="g-group" role="group" aria-label="Apps">
@@ -23,7 +23,7 @@
       <h2>{{ a.title }}</h2>
       <p class="g-note">{{ a.note }}</p>
       <div v-for="s in scenesFor(a.key)" :key="s.id" class="g-scene">
-        <h3>{{ s.phase }} <code>{{ s.id }}</code> <span class="g-orient">{{ s.orientation === 'viewer' ? 'your seat at the bottom' : 'South at the bottom' }}</span></h3>
+        <h3>{{ s.phase }} <span v-if="s.planned === true" class="g-key">not built yet</span> <code>{{ s.id }}</code> <span class="g-orient">{{ s.orientation === 'viewer' ? 'your seat at the bottom' : 'South at the bottom' }}</span></h3>
         <div class="g-cells">
           <template v-for="k in layouts" :key="k">
             <figure v-for="v in viewersFor(s)" :key="k + (v || '')" class="g-cell">
