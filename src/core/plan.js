@@ -12,6 +12,7 @@ import { counterState, legalCards, remainingHands, replay, resultText } from './
 import { canvasFor, rectCanvas } from './layouts.js'
 import { biddingBoxState, callFace, chipText, ddTable } from './faces.js'
 import { buildConsolePlan } from './console.js'
+import { buildPollPlan, pollBlocks } from './poll.js'
 import { SEATS, SEAT_NAME, partnerOf, relation, screenSeats, sideOf, lhoOf } from './seats.js'
 
 const VUL_SIDES = { None: [], NS: ['ns'], EW: ['ew'], All: ['ns', 'ew'], Both: ['ns', 'ew'] }
@@ -89,6 +90,7 @@ export function tableGeometry(rect, corners, { mini = false } = {}) {
  */
 export function buildPlan(scene, opts = {}) {
   if (scene.kind === 'console') return buildConsolePlan(scene, opts)
+  if (scene.kind === 'poll') return buildPollPlan(scene, opts)
   const orientation = opts.orientation || scene.orientation || 'compass'
   const viewer = opts.viewer || scene.viewer || null
   const panelMode = opts.panel || (scene.panel === false ? 'none' : scene.panel?.mode || 'compact')
@@ -336,6 +338,8 @@ export function buildPlan(scene, opts = {}) {
     if (pc.narrative) blocks.push({ type: 'text', paragraphs: String(pc.narrative).split(/\n\s*\n/) })
     if (pc.lines) blocks.push({ type: 'list', lines: pc.lines })
     if (pc.claim && stage === 'play') blocks.push(claimBlock(pc.claim))
+    // a poll from the teacher (the declarer's plan comes with its deal on the table)
+    if (pc.poll) blocks.push(...pollBlocks(pc.poll, { level: ui.level }))
     if (stage === 'bidding' && pc.biddingBox) blocks.push({ type: 'biddingbox', ...biddingBoxState(auction, dealer, ui.level), waiting: !!toAct && humans.size > 0 && !humans.has(toAct) })
     if (stage !== 'bidding' && auction.length && pc.auction !== false && !(scene.hideAuction && stage === 'play')) blocks.push({ type: 'auction', ...auctionGrid(scene, auction, dealer, orientation, viewer, viewerSide) })
     const dd = stage === 'review' && pc.dd ? ddTable(pc.dd, contract) : null

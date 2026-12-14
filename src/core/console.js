@@ -84,6 +84,9 @@ export function buildConsolePlan(scene, opts) {
       if (tab.title) blocks.push({ type: 'title', text: tab.title })
       if (tab.narrative) blocks.push({ type: 'text', paragraphs: String(tab.narrative).split(/\n\s*\n/) })
       if (tab.lines) blocks.push({ type: 'list', lines: tab.lines })
+      // a line to type in with its buttons (the Poll tab's question), and a poll's answers so far
+      if (tab.ask) blocks.push({ type: 'answerbox', ...tab.ask })
+      if (tab.tally) blocks.push(tab.tally)
       if (tab.options) blocks.push({ type: 'options', act: tab.act || 'option', items: tab.options })
       if (tab.buttons) blocks.push({ type: 'buttons', items: tab.buttons })
       // further choices under their own headings (a planned group is marked like a planned control)

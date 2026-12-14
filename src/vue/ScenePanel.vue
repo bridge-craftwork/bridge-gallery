@@ -1,5 +1,5 @@
 <template>
-  <div class="bg-panel bg-abs" :style="box(panel)">
+  <div :class="['bg-panel bg-abs', panel.floating && 'floating']" :style="box(panel)">
     <template v-for="(b, bi) in panel.blocks" :key="bi">
       <h3 v-if="b.type === 'title'">{{ b.text }}</h3>
       <div v-else-if="b.type === 'callout'" class="callout">{{ b.text }}</div>
@@ -62,6 +62,7 @@
       <div v-else-if="b.type === 'buttons'" class="pbuttons">
         <span v-for="x in b.items" :key="x.id" :class="`btn ${x.style || 'plain'}`" data-act="action" :data-id="x.id">{{ x.label }}</span>
       </div>
+      <PollBlock v-else-if="POLL_BLOCKS.has(b.type)" :b="b" />
       <div v-else />
     </template>
   </div>
@@ -71,6 +72,8 @@
 import { box } from '../core/index.js'
 import AuctionGrid from './AuctionGrid.vue'
 import BiddingBox from './BiddingBox.vue'
+import PollBlock from './PollBlock.vue'
+const POLL_BLOCKS = new Set(['pollq', 'answered', 'cardpick', 'answerbox', 'planform', 'tally', 'plantally'])
 defineProps({ panel: { type: Object, required: true } })
 const cx = (...p) => p.filter(Boolean).join(' ')
 </script>

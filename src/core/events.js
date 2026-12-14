@@ -18,6 +18,9 @@
 //   { type: 'seat', seat: 'N' }                 a nameplate (in a console table, with its { table })
 //   { type: 'callinfo', value: '3' }            a call that has a meaning or a BBA note: its auction index
 //   { type: 'claimtricks', value: '4' }         the claim panel: tricks chosen
+//   { type: 'send', id, text }                  a button beside a line of text (Enter sends too): a typed answer, the teacher's question
+//   { type: 'plan', value: 'S+' | 'goal:9' | 'tech:Finesse:H' }   the declarer's-plan form (poll.js planReduce)
+//   a poll's bidding box and card picker send 'call' and 'card'; pollReduce turns all of these into an answer
 
 export function eventFrom(target, root) {
   const ev = baseEvent(target, root)
@@ -43,6 +46,12 @@ function baseEvent(target, root) {
       case 'mode': return { type: 'mode', mode: d.mode }
       case 'watch': return { type: 'watch' }
       case 'seat': return { type: 'seat', seat: d.seat }
+      case 'send': {
+        // a button beside a line of text: the event carries what was typed
+        const box = n.closest('.answerbox')
+        const input = box ? box.querySelector('input') : null
+        return { type: 'send', id: d.id, text: input ? input.value : '' }
+      }
       default: return d.value != null ? { type: d.act, value: d.value } : { type: d.act }
     }
   }

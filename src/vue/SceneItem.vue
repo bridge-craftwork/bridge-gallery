@@ -23,6 +23,12 @@
   <ContractChip v-else-if="it.type === 'chip'" :it="it" />
   <ResultBox v-else-if="it.type === 'result'" :it="it" />
   <AuctionPopup v-else-if="it.type === 'popup'" :it="it" />
+  <div v-else-if="it.type === 'page'" class="bg-pagebg bg-abs" :style="box(it)">
+    <div class="bg-page bg-abs" :style="box(it.sheet)">
+      <h2>{{ it.title }}</h2>
+      <p v-for="(l, li) in it.lines" :key="li">{{ l }}</p>
+    </div>
+  </div>
 </template>
 
 <script setup>

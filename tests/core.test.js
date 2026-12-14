@@ -56,7 +56,7 @@ describe('orientation', () => {
 })
 
 describe('plans', () => {
-  const variants = SCENES.flatMap((s) => LAYOUT_KEYS.flatMap((layout) => (s.orientation === 'viewer' ? [s.viewer, altViewer(s)] : [s.viewer]).map((viewer) => ({ s, layout, viewer }))))
+  const variants = SCENES.flatMap((s) => LAYOUT_KEYS.flatMap((layout) => (s.orientation === 'viewer' ? [s.viewer, altViewer(s)].filter(Boolean) : [s.viewer]).map((viewer) => ({ s, layout, viewer }))))
   it.each(variants.map((v) => [`${v.s.id} ${v.layout} ${v.viewer || ''}`, v]))('%s: everything sits inside the canvas', (_, { s, layout, viewer }) => {
     const plan = buildPlan(s, { layout, viewer: viewer || undefined })
     const { w, h } = plan.canvas

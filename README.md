@@ -130,6 +130,27 @@ scene they are given. In the gallery, **play ↗** opens a scene with a
 placeholder driver (`gallery/driver.js`) so you can click through an auction
 and the play; other seats pass and play their lowest legal card.
 
+## Polls
+
+The teacher asks the class a question and every student answers
+(`src/core/poll.js`, 2026-12-14). Four kinds: **bid** (a bidding box; every
+call open unless the poll carries an auction), **card** (the hand on the
+teacher's page, or all 52), **text** (a typed line, grouped however it was
+written: "Forcing", "forcing!") and **plan**, the declarer's-plan sheet from
+pbn-to-pdf: the goal, a count per suit (sure winners in notrump, fast and slow
+losers in a suit contract) and the techniques by suit (Promotion / Length /
+Finesse / End Play, or Ruffs / Finesse / Pitch / Length).
+
+- A student's poll is panel blocks (`pollBlocks`). In Present it floats over the
+  teacher's page as a card: a `kind: 'poll'` scene draws just the card, sized to
+  its contents, for the app to place. The declarer's plan comes with its deal:
+  a table scene with dummy and declarer, the lead, and `panel.poll`.
+- `pollReduce(poll, event)` turns the student's clicks into the answer to send.
+- The teacher's side is the console's Poll tab: a line for the question
+  (blank for the usual one) with a button per kind, then `tallyBlock(tallyPoll(...))`:
+  a bar per answer with who gave it, and who hasn't answered. Show the class sends
+  the tally without names; only the latest poll is kept.
+
 ## The C1 console
 
 The teacher's view of every table differs from a player's (Rick, 2026-12-09):

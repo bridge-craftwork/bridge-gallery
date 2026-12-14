@@ -130,7 +130,8 @@ function renderBiddingBox(b) {
   const st = el('div', 'rowb strains')
   b.strains.forEach((s) => {
     const sp = el('span', cx(s.red && 'red', s.off && 'off'), null, null, live && !s.off ? { act: 'call', call: s.call } : null)
-    sp.append(document.createTextNode(String(s.level)), el('span', s.nt ? 'nt' : null, null, s.symbol))
+    // the strain alone: the level is the one chosen on the row above
+    sp.append(el('span', s.nt ? 'nt' : null, null, s.symbol))
     st.append(sp)
   })
   const calls = el('div', 'rowb calls')
@@ -143,7 +144,128 @@ function renderBiddingBox(b) {
   return w
 }
 
+const POLL_BLOCKS = new Set(['pollq', 'answered', 'cardpick', 'answerbox', 'planform', 'tally', 'plantally'])
+
+// A tally row: the answer, a bar, how many, and who (the console).
+function renderTallyRow(r) {
+  const d = el('div', cx('trow', r.top && 'top'))
+  const bar = el('span', 'tbar')
+  bar.append(el('span', 'tfill', { width: `${r.pct}%` }))
+  d.append(el('span', cx('tlabel', r.red && 'red'), null, r.label), bar, el('span', 'tcount', null, String(r.count)))
+  if (r.names) d.append(el('span', 'tnames', null, r.names))
+  return d
+}
+const tallyHead = (b) => {
+  const h = el('div', 'thead')
+  h.append(el('b', null, null, b.head), el('span', 'tsub', null, b.sub))
+  return h
+}
+const tallyValue = (v) => {
+  const e = el('span', cx('ptv', v.top && 'top'), null, v.n)
+  e.append(el('i', null, null, `×${v.count}`))
+  return e
+}
+
+/** A poll's panel blocks (src/core/poll.js). The twin of src/vue/PollBlock.vue. */
+function renderPollBlock(b) {
+  if (b.type === 'pollq') {
+    const d = el('div', 'pollq')
+    d.append(el('div', 'plabel', null, b.label), el('div', 'ptext', null, b.text))
+    return d
+  }
+  if (b.type === 'answered') {
+    const d = el('div', 'answered')
+    d.append(el('span', 'alabel', null, b.label), el('span', cx('avalue', b.red && 'red'), null, b.text))
+    if (b.change) d.append(el('span', 'btn plain', null, b.change, { act: 'action', id: 'poll-change' }))
+    return d
+  }
+  if (b.type === 'cardpick') {
+    const d = el('div', cx('cardpick', b.hand && 'hand'))
+    for (const r of b.rows) {
+      const row = el('div', 'cprow')
+      row.append(el('span', cx('cpsuit', r.red && 'red'), null, r.symbol))
+      r.cards.forEach((c) => row.append(el('span', cx('cpc', r.red && 'red'), null, c.rank, { act: 'card', card: c.code })))
+      d.append(row)
+    }
+    return d
+  }
+  if (b.type === 'answerbox') {
+    // what's typed lives in the input; renderPlan carries it across a redraw (same name and reset)
+    const d = el('div', cx('answerbox', b.stack && 'stack'))
+    const input = el('input', 'abinput', null, null, { key: b.name || 'answer', reset: b.reset || '' })
+    input.type = 'text'
+    input.placeholder = b.placeholder || ''
+    input.maxLength = b.max || 200
+    input.value = b.value || ''
+    d.append(input)
+    b.buttons.forEach((x) => d.append(el('span', `btn ${x.style || 'plain'}`, null, x.label, { act: 'send', id: x.id })))
+    return d
+  }
+  if (b.type === 'planform') {
+    const live = (v) => (b.done ? null : { act: 'plan', value: v })
+    const d = el('div', cx('planform', b.done && 'done'))
+    const goal = el('div', 'pgoal')
+    const line = el('div', 'gline')
+    line.append(document.createTextNode(`${b.goalPre} `), el('b', 'gblank', null, (b.goals.find((g) => g.on) || { n: '__' }).n), document.createTextNode(` ${b.goalPost}`))
+    const opts = el('div', 'gopts')
+    b.goals.forEach((g) => opts.append(el('span', cx('gopt', g.on && 'on'), null, g.n, live(`goal:${g.n}`))))
+    goal.append(line, opts)
+    const counts = el('div', 'pcounts')
+    for (const c of b.cols) {
+      const col = el('div', 'pcol')
+      col.append(el('span', cx('psym', c.red && 'red'), null, c.symbol), el('span', 'pstep', null, '▲', live(`${c.s}+`)), el('span', 'pn', null, c.n), el('span', 'pstep', null, '▼', live(`${c.s}-`)))
+      counts.append(col)
+    }
+    const tot = el('div', 'pcol total')
+    tot.append(el('span', 'psym', null, 'Total'), el('span', 'pn', null, b.total))
+    counts.append(tot)
+    const techs = el('div', 'ptechs')
+    for (const t of b.techs) {
+      const row = el('div', 'ptech')
+      const suits = el('span', 'tsuits')
+      t.suits.forEach((s) => suits.append(el('span', cx('tsuit', s.red && 'red', s.on && 'on'), null, s.symbol, live(`tech:${t.name}:${s.s}`))))
+      row.append(el('span', 'tname', null, t.name), suits)
+      techs.append(row)
+    }
+    d.append(goal, el('div', 'phead count', null, b.count), counts, el('div', 'phead develop', null, b.develop), techs)
+    return d
+  }
+  if (b.type === 'tally') {
+    const d = el('div', 'tally')
+    d.append(tallyHead(b))
+    if (b.none) d.append(el('div', 'tnone', null, b.none))
+    b.rows.forEach((r) => d.append(renderTallyRow(r)))
+    if (b.waiting) d.append(el('div', 'twait', null, `Not yet: ${b.waiting}`))
+    return d
+  }
+  if (b.type === 'plantally') {
+    const d = el('div', 'tally plantally')
+    d.append(tallyHead(b))
+    if (b.none) d.append(el('div', 'tnone', null, b.none))
+    const goal = el('div', 'ptgoal')
+    goal.append(el('span', 'ptl', null, `${b.goalPre} … ${b.goalPost}`))
+    b.goal.forEach((v) => goal.append(tallyValue(v)))
+    const cols = el('div', 'ptcols')
+    for (const c of b.cols) {
+      const col = el('div', 'ptcol')
+      col.append(el('span', cx('psym', c.red && 'red'), null, c.symbol))
+      c.values.forEach((v) => col.append(tallyValue(v)))
+      cols.append(col)
+    }
+    const tot = el('div', 'ptcol total')
+    tot.append(el('span', 'psym', null, 'Total'))
+    b.total.forEach((v) => tot.append(tallyValue(v)))
+    cols.append(tot)
+    d.append(goal, el('div', 'phead count', null, b.count), cols, el('div', 'phead develop', null, b.develop))
+    b.tech.forEach((r) => d.append(renderTallyRow(r)))
+    if (b.waiting) d.append(el('div', 'twait', null, `Not yet: ${b.waiting}`))
+    return d
+  }
+  return el('div')
+}
+
 function renderPanelBlock(b) {
+  if (POLL_BLOCKS.has(b.type)) return renderPollBlock(b)
   if (b.type === 'title') return el('h3', null, null, b.text)
   if (b.type === 'callout') return el('div', 'callout', null, b.text)
   if (b.type === 'text') {
@@ -361,6 +483,17 @@ const ITEM = {
   chip: renderChip,
   result: renderResult,
   popup: renderPopup,
+  page: renderPage,
+}
+
+// the gallery's stand-in for the teacher's page, under a poll card
+function renderPage(it) {
+  const bg = el('div', 'bg-pagebg bg-abs', box(it))
+  const sheet = el('div', 'bg-page bg-abs', box(it.sheet))
+  sheet.append(el('h2', null, null, it.title))
+  it.lines.forEach((l) => sheet.append(el('p', null, null, l)))
+  bg.append(sheet)
+  return bg
 }
 
 /** Render a plan into `container`, scaled to fit `width` × `height` CSS px. */
@@ -384,12 +517,24 @@ export function renderPlan(container, plan, { width, height } = {}) {
     else if (out) host.append(out)
   }
   if (plan.panel) {
-    const p = el('div', 'bg-panel bg-abs', box(plan.panel))
+    const p = el('div', cx('bg-panel bg-abs', plan.panel.floating && 'floating'), box(plan.panel))
     plan.panel.blocks.forEach((b) => p.append(renderPanelBlock(b)))
     stage.append(p)
   }
   outer.append(stage)
+  // a redraw keeps what's being typed (and the focus) in a line of text with the same name and reset
+  const typed = new Map()
+  let focused = null
+  for (const i of container.querySelectorAll('input[data-key]')) {
+    typed.set(`${i.dataset.key}|${i.dataset.reset}`, i.value)
+    if (i === document.activeElement) focused = { k: `${i.dataset.key}|${i.dataset.reset}`, a: i.selectionStart, b: i.selectionEnd }
+  }
   container.replaceChildren(outer)
+  for (const i of outer.querySelectorAll('input[data-key]')) {
+    const k = `${i.dataset.key}|${i.dataset.reset}`
+    if (typed.has(k)) i.value = typed.get(k)
+    if (focused && focused.k === k) { i.focus(); i.setSelectionRange(focused.a, focused.b) }
+  }
   // a jump from the console's status grid scrolls the desk to that table
   if (desk && plan.meta?.deskScroll != null) desk.parentElement.scrollTop = plan.meta.deskScroll
   return outer
@@ -423,11 +568,18 @@ export function createTable(container, scene, opts = {}) {
     if (after !== ui) { ui = after; draw() }
     opts.on?.(ev)
   }
+  // Enter in a line of text presses its first button
+  const onKey = (e) => {
+    if (e.key !== 'Enter' || !e.target.closest?.('.answerbox')) return
+    const btn = e.target.closest('.answerbox').querySelector('[data-act="send"]')
+    if (btn) { e.preventDefault(); onClick({ target: btn }) }
+  }
   container.addEventListener('click', onClick)
+  container.addEventListener('keydown', onKey)
   draw()
   return {
     update(next) { current = next; ui = { ...ui, level: null }; draw() },
     resize(width, height) { size = { width, height }; draw() },
-    destroy() { container.removeEventListener('click', onClick); container.replaceChildren() },
+    destroy() { container.removeEventListener('click', onClick); container.removeEventListener('keydown', onKey); container.replaceChildren() },
   }
 }

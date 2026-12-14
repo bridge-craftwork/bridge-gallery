@@ -156,9 +156,9 @@
 .bg-bbox .strains { grid-template-columns: repeat(5, 1fr); }
 .bg-bbox .calls { grid-template-columns: 2fr 1fr 1fr; }
 .bg-bbox span { display: grid; place-items: center; height: 50px; border-radius: 8px; background: #fff; border: 1px solid #d6d2c4; font-family: var(--bg-font-card); font-weight: 700; font-size: 26px; color: var(--bg-ink); }
-.bg-bbox .strains span { display: flex; justify-content: center; align-items: baseline; padding-top: 6px; }
+.bg-bbox .strains span { display: flex; justify-content: center; align-items: center; font-size: 32px; }
 .bg-bbox span span { display: inline; height: auto; border: 0; background: none; padding: 0; font-size: 1em; color: inherit; }
-.bg-bbox span .nt { font-size: 0.7em; }
+.bg-bbox span .nt { font-size: 0.82em; }
 .bg-bbox span.on { background: #222b26; color: #fff; border-color: #222b26; }
 .bg-bbox span.off { opacity: 0.35; }
 .bg-bbox span.red { color: var(--bg-red); }
@@ -440,3 +440,90 @@
 .bg-panel .options .ohead { font-size: 15px; font-weight: 800; color: var(--bg-panel-muted); margin-top: 4px; }
 .bg-panel .options .onote { font-size: 14px; color: var(--bg-panel-muted); }
 .bg-panel .ptabs { flex-wrap: wrap; } /* six tabs wrap rather than run off a narrow panel */
+
+/* ---- polls (src/core/poll.js): the teacher's question, the ways to answer, the answers tallied */
+.bg-panel.floating { border: 0; border-radius: 16px; box-shadow: 0 12px 44px rgb(0 0 0 / 0.38), 0 0 0 1px rgb(0 0 0 / 0.06); z-index: 60; }
+.bg-panel .pollq { background: #fff4e0; border-left: 5px solid #e08a00; border-radius: 8px; padding: 10px 14px; }
+.bg-panel .pollq .plabel { font-size: 14px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: #8a5600; }
+.bg-panel .pollq .ptext { font-size: 24px; font-weight: 700; line-height: 1.25; margin-top: 2px; }
+.bg-panel .answered { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: #e6f4ec; border: 1px solid #b9dcc7; border-radius: 10px; }
+.bg-panel .answered .alabel { font-size: 15px; font-weight: 700; color: var(--bg-panel-muted); }
+.bg-panel .answered .avalue { flex: 1; font-size: 28px; font-weight: 800; font-family: var(--bg-font-card); }
+.bg-panel .answered .avalue.red { color: var(--bg-red); }
+.bg-panel .answered .btn, .bg-panel .answerbox .btn { padding: 8px 16px; border-radius: 8px; border: 1px solid var(--bg-panel-line); background: #fff; font-size: 17px; font-weight: 700; cursor: pointer; }
+.bg-panel .answerbox .btn.primary { background: #1f7a4f; border-color: #1f7a4f; color: #fff; }
+.bg-panel .answerbox { display: flex; flex-wrap: wrap; gap: 8px; }
+.bg-panel .answerbox .abinput { flex: 1 1 200px; min-width: 0; font: inherit; font-size: 20px; padding: 8px 12px; border: 1px solid #b9c2bb; border-radius: 8px; background: #fff; color: var(--bg-panel-ink); }
+.bg-panel .cardpick { display: grid; gap: 8px; }
+.bg-panel .cprow { display: grid; grid-template-columns: 30px repeat(13, 1fr); gap: 3px; align-items: center; }
+.bg-panel .cpsuit { font-size: 30px; text-align: center; line-height: 1; }
+.bg-panel .cpsuit.red, .bg-panel .cpc.red { color: var(--bg-red); }
+.bg-panel .cpc { display: grid; place-items: center; height: 52px; background: #fff; border: 1px solid #d6d2c4; border-radius: 7px; font-family: var(--bg-font-card); font-weight: 700; font-size: 24px; cursor: pointer; }
+.bg-panel .cpc:hover, .bg-panel .gopt:hover, .bg-panel .pstep:hover, .bg-panel .tsuit:hover { box-shadow: 0 0 0 2px rgb(31 122 79 / 0.35); }
+
+/* the declarer's-plan form, after the pbn-to-pdf sheet: blue counts, green techniques */
+.bg-panel .planform { display: grid; gap: 8px; }
+.bg-panel .pgoal { display: grid; gap: 6px; }
+.bg-panel .pgoal .gline { font-size: 19px; }
+.bg-panel .pgoal .gblank { display: inline-block; min-width: 2em; text-align: center; border-bottom: 2px solid var(--bg-panel-ink); }
+.bg-panel .gopts { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.bg-panel .gopt { display: grid; place-items: center; height: 40px; background: #fff; border: 1px solid #d6d2c4; border-radius: 7px; font-size: 19px; font-weight: 700; cursor: pointer; }
+.bg-panel .gopt.on { background: #1f7a4f; border-color: #1f7a4f; color: #fff; }
+.bg-panel .phead { padding: 5px 10px; border: 1px solid #8fa4b8; border-radius: 6px; text-align: center; font-size: 18px; font-weight: 700; }
+.bg-panel .phead.count { background: #b4cbe5; }
+.bg-panel .phead.develop { background: #c2dcc0; border-color: #91b08e; }
+.bg-panel .pcounts { display: grid; grid-template-columns: repeat(4, 1fr) 1.2fr; gap: 4px; }
+.bg-panel .pcol { display: grid; justify-items: center; gap: 2px; padding: 4px 0; background: #fff; border: 1px solid var(--bg-panel-line); border-radius: 8px; }
+.bg-panel .psym { font-size: 26px; line-height: 1.1; }
+.bg-panel .psym.red { color: var(--bg-red); }
+.bg-panel .pcol.total .psym { font-size: 17px; font-weight: 700; padding-top: 5px; }
+.bg-panel .pstep { display: grid; place-items: center; width: 52px; height: 30px; border-radius: 7px; background: #eef1ec; border: 1px solid #d6dbd4; font-size: 14px; color: #3d4a43; cursor: pointer; }
+.bg-panel .planform.done .pstep { visibility: hidden; }
+.bg-panel .pn { font-family: var(--bg-font-card); font-weight: 700; font-size: 34px; line-height: 1; }
+.bg-panel .pcol.total .pn { margin-top: 32px; }
+.bg-panel .ptechs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.bg-panel .ptech { display: grid; gap: 4px; padding: 6px 8px; background: #fff; border: 1px solid var(--bg-panel-line); border-radius: 8px; }
+.bg-panel .ptech .tname { font-size: 16px; font-weight: 700; }
+.bg-panel .tsuits { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; }
+.bg-panel .tsuit { display: grid; place-items: center; height: 34px; border: 1px solid #d6d2c4; border-radius: 6px; background: #fbfbf8; font-size: 20px; cursor: pointer; }
+.bg-panel .tsuit.red { color: var(--bg-red); }
+.bg-panel .tsuit.on { background: #2f7a3d; border-color: #2f7a3d; color: #fff; }
+
+/* answers tallied: a bar per answer, the most popular bold */
+.bg-panel .tally { display: grid; gap: 6px; }
+.bg-panel .tally .thead { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.bg-panel .tally .thead b { font-size: 19px; }
+.bg-panel .tally .tsub { font-size: 15px; color: var(--bg-panel-muted); white-space: nowrap; }
+.bg-panel .tally .tnone, .bg-panel .tally .twait { font-size: 15px; color: var(--bg-panel-muted); }
+.bg-panel .trow { display: grid; grid-template-columns: minmax(70px, auto) 1fr 34px; align-items: center; column-gap: 10px; padding: 4px 0; }
+.bg-panel .trow .tlabel { font-family: var(--bg-font-card); font-weight: 700; font-size: 26px; line-height: 1.05; }
+.bg-panel .trow .tlabel.red { color: var(--bg-red); }
+.bg-panel .tally:not(.plantally) .trow .tlabel { max-width: 220px; overflow-wrap: anywhere; }
+.bg-panel .trow .tbar { height: 16px; background: #e5e9e3; border-radius: 8px; overflow: hidden; }
+.bg-panel .trow .tfill { display: block; height: 100%; background: #8fb9a0; border-radius: 8px; }
+.bg-panel .trow.top .tfill { background: #1f7a4f; }
+.bg-panel .trow .tcount { font-size: 20px; font-weight: 800; text-align: right; }
+.bg-panel .trow .tnames { grid-column: 1 / -1; font-size: 14px; color: var(--bg-panel-muted); }
+.bg-panel .plantally .trow .tlabel { font-family: var(--bg-font); font-size: 17px; }
+.bg-panel .ptgoal { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; font-size: 17px; }
+.bg-panel .ptgoal .ptl { font-weight: 700; }
+.bg-panel .ptcols { display: grid; grid-template-columns: repeat(4, 1fr) 1.2fr; gap: 4px; }
+.bg-panel .ptcol { display: grid; justify-items: center; align-content: start; gap: 2px; padding: 4px 0 6px; background: #fff; border: 1px solid var(--bg-panel-line); border-radius: 8px; }
+.bg-panel .ptcol.total .psym { font-size: 16px; font-weight: 700; padding: 4px 0 3px; }
+.bg-panel .ptv { font-family: var(--bg-font-card); font-weight: 600; font-size: 22px; color: #5d6862; }
+.bg-panel .ptv.top { font-weight: 800; color: var(--bg-panel-ink); }
+.bg-panel .ptv i { font-family: var(--bg-font); font-style: normal; font-size: 13px; font-weight: 600; margin-left: 1px; color: var(--bg-panel-muted); }
+
+/* the gallery's stand-in for the teacher's page (Present), under the poll card */
+.bg-pagebg { background: #3a3f3c; }
+.bg-page { background: #fff; border-radius: 4px; box-shadow: 0 4px 20px rgb(0 0 0 / 0.4); padding: 48px 56px; box-sizing: border-box; color: #1d2420; font-family: Georgia, "Times New Roman", serif; }
+.bg-page h2 { margin: 0 0 24px; font-size: 40px; }
+.bg-page p { margin: 0 0 16px; font-size: 28px; line-height: 1.4; white-space: pre-wrap; }
+/* a hand to pick from: bigger keys, one row per suit */
+.bg-panel .cardpick.hand .cprow { display: flex; gap: 6px; }
+.bg-panel .cardpick.hand .cpsuit { flex: 0 0 30px; }
+.bg-panel .cardpick.hand .cpc { flex: 0 1 50px; height: 64px; font-size: 32px; }
+/* the console's question line: the box across, its buttons two by two below */
+.bg-panel .answerbox.stack { display: grid; grid-template-columns: 1fr 1fr; }
+.bg-panel .answerbox.stack .abinput { grid-column: 1 / -1; }
+.bg-panel .answerbox.stack .btn { text-align: center; }
