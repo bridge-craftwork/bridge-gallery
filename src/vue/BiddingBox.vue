@@ -16,7 +16,7 @@
         :class="cx(s.red && 'red', s.off && 'off')"
         :data-act="!b.waiting && !s.off ? 'call' : null"
         :data-call="!b.waiting && !s.off ? s.call : null"
-      >{{ s.level }}<span :class="s.nt ? 'nt' : null">{{ s.symbol }}</span></span>
+      ><span :class="s.nt ? 'nt' : null">{{ s.symbol }}</span></span>
     </div>
     <div class="rowb calls">
       <span class="pass" :data-act="!b.waiting ? 'call' : null" :data-call="!b.waiting ? 'P' : null">PASS</span>

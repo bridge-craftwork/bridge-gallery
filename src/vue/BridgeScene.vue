@@ -1,6 +1,6 @@
 <template>
   <div ref="root" class="bg-outer" :style="{ width: `${plan.canvas.w * scale}px`, height: `${plan.canvas.h * scale}px`, overflow: 'hidden' }">
-    <div :class="['bg-stage', { 'panel-bottom': plan.panel?.side === 'bottom' }]" @click="onClick" :style="{ width: `${plan.canvas.w}px`, height: `${plan.canvas.h}px`, transform: `scale(${scale})` }">
+    <div :class="['bg-stage', { 'panel-bottom': plan.panel?.side === 'bottom' }]" @click="onClick" @keydown="onKey" :style="{ width: `${plan.canvas.w}px`, height: `${plan.canvas.h}px`, transform: `scale(${scale})` }">
       <template v-for="(it, i) in stageItems" :key="i">
         <div v-if="it.type === 'desk'" class="bg-desk bg-abs" :style="box(it)">
           <div class="bg-desk-inner" :style="{ height: `${it.contentH}px` }">
@@ -47,6 +47,12 @@ function onClick(e) {
   ui.value = uiAfter(ui.value)
   emit('event', ev)
   emit(ev.type, ev)
+}
+// Enter in a line of text presses its first button
+function onKey(e) {
+  if (e.key !== 'Enter' || !e.target.closest?.('.answerbox')) return
+  const btn = e.target.closest('.answerbox').querySelector('[data-act="send"]')
+  if (btn) { e.preventDefault(); onClick({ target: btn, currentTarget: e.currentTarget }) }
 }
 const root = ref(null)
 // a jump from the console's status grid scrolls the desk to that table

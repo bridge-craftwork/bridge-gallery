@@ -30,7 +30,7 @@ const shot = async (q) => {
 let failures = 0
 let count = 0
 for (const s of SCENES.filter((x) => !process.env.ONLY || x.id === process.env.ONLY)) {
-  const viewers = s.orientation === 'viewer' ? [s.viewer, altViewer(s)] : [s.viewer]
+  const viewers = s.orientation === 'viewer' ? [s.viewer, altViewer(s)].filter(Boolean) : [s.viewer]
   for (const layout of LAYOUT_KEYS) {
     for (const v of viewers) {
       const q = `scene=${s.id}&layout=${layout}${v ? `&viewer=${v}` : ''}`

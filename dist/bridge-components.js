@@ -200,15 +200,15 @@ function canvasFor(key, { panel = "compact", chrome = 0, tableRows = 0 } = {}) {
   const L = LAYOUTS[key];
   if (!L) throw new Error(`unknown layout: ${key}`);
   const top = (Number(chrome) || 0) * CHROME_ROW_H[key];
-  const H = L.h - top;
+  const H2 = L.h - top;
   const base = { label: L.label, w: L.w, h: L.h, chrome: top ? { x: 0, y: 0, w: L.w, h: top, rowH: CHROME_ROW_H[key] } : null };
-  if (panel === "none" || panel === false) return { ...base, table: { x: 0, y: top, w: L.w, h: H }, panel: null, corners: "table" };
+  if (panel === "none" || panel === false) return { ...base, table: { x: 0, y: top, w: L.w, h: H2 }, panel: null, corners: "table" };
   const size = L.panel[panel] ?? L.panel.compact;
   if (L.side === "right") {
     const ptop = top - (Number(tableRows) || 0) * CHROME_ROW_H[key];
-    return { ...base, table: { x: 0, y: top, w: L.w - size, h: H }, panel: { x: L.w - size, y: ptop, w: size, h: L.h - ptop }, corners: "table" };
+    return { ...base, table: { x: 0, y: top, w: L.w - size, h: H2 }, panel: { x: L.w - size, y: ptop, w: size, h: L.h - ptop }, corners: "table" };
   }
-  return { ...base, table: { x: 0, y: top, w: L.w, h: H - size }, panel: { x: 0, y: L.h - size, w: L.w, h: size }, corners: "panel" };
+  return { ...base, table: { x: 0, y: top, w: L.w, h: H2 - size }, panel: { x: 0, y: L.h - size, w: L.w, h: size }, corners: "panel" };
 }
 function fitScale(canvas, boxW, boxH = Infinity) {
   return Math.min(boxW / canvas.w, boxH / canvas.h);
@@ -323,6 +323,8 @@ function buildConsolePlan(scene, opts) {
       if (tab.title) blocks.push({ type: "title", text: tab.title });
       if (tab.narrative) blocks.push({ type: "text", paragraphs: String(tab.narrative).split(/\n\s*\n/) });
       if (tab.lines) blocks.push({ type: "list", lines: tab.lines });
+      if (tab.ask) blocks.push({ type: "answerbox", ...tab.ask });
+      if (tab.tally) blocks.push(tab.tally);
       if (tab.options) blocks.push({ type: "options", act: tab.act || "option", items: tab.options });
       if (tab.buttons) blocks.push({ type: "buttons", items: tab.buttons });
       for (const g of tab.groups || []) blocks.push({ type: "options", act: g.act || "option", head: g.head, note: g.note, items: g.options, planned: !!g.planned });
@@ -634,6 +636,135 @@ function statusCell(t, ui = {}) {
 }
 const SEAT_LONG = { N: "North", E: "East", S: "South", W: "West" };
 const srcLabel = (c) => c.kind === "pass" ? "Pass" : c.kind === "bid" ? `${c.level}${SYMBOL[c.strain]}` : c.call;
+const POLL_QUESTION = {
+  bid: "What would you bid?",
+  card: "What card would you play?",
+  text: "Type your answer",
+  plan: "Plan the play"
+};
+function planWords(contract) {
+  const nt = !contract || contract.strain === "NT";
+  return nt ? { nt, goalPre: "Goal: at least", goalPost: "winners", count: "Count Sure Winners", develop: "Decide How to Develop Winners", techniques: ["Promotion", "Length", "Finesse", "End Play"], goals: [7, 8, 9, 10, 11, 12, 13] } : { nt, goalPre: "Goal: at most", goalPost: "losers", count: "Count Fast and Slow Losers", develop: "Decide How to Reduce Losers", techniques: ["Ruffs", "Finesse", "Pitch", "Length"], goals: [0, 1, 2, 3, 4, 5, 6] };
+}
+const emptyPlan = () => ({ goal: null, counts: { S: null, H: null, D: null, C: null }, tech: {} });
+function planTotal(p) {
+  const vals = SUITS.map((s) => {
+    var _a;
+    return (_a = p == null ? void 0 : p.counts) == null ? void 0 : _a[s];
+  }).filter((n) => n != null);
+  return vals.length ? vals.reduce((a, b) => a + b, 0) : null;
+}
+function answerText(kind, a) {
+  if (a == null) return "";
+  if (kind === "bid") {
+    const c = parseCall(a);
+    return c.kind === "pass" ? "Pass" : c.kind === "bid" ? `${c.level}${SYMBOL[c.strain]}` : c.call;
+  }
+  if (kind === "card") return `${SYMBOL[a[0]]}${rankLabel(a.slice(1))}`;
+  if (kind === "plan") {
+    const t = planTotal(a);
+    return t == null ? "a plan" : `${t} in all`;
+  }
+  return String(a);
+}
+const answerRed = (kind, a) => kind === "bid" ? (() => {
+  const c = parseCall(a);
+  return c.kind === "bid" && isRed(c.strain);
+})() : kind === "card" ? isRed(a[0]) : false;
+function tallyBlock(poll, t, { head = null } = {}) {
+  const q = poll.question || POLL_QUESTION[poll.kind];
+  const sub = `${t.answered} of ${t.of} answered`;
+  const none = t.answered ? "" : "No answers yet.";
+  if (t.kind === "plan") return { type: "plantally", head: head || q, sub, none, waiting: t.waiting.join(", "), ...t.plan };
+  return { type: "tally", head: head || q, sub, none, rows: t.rows, waiting: t.waiting.join(", ") };
+}
+function pollBlocks(poll, { level = null } = {}) {
+  const blocks = [];
+  const kind = poll.kind;
+  const sent = poll.answer != null && !poll.editing;
+  blocks.push({ type: "pollq", label: "Your teacher asks", text: poll.question || POLL_QUESTION[kind] });
+  if (sent) {
+    blocks.push({ type: "answered", label: "Your answer", text: kind === "plan" ? "Sent" : answerText(kind, poll.answer), red: answerRed(kind, poll.answer), change: poll.results ? null : "Change" });
+    if (kind === "plan") blocks.push(planForm(poll, poll.answer, true));
+  } else if (kind === "bid") {
+    const auction = poll.auction || [];
+    const b = biddingBoxState(auction, poll.dealer || "N", level);
+    if (!auction.length) Object.assign(b, { canDouble: true, canRedouble: true });
+    blocks.push({ type: "biddingbox", ...b, waiting: false });
+  } else if (kind === "card") {
+    blocks.push(cardPick(poll));
+  } else if (kind === "text") {
+    blocks.push({ type: "answerbox", value: poll.answer || "", reset: String(poll.id ?? ""), placeholder: "Your answer", max: 200, buttons: [{ id: "poll-send", label: "Send", style: "primary" }] });
+  } else if (kind === "plan") {
+    blocks.push(planForm(poll, poll.draft, false));
+    blocks.push({ type: "buttons", items: [{ id: "poll-send", label: "Send my plan", style: "primary" }] });
+  }
+  if (poll.results) blocks.push(tallyBlock(poll, poll.results, { head: "The class answered" }));
+  return blocks;
+}
+function cardPick(poll) {
+  const hand = poll.hand ? parseHand(poll.hand) : null;
+  return {
+    type: "cardpick",
+    hand: !!hand,
+    rows: SUITS.map((s) => ({
+      s,
+      symbol: SYMBOL[s],
+      red: isRed(s),
+      cards: (hand ? hand[s] : RANKS).map((r) => ({ code: s + r, rank: rankLabel(r) }))
+    })).filter((r) => r.cards.length)
+  };
+}
+function planForm(poll, value, done) {
+  const w = planWords(poll.contract);
+  const p = value || emptyPlan();
+  return {
+    type: "planform",
+    done,
+    goalPre: w.goalPre,
+    goalPost: w.goalPost,
+    goals: w.goals.map((n) => ({ n: String(n), on: p.goal === n })),
+    count: w.count,
+    develop: w.develop,
+    cols: SUITS.map((s) => {
+      var _a;
+      return { s, symbol: SYMBOL[s], red: isRed(s), n: ((_a = p.counts) == null ? void 0 : _a[s]) == null ? "–" : String(p.counts[s]) };
+    }),
+    total: planTotal(p) == null ? "–" : String(planTotal(p)),
+    techs: w.techniques.map((t) => ({ name: t, suits: SUITS.map((s) => {
+      var _a;
+      return { s, symbol: SYMBOL[s], red: isRed(s), on: (((_a = p.tech) == null ? void 0 : _a[t]) || []).includes(s) };
+    }) }))
+  };
+}
+const CARD_W = 460;
+const H = { pad: 44, gap: 18, biddingbox: 190, cardpick: 4 * 52 + 3 * 8, answerbox: 54, answered: 64, buttons: 40 };
+function estimate(b) {
+  if (b.type === "pollq") return 40 + 31 * Math.max(1, Math.ceil(b.text.length / 28));
+  if (b.type === "cardpick") return b.rows.length * (b.hand ? 64 : 52) + (b.rows.length - 1) * 8;
+  if (b.type === "planform") return 440;
+  if (b.type === "tally") return 60 + b.rows.length * 46 + (b.waiting ? 26 : 0);
+  if (b.type === "plantally") return 300 + b.tech.length * 30;
+  return H[b.type] || 40;
+}
+function buildPollPlan(scene, opts = {}) {
+  const ui = opts.ui || {};
+  const blocks = pollBlocks(scene.poll, { level: ui.level });
+  const h = Math.min(900, H.pad + blocks.reduce((k, b) => k + estimate(b), 0) + H.gap * (blocks.length - 1));
+  if (!scene.backdrop || !opts.layout) {
+    return { canvas: { w: CARD_W, h }, items: [], panel: { x: 0, y: 0, w: CARD_W, h, side: "card", floating: true, blocks }, meta: { stage: "poll" } };
+  }
+  const L = LAYOUTS[opts.layout];
+  const items = [];
+  const m = 24;
+  const tall = L.h > L.w;
+  const pageH = tall ? L.h - h - 3 * m : L.h - 2 * m;
+  const pageW = tall ? L.w - 2 * m : Math.min(L.w - CARD_W - 3 * m, Math.round(pageH * 1.33));
+  items.push({ type: "page", x: 0, y: 0, w: L.w, h: L.h, sheet: { x: m, y: m, w: pageW, h: pageH }, title: scene.backdrop.title || "", lines: scene.backdrop.lines || [] });
+  const px = tall ? Math.round((L.w - CARD_W) / 2) : L.w - CARD_W - m;
+  const py = tall ? L.h - h - m : Math.max(m, L.h - h - m);
+  return { canvas: { w: L.w, h: L.h }, items, panel: { x: px, y: py, w: CARD_W, h: Math.min(h, L.h - 2 * m), side: "card", floating: true, blocks }, meta: { stage: "poll" } };
+}
 const VUL_SIDES = { None: [], NS: ["ns"], EW: ["ew"], All: ["ns", "ew"], Both: ["ns", "ew"] };
 const isVul = (vul, seat) => (VUL_SIDES[vul] || []).includes(sideOf(seat));
 const BOT_NAMES = /* @__PURE__ */ new Set(["Bot", "BBA", "Rusty", "BEN", "Rulebot"]);
@@ -693,6 +824,7 @@ function tableGeometry(rect, corners, { mini = false } = {}) {
 function buildPlan(scene, opts = {}) {
   var _a;
   if (scene.kind === "console") return buildConsolePlan(scene, opts);
+  if (scene.kind === "poll") return buildPollPlan(scene, opts);
   const orientation = opts.orientation || scene.orientation || "compass";
   const viewer = opts.viewer || scene.viewer || null;
   const panelMode = opts.panel || (scene.panel === false ? "none" : ((_a = scene.panel) == null ? void 0 : _a.mode) || "compact");
@@ -879,7 +1011,7 @@ function buildPlan(scene, opts = {}) {
       left: { x: mx - tw / 2 - tw * 1.25, y: my - th / 2 },
       right: { x: mx - tw / 2 + tw * 1.25, y: my - th / 2 }
     };
-    const shownTrick = play.current.plays.length ? play.current : play.completed[play.completed.length - 1];
+    const shownTrick = play.current.plays.length ? play.current : scene.lastTrick === false ? null : play.completed[play.completed.length - 1];
     if (shownTrick) {
       const posOf = Object.fromEntries(Object.entries(pos).map(([k2, s]) => [s, k2]));
       shownTrick.plays.forEach((pl, i) => {
@@ -924,8 +1056,8 @@ function buildPlan(scene, opts = {}) {
       them: { ...cs.them, x: themX, y: themY, w: counterW - themX, h: counterH - themY, padBottom: Math.round(8 * k), padLeft: usW - themX }
     });
     const chipAt = { x: counterAt.x, y: counterAt.y + counterH + 10 };
-    add({ type: "chip", ...chipAt, h: chipH, font: Math.round(chipH * 0.72), open: !!ui.auctionOpen, ...chipText(contract) });
-    if (scene.auctionPopup || ui.auctionOpen) {
+    add({ type: "chip", ...chipAt, h: chipH, font: Math.round(chipH * 0.72), open: !!ui.auctionOpen && !scene.hideAuction, ...chipText(contract) });
+    if (!scene.hideAuction && (scene.auctionPopup || ui.auctionOpen)) {
       const grid = auctionGrid(scene, auction, dealer, orientation, viewer, viewerSide);
       const pw = 480;
       const ph = 64 + (grid.rows.length + 1) * 47;
@@ -944,8 +1076,9 @@ function buildPlan(scene, opts = {}) {
     if (pc.narrative) blocks.push({ type: "text", paragraphs: String(pc.narrative).split(/\n\s*\n/) });
     if (pc.lines) blocks.push({ type: "list", lines: pc.lines });
     if (pc.claim && stage === "play") blocks.push(claimBlock(pc.claim));
+    if (pc.poll) blocks.push(...pollBlocks(pc.poll, { level: ui.level }));
     if (stage === "bidding" && pc.biddingBox) blocks.push({ type: "biddingbox", ...biddingBoxState(auction, dealer, ui.level), waiting: !!toAct && humans.size > 0 && !humans.has(toAct) });
-    if (stage !== "bidding" && auction.length && pc.auction !== false) blocks.push({ type: "auction", ...auctionGrid(scene, auction, dealer, orientation, viewer, viewerSide) });
+    if (stage !== "bidding" && auction.length && pc.auction !== false && !(scene.hideAuction && stage === "play")) blocks.push({ type: "auction", ...auctionGrid(scene, auction, dealer, orientation, viewer, viewerSide) });
     const dd = stage === "review" && pc.dd ? ddTable(pc.dd, contract) : null;
     if (dd) blocks.push({ type: "dd", ...dd });
     if (pc.buttons) blocks.push({ type: "buttons", items: pc.buttons });
@@ -1039,6 +1172,11 @@ function baseEvent(target, root) {
         return { type: "watch" };
       case "seat":
         return { type: "seat", seat: d.seat };
+      case "send": {
+        const box2 = n.closest(".answerbox");
+        const input = box2 ? box2.querySelector("input") : null;
+        return { type: "send", id: d.id, text: input ? input.value : "" };
+      }
       default:
         return d.value != null ? { type: d.act, value: d.value } : { type: d.act };
     }
@@ -1178,7 +1316,7 @@ function renderBiddingBox(b) {
   const st = el("div", "rowb strains");
   b.strains.forEach((s) => {
     const sp = el("span", cx(s.red && "red", s.off && "off"), null, null, live && !s.off ? { act: "call", call: s.call } : null);
-    sp.append(document.createTextNode(String(s.level)), el("span", s.nt ? "nt" : null, null, s.symbol));
+    sp.append(el("span", s.nt ? "nt" : null, null, s.symbol));
     st.append(sp);
   });
   const calls = el("div", "rowb calls");
@@ -1190,7 +1328,122 @@ function renderBiddingBox(b) {
   w.append(lv, st, calls);
   return w;
 }
+const POLL_BLOCKS = /* @__PURE__ */ new Set(["pollq", "answered", "cardpick", "answerbox", "planform", "tally", "plantally"]);
+function renderTallyRow(r) {
+  const d = el("div", cx("trow", r.top && "top"));
+  const bar = el("span", "tbar");
+  bar.append(el("span", "tfill", { width: `${r.pct}%` }));
+  d.append(el("span", cx("tlabel", r.red && "red"), null, r.label), bar, el("span", "tcount", null, String(r.count)));
+  if (r.names) d.append(el("span", "tnames", null, r.names));
+  return d;
+}
+const tallyHead = (b) => {
+  const h = el("div", "thead");
+  h.append(el("b", null, null, b.head), el("span", "tsub", null, b.sub));
+  return h;
+};
+const tallyValue = (v) => {
+  const e = el("span", cx("ptv", v.top && "top"), null, v.n);
+  e.append(el("i", null, null, `×${v.count}`));
+  return e;
+};
+function renderPollBlock(b) {
+  if (b.type === "pollq") {
+    const d = el("div", "pollq");
+    d.append(el("div", "plabel", null, b.label), el("div", "ptext", null, b.text));
+    return d;
+  }
+  if (b.type === "answered") {
+    const d = el("div", "answered");
+    d.append(el("span", "alabel", null, b.label), el("span", cx("avalue", b.red && "red"), null, b.text));
+    if (b.change) d.append(el("span", "btn plain", null, b.change, { act: "action", id: "poll-change" }));
+    return d;
+  }
+  if (b.type === "cardpick") {
+    const d = el("div", cx("cardpick", b.hand && "hand"));
+    for (const r of b.rows) {
+      const row = el("div", "cprow");
+      row.append(el("span", cx("cpsuit", r.red && "red"), null, r.symbol));
+      r.cards.forEach((c) => row.append(el("span", cx("cpc", r.red && "red"), null, c.rank, { act: "card", card: c.code })));
+      d.append(row);
+    }
+    return d;
+  }
+  if (b.type === "answerbox") {
+    const d = el("div", cx("answerbox", b.stack && "stack"));
+    const input = el("input", "abinput", null, null, { key: b.name || "answer", reset: b.reset || "" });
+    input.type = "text";
+    input.placeholder = b.placeholder || "";
+    input.maxLength = b.max || 200;
+    input.value = b.value || "";
+    d.append(input);
+    b.buttons.forEach((x) => d.append(el("span", `btn ${x.style || "plain"}`, null, x.label, { act: "send", id: x.id })));
+    return d;
+  }
+  if (b.type === "planform") {
+    const live = (v) => b.done ? null : { act: "plan", value: v };
+    const d = el("div", cx("planform", b.done && "done"));
+    const goal = el("div", "pgoal");
+    const line = el("div", "gline");
+    line.append(document.createTextNode(`${b.goalPre} `), el("b", "gblank", null, (b.goals.find((g) => g.on) || { n: "__" }).n), document.createTextNode(` ${b.goalPost}`));
+    const opts = el("div", "gopts");
+    b.goals.forEach((g) => opts.append(el("span", cx("gopt", g.on && "on"), null, g.n, live(`goal:${g.n}`))));
+    goal.append(line, opts);
+    const counts = el("div", "pcounts");
+    for (const c of b.cols) {
+      const col = el("div", "pcol");
+      col.append(el("span", cx("psym", c.red && "red"), null, c.symbol), el("span", "pstep", null, "▲", live(`${c.s}+`)), el("span", "pn", null, c.n), el("span", "pstep", null, "▼", live(`${c.s}-`)));
+      counts.append(col);
+    }
+    const tot = el("div", "pcol total");
+    tot.append(el("span", "psym", null, "Total"), el("span", "pn", null, b.total));
+    counts.append(tot);
+    const techs = el("div", "ptechs");
+    for (const t of b.techs) {
+      const row = el("div", "ptech");
+      const suits = el("span", "tsuits");
+      t.suits.forEach((s) => suits.append(el("span", cx("tsuit", s.red && "red", s.on && "on"), null, s.symbol, live(`tech:${t.name}:${s.s}`))));
+      row.append(el("span", "tname", null, t.name), suits);
+      techs.append(row);
+    }
+    d.append(goal, el("div", "phead count", null, b.count), counts, el("div", "phead develop", null, b.develop), techs);
+    return d;
+  }
+  if (b.type === "tally") {
+    const d = el("div", "tally");
+    d.append(tallyHead(b));
+    if (b.none) d.append(el("div", "tnone", null, b.none));
+    b.rows.forEach((r) => d.append(renderTallyRow(r)));
+    if (b.waiting) d.append(el("div", "twait", null, `Not yet: ${b.waiting}`));
+    return d;
+  }
+  if (b.type === "plantally") {
+    const d = el("div", "tally plantally");
+    d.append(tallyHead(b));
+    if (b.none) d.append(el("div", "tnone", null, b.none));
+    const goal = el("div", "ptgoal");
+    goal.append(el("span", "ptl", null, `${b.goalPre} … ${b.goalPost}`));
+    b.goal.forEach((v) => goal.append(tallyValue(v)));
+    const cols = el("div", "ptcols");
+    for (const c of b.cols) {
+      const col = el("div", "ptcol");
+      col.append(el("span", cx("psym", c.red && "red"), null, c.symbol));
+      c.values.forEach((v) => col.append(tallyValue(v)));
+      cols.append(col);
+    }
+    const tot = el("div", "ptcol total");
+    tot.append(el("span", "psym", null, "Total"));
+    b.total.forEach((v) => tot.append(tallyValue(v)));
+    cols.append(tot);
+    d.append(goal, el("div", "phead count", null, b.count), cols, el("div", "phead develop", null, b.develop));
+    b.tech.forEach((r) => d.append(renderTallyRow(r)));
+    if (b.waiting) d.append(el("div", "twait", null, `Not yet: ${b.waiting}`));
+    return d;
+  }
+  return el("div");
+}
 function renderPanelBlock(b) {
+  if (POLL_BLOCKS.has(b.type)) return renderPollBlock(b);
   if (b.type === "title") return el("h3", null, null, b.text);
   if (b.type === "callout") return el("div", "callout", null, b.text);
   if (b.type === "text") {
@@ -1430,8 +1683,17 @@ const ITEM = {
   counter: renderCounter,
   chip: renderChip,
   result: renderResult,
-  popup: renderPopup
+  popup: renderPopup,
+  page: renderPage
 };
+function renderPage(it) {
+  const bg = el("div", "bg-pagebg bg-abs", box(it));
+  const sheet = el("div", "bg-page bg-abs", box(it.sheet));
+  sheet.append(el("h2", null, null, it.title));
+  it.lines.forEach((l) => sheet.append(el("p", null, null, l)));
+  bg.append(sheet);
+  return bg;
+}
 function renderPlan(container, plan, { width, height } = {}) {
   var _a, _b;
   const scale = width ? fitScale(plan.canvas, width, height ?? Infinity) : 1;
@@ -1452,12 +1714,26 @@ function renderPlan(container, plan, { width, height } = {}) {
     else if (out) host.append(out);
   }
   if (plan.panel) {
-    const p = el("div", "bg-panel bg-abs", box(plan.panel));
+    const p = el("div", cx("bg-panel bg-abs", plan.panel.floating && "floating"), box(plan.panel));
     plan.panel.blocks.forEach((b) => p.append(renderPanelBlock(b)));
     stage.append(p);
   }
   outer.append(stage);
+  const typed = /* @__PURE__ */ new Map();
+  let focused = null;
+  for (const i of container.querySelectorAll("input[data-key]")) {
+    typed.set(`${i.dataset.key}|${i.dataset.reset}`, i.value);
+    if (i === document.activeElement) focused = { k: `${i.dataset.key}|${i.dataset.reset}`, a: i.selectionStart, b: i.selectionEnd };
+  }
   container.replaceChildren(outer);
+  for (const i of outer.querySelectorAll("input[data-key]")) {
+    const k = `${i.dataset.key}|${i.dataset.reset}`;
+    if (typed.has(k)) i.value = typed.get(k);
+    if (focused && focused.k === k) {
+      i.focus();
+      i.setSelectionRange(focused.a, focused.b);
+    }
+  }
   if (desk && ((_b = plan.meta) == null ? void 0 : _b.deskScroll) != null) desk.parentElement.scrollTop = plan.meta.deskScroll;
   return outer;
 }
@@ -1486,7 +1762,17 @@ function createTable(container, scene, opts = {}) {
     }
     (_a = opts.on) == null ? void 0 : _a.call(opts, ev);
   };
+  const onKey = (e) => {
+    var _a, _b;
+    if (e.key !== "Enter" || !((_b = (_a = e.target).closest) == null ? void 0 : _b.call(_a, ".answerbox"))) return;
+    const btn = e.target.closest(".answerbox").querySelector('[data-act="send"]');
+    if (btn) {
+      e.preventDefault();
+      onClick({ target: btn });
+    }
+  };
   container.addEventListener("click", onClick);
+  container.addEventListener("keydown", onKey);
   draw();
   return {
     update(next) {
@@ -1500,6 +1786,7 @@ function createTable(container, scene, opts = {}) {
     },
     destroy() {
       container.removeEventListener("click", onClick);
+      container.removeEventListener("keydown", onKey);
       container.replaceChildren();
     }
   };

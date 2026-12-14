@@ -3,6 +3,8 @@
 // a second seat in the gallery (an East–West seat if the viewer is North–South,
 // and the reverse).
 
+import { tallyPoll, tallyBlock } from '../src/core/poll.js'
+
 // Board 1: 3NT by South after West's spade overcall (from the A1 cardplay scene).
 const B1 = {
   board: 1, dealer: 'S', vul: 'None',
@@ -120,6 +122,39 @@ So duck the first spade. Duck the second too if West continues. When West leads 
 This is the hold-up play. Count the tricks you can afford to lose, and use the spare ones to cut the defenders' communications.`
 
 const CLASS = { N: 'Cal', E: 'Dee', S: 'Ana', W: 'Ben' }
+
+// ---- polls: the teacher asks, every student answers (src/core/poll.js)
+// What the students see in Present: the teacher's page, with the poll card over it.
+const PAGE_1NT = { title: 'Responding to 1NT', lines: ['Partner opens 1NT (15–17).', 'You hold:', '♠ K Q 8 7 5    ♥ 6 3    ♦ A J 4    ♣ 9 6 2'] }
+const PAGE_LEAD = { title: 'Opening leads against notrump', lines: ['The auction: 1NT – 3NT.', 'You are on lead holding:', '♠ K Q J 10 4    ♥ 8 6 3    ♦ 7 2    ♣ A 5 4'] }
+const PAGE_FSF = { title: 'Fourth suit forcing', lines: ['You    Partner', '1♥       1♠', '2♣       2♦', '', 'Partner has bid the fourth suit.'] }
+const POLL_BID = { id: 3, kind: 'bid', question: 'What would you bid?' }
+const POLL_CARD = { id: 4, kind: 'card', question: 'What would you lead?', hand: 'KQJT4.863.72.A54' }
+const POLL_TEXT = { id: 5, kind: 'text', question: 'Is 2♦ forcing or not?' }
+const POLL_PLAN = { id: 6, kind: 'plan', question: 'Plan the play: count your sure winners, then how you will develop the rest.', contract: { level: 3, strain: 'NT' } }
+const ROLL = ['Ana', 'Ben', 'Cal', 'Dee', 'Eve', 'Fay', 'Gus', 'Hal', 'Ivy', 'Jo']
+const said = (pairs) => pairs.flatMap(([value, names]) => names.split(' ').map((name) => ({ name, value })))
+const BID_ANSWERS = said([['2H', 'Ana Ben Cal Fay Gus'], ['3S', 'Dee'], ['2S', 'Eve'], ['3NT', 'Hal']])
+const TEXT_ANSWERS = said([['Forcing', 'Ana Cal'], ['forcing!', 'Ben'], ['Game forcing', 'Gus'], ['Not forcing', 'Eve Fay'], ['Forcing one round', 'Dee Hal']])
+const plan = (S, H, D, C, goal, tech) => ({ goal, counts: { S, H, D, C }, tech })
+const PLAN_ANSWERS = [
+  ...['Ana', 'Ben', 'Cal', 'Dee', 'Eve'].map((name) => ({ name, value: plan(2, 3, 3, 0, 9, { Promotion: ['C'] }) })),
+  { name: 'Fay', value: plan(1, 3, 3, 0, 9, { Promotion: ['C'], Length: ['C'] }) },
+  { name: 'Gus', value: plan(2, 3, 2, 1, 9, { Length: ['C'], Finesse: ['S'] }) },
+  { name: 'Hal', value: plan(1, 3, 3, 0, 8, { Length: ['C'] }) },
+]
+// The console's Poll tab: a question to type (or none, for the usual one), the four kinds, and the answers so far.
+const pollTab = (poll, answers) => {
+  const t = tallyPoll(poll, answers, { expected: ROLL })
+  return {
+    id: 'poll', label: 'Poll', count: t.answered, title: 'Ask the class',
+    ask: { stack: true, placeholder: 'Your question (or leave it blank)', reset: String(poll.id), buttons: [{ id: 'poll-bid', label: 'Bidding box' }, { id: 'poll-card', label: 'A card' }, { id: 'poll-text', label: 'Typed answer' }, { id: 'poll-plan', label: 'Declarer’s plan' }] },
+    tally: tallyBlock(poll, t),
+    buttons: [{ id: 'poll-show', label: 'Show the class', style: 'primary' }, { id: 'poll-close', label: 'Close the poll' }],
+  }
+}
+// a 4♠ board for the losers sheet (pbn-to-pdf tests/fixtures ABS2-4, board 1): North declares, East leads the ♣K
+const SUIT_BOARD = { board: 1, dealer: 'N', vul: 'None', deal: 'N:QT9763.AK.Q3.A82 A.Q963.J752.KQJ6 J842.JT4.AK6.975 K5.8752.T984.T43' }
 const BOTS = { N: 'BBA', E: 'BBA', W: 'BBA', S: 'Rick Wilson' }
 
 // Console tables at assorted stages: some bidding, some playing, one finished;
@@ -267,6 +302,48 @@ export const SCENES = [
     id: 'c1-record', app: 'C1', phase: 'Recording window (aliases)', planned: true, ...B1,
     auction: B1_AUCTION, played: MID, viewer: null, orientation: 'compass', show: ['all'], stage: 'play', names: CLASS, aliases: true, panel: false,
   },
+  // ---------------- C1 polls (Present: the poll card over the teacher's page)
+  {
+    id: 'c1-poll-bid', app: 'C1', phase: 'Poll, student: What would you bid? (over the teacher’s page)', kind: 'poll', orientation: 'compass',
+    backdrop: PAGE_1NT, poll: POLL_BID,
+  },
+  {
+    id: 'c1-poll-card', app: 'C1', phase: 'Poll, student: What would you lead? (from the hand on the page)', kind: 'poll', orientation: 'compass',
+    backdrop: PAGE_LEAD, poll: POLL_CARD,
+  },
+  {
+    id: 'c1-poll-text', app: 'C1', phase: 'Poll, student: a typed answer', kind: 'poll', orientation: 'compass',
+    backdrop: PAGE_FSF, poll: POLL_TEXT,
+  },
+  {
+    id: 'c1-poll-shown', app: 'C1', phase: 'Poll, student: answered, and the teacher has shown the class’s answers', kind: 'poll', orientation: 'compass',
+    backdrop: PAGE_1NT, poll: { ...POLL_BID, answer: '2H', results: tallyPoll(POLL_BID, BID_ANSWERS, { names: false }) },
+  },
+  {
+    id: 'c1-poll-plan', app: 'C1', phase: 'Poll, student: declarer’s plan in notrump (winners), half filled in', ...B1,
+    auction: B1_AUCTION, played: ['SK'], viewer: 'S', orientation: 'viewer', oneSeat: true, show: ['you', 'dummy'], stage: 'play', names: CLASS,
+    panel: { mode: 'reading', poll: { ...POLL_PLAN, draft: plan(2, 3, null, null, 9, { Promotion: ['C'] }) } },
+  },
+  {
+    id: 'c1-poll-plan-suit', app: 'C1', phase: 'Poll, student: declarer’s plan in a suit contract (losers)', ...SUIT_BOARD,
+    auction: ['1S', 'P', '3S', 'P', '4S', 'P', 'P', 'P'], played: ['CK'], viewer: 'N', orientation: 'viewer', oneSeat: true, show: ['you', 'dummy'], stage: 'play', names: { N: 'Ana', E: 'Bot', S: 'Cal', W: 'Bot' },
+    panel: { mode: 'reading', poll: { id: 7, kind: 'plan', question: 'Plan the play: count your losers, then how you will get rid of the extra ones.', contract: { level: 4, strain: 'S' } } },
+  },
+  {
+    id: 'c1-console-poll', app: 'C1', phase: 'Console, Poll tab: the class’s bids', kind: 'console', board: 1, orientation: 'compass', density: '4up',
+    chrome: C1_TEACHER_CHROME, plannedIds: C1_UNBUILT, tables: consoleTables(4),
+    panel: { tabs: [pollTab(POLL_BID, BID_ANSWERS), ...C1_PANEL_TABS], tab: 'poll' },
+  },
+  {
+    id: 'c1-console-poll-text', app: 'C1', phase: 'Console, Poll tab: typed answers, grouped', kind: 'console', board: 1, orientation: 'compass', density: '4up',
+    chrome: C1_TEACHER_CHROME, plannedIds: C1_UNBUILT, tables: consoleTables(4),
+    panel: { tabs: [pollTab(POLL_TEXT, TEXT_ANSWERS), ...C1_PANEL_TABS], tab: 'poll' },
+  },
+  {
+    id: 'c1-console-poll-plan', app: 'C1', phase: 'Console, Poll tab: declarer’s plans', kind: 'console', board: 1, orientation: 'compass', density: '4up',
+    chrome: C1_TEACHER_CHROME, plannedIds: C1_UNBUILT, tables: consoleTables(4),
+    panel: { tabs: [pollTab(POLL_PLAN, PLAN_ANSWERS), ...C1_PANEL_TABS], tab: 'poll' },
+  },
   {
     id: 'c1-student', app: 'C1', phase: 'Student, Play mode', ...B1,
     auction: B1_AUCTION, played: MID, viewer: 'E', orientation: 'viewer', show: ['you', 'dummy'], stage: 'play', names: CLASS, playable: true, chrome: C1_STUDENT_CHROME,
@@ -276,6 +353,7 @@ export const SCENES = [
 
 /** The second viewer seat the gallery shows for a viewer-oriented scene. */
 export function altViewer(scene) {
-  if (scene.orientation !== 'viewer' || !scene.viewer) return null
+  // `oneSeat`: the scene is about one seat (the declarer's plan), so no second view
+  if (scene.orientation !== 'viewer' || !scene.viewer || scene.oneSeat) return null
   return scene.viewer === 'N' || scene.viewer === 'S' ? 'W' : 'S'
 }

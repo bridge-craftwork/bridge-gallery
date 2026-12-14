@@ -74,7 +74,7 @@ const viewUrl = (s, k, v) => `view.html?scene=${s.id}&layout=${k}${v ? `&viewer=
 const toggle = (list, k) => { const i = list.indexOf(k); i >= 0 ? list.splice(i, 1) : list.push(k) }
 const shownApps = computed(() => (app.value === 'all' ? APPS : APPS.filter((a) => a.key === app.value)))
 const scenesFor = (key) => SCENES.filter((s) => s.app === key)
-const viewersFor = (s) => (s.orientation === 'viewer' && s.kind !== 'console' ? [s.viewer, altViewer(s)] : [s.viewer || null])
+const viewersFor = (s) => (s.orientation === 'viewer' && s.kind !== 'console' ? [s.viewer, altViewer(s)].filter(Boolean) : [s.viewer || null])
 const hgt = computed(() => Math.round(cellW.value * 0.62))
 const w = computed(() => (renderer.value === 'both' ? Math.round(cellW.value / 2) : cellW.value))
 </script>

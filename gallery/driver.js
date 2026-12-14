@@ -2,7 +2,7 @@
 // components emit, so you can click through an auction and play a few tricks.
 // Seats the viewer doesn't control are played by a placeholder bot (passes in
 // the auction, lowest legal card in the play). Not part of the library.
-import { finalContract, isComplete, legalCards, parseDeal, remainingHands, replay, partnerOf, nextSeat, SEATS } from '../src/core/index.js'
+import { finalContract, isComplete, legalCards, parseDeal, pollReduce, remainingHands, replay, partnerOf, nextSeat, SEATS } from '../src/core/index.js'
 
 export function controlled(scene, viewer) {
   const s = new Set([viewer])
@@ -35,6 +35,13 @@ function botMove(scene) {
 
 /** Apply a component event; returns the next scene (or the same one). */
 export function apply(scene, ev, viewer) {
+  // a poll: answer it (the declarer's plan sits on a table, so its other clicks still play)
+  const poll = scene.kind === 'poll' ? scene.poll : scene.panel?.poll
+  if (poll) {
+    const r = pollReduce(poll, ev)
+    if (r) return scene.kind === 'poll' ? { ...scene, poll: r.poll } : { ...scene, panel: { ...scene.panel, poll: r.poll } }
+    if (scene.kind === 'poll' || poll.kind === 'plan') return scene
+  }
   // console: the teacher acts for one table — no bots move afterwards
   if (scene.kind === 'console') {
     if (!ev.table || (ev.type !== 'call' && ev.type !== 'card')) return scene
