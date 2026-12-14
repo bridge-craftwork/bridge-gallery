@@ -432,3 +432,11 @@
 }
 .bg-chrome .tabs.planned .tab.on { background: #8a4fd8 !important; color: #fff !important; }
 .bg-chrome .tabs.planned .tab { color: #5b2a9e; }
+/* planned in the panel: a whole tab, or a group of choices under a heading */
+.bg-panel .ptab.planned { color: #5b2a9e; background: #f3ecff; outline: 2px dashed #8a4fd8; outline-offset: -2px; }
+.bg-panel .ptab.planned.on { border-bottom-color: #8a4fd8; }
+.bg-panel .options.planned { outline: 2px dashed #8a4fd8; outline-offset: 3px; background: #f3ecff; border-radius: 8px; padding: 6px; }
+.bg-panel .options.planned .opt.on { border-color: #8a4fd8; box-shadow: inset 4px 0 0 #8a4fd8; }
+.bg-panel .options .ohead { font-size: 15px; font-weight: 800; color: var(--bg-panel-muted); margin-top: 4px; }
+.bg-panel .options .onote { font-size: 14px; color: var(--bg-panel-muted); }
+.bg-panel .ptabs { flex-wrap: wrap; } /* six tabs wrap rather than run off a narrow panel */

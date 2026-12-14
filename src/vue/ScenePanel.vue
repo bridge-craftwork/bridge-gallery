@@ -24,7 +24,7 @@
       <AuctionGrid v-else-if="b.type === 'auction'" :g="b" />
       <BiddingBox v-else-if="b.type === 'biddingbox'" :b="b" />
       <div v-else-if="b.type === 'tabs'" class="ptabs">
-        <span v-for="x in b.items" :key="x.id" :class="cx('ptab', x.id === b.active && 'on')" data-act="tab" :data-value="x.id">{{ x.label }}<span v-if="x.count" class="count">{{ x.count }}</span></span>
+        <span v-for="x in b.items" :key="x.id" :class="cx('ptab', x.id === b.active && 'on', x.planned && 'planned')" data-act="tab" :data-value="x.id">{{ x.label }}<span v-if="x.count" class="count">{{ x.count }}</span></span>
       </div>
       <div v-else-if="b.type === 'status'" class="statusgrid">
         <span
@@ -54,8 +54,10 @@
           </tbody>
         </table>
       </div>
-      <div v-else-if="b.type === 'options'" class="options">
+      <div v-else-if="b.type === 'options'" :class="cx('options', b.planned && 'planned')">
+        <div v-if="b.head" class="ohead">{{ b.head }}</div>
         <span v-for="x in b.items" :key="x.label" :class="cx('opt', x.on && 'on')" :data-act="b.act" :data-value="x.value || x.label">{{ x.label }}</span>
+        <div v-if="b.note" class="onote">{{ b.note }}</div>
       </div>
       <div v-else-if="b.type === 'buttons'" class="pbuttons">
         <span v-for="x in b.items" :key="x.id" :class="`btn ${x.style || 'plain'}`" data-act="action" :data-id="x.id">{{ x.label }}</span>

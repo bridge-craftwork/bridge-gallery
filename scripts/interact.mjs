@@ -20,7 +20,8 @@ const STEPS = [
   { scene: 'b3-defence', viewer: 'W', clicks: ['[data-act="card"]', '[data-act="action"]', '[data-act="seat"]'], expect: ['card', 'action', 'seat'] },
   { scene: 'b1-bidding', viewer: 'S', clicks: ['[data-call="XX"]', '[data-act="card"]'], expect: ['call', 'card'] },
   { scene: 'c1-console', viewer: '', clicks: ['[data-act="tilebid"]', '[data-call="P"]', '[data-act="card"]', '[data-act="claim"]'], expect: ['call', 'card', 'claim'] },
-  { scene: 'c1-console', viewer: '', clicks: ['.bg-card[data-act="trick"]', '[data-act="tilemenu"]', '.bg-menu [data-id="take-over"]', '[data-act="tab"][data-value="rotation"]', '[data-act="rotation"]'], expect: ['action', 'rotation'] },
+  { scene: 'c1-console', viewer: '', clicks: ['.bg-card[data-act="trick"]', '[data-act="tilemenu"]', '.bg-menu [data-id="take-over"]', '[data-act="tab"][data-value="bots"]', '[data-act="botmode"]'], expect: ['action', 'botmode'] },
+  { scene: 'c1-console-planned', viewer: '', clicks: ['[data-act="script-play"]', '[data-act="tab"][data-value="rotation"]', '[data-act="rotation"]'], expect: ['script-play', 'rotation'] },
   { scene: 'c1-console-18', viewer: '', clicks: ['.st[data-table="Table 17"]', '[data-act="density"][data-value="4-up"]', '.st[data-table="Table 9"]'], expect: [], keepScroll: true },
   { scene: 'c1-console-18', viewer: '', clicks: ['[data-act="card"]', '[data-act="density"][data-value="4-up"]', '[data-act="claim"]'], expect: ['card', 'claim'] },
 ]

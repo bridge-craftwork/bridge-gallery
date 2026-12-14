@@ -69,14 +69,33 @@ const C1_PLANNED_CHROME = {
 }
 // A console table's controls that aren't built yet (Bridge-Classroom shows "not yet").
 const C1_UNBUILT = ['bid', 'restart', 'undo', 'help', 'take-over', 'release', 'sync-here']
-const C1_PANEL_TABS = [
-  { id: 'hand', label: 'Hand', title: 'Board 1 · 3NT by South', dd: '88aabb9aab2433224332', ddContract: { auction: B1_AUCTION, dealer: 'S' }, narrative: `West leads the ♠K. Count your sure tricks before you play from dummy: two spades once the ace goes, three hearts, three diamonds — eight. The ninth must come from clubs, and the ♣A is the defenders' entry.
+// The panel's tabs as built (Bridge-Classroom consoleScene.js): Lobby, Source, Tables, Bots.
+const C1_LOBBY = { id: 'lobby', label: 'Lobby', count: 2, lines: ['Ned — waiting', 'Ola — waiting'], buttons: [{ id: 'seat-waiting', label: 'Seat waiting students (2)', style: 'primary' }, { id: 'wait-to-seat', label: '☐ Wait to seat' }] }
+const C1_SOURCE_TAB = { id: 'source', label: 'Source', title: 'Opening Leads Against NT', lines: ['Board 1 of 24', '2 tables finished'], buttons: [{ id: 'change-source', label: 'Change…' }] }
+const C1_TABLES = { id: 'tables', label: 'Tables', title: '4 tables', act: 'seatpolicy',
+  options: [{ label: 'Fill all seats (S,W,N,E)' }, { label: 'One per table (S)' }, { label: 'Two per table (N/S)', on: true }, { label: 'Pairs together (N/S)' }, { label: 'Manual — I seat everyone' }],
+  buttons: [{ id: 'add-table', label: '+ Add a table' }, { id: 'spawn', label: '🧪 Spawn test students' }] }
+const C1_BOTS = { id: 'bots', label: 'Bots', title: 'Bots', act: 'botmode',
+  options: [{ label: 'Rulebot (instant)', on: true }, { label: 'CardBot (slower, stronger)' }, { label: 'Random (testing)' }, { label: 'Rulebot, human-paced' }],
+  buttons: [{ id: 'pause-bots', label: '⏸ Pause bots' }] }
+const C1_PANEL_TABS = [C1_LOBBY, C1_SOURCE_TAB, C1_TABLES, C1_BOTS]
+// Planned: the Hand tab (the board's lesson text and double dummy), Rotation, and
+// the board script: how each board's auction and play run, from the source file.
+const C1_HAND = { id: 'hand', label: 'Hand', planned: true, title: 'Board 1 · 3NT by South', dd: '88aabb9aab2433224332', ddContract: { auction: B1_AUCTION, dealer: 'S' }, narrative: `West leads the ♠K. Count your sure tricks before you play from dummy: two spades once the ace goes, three hearts, three diamonds — eight. The ninth must come from clubs, and the ♣A is the defenders' entry.
 
-Duck the first spade, and the second if West continues. When West leads a third, East has none left to return after winning the ♣A.` },
-  { id: 'lobby', label: 'Lobby', count: 2, lines: ['Ned — waiting', 'Ola — waiting', 'Seating: two per table (N/S)'], buttons: [{ id: 'seat-waiting', label: 'Seat waiting students', style: 'primary' }] },
-  { id: 'source', label: 'Source', title: 'Opening Leads Against NT', lines: ['Baker Bridge · 24 boards', 'Board 1 of 24 · 2 tables finished'], buttons: [{ id: 'change-source', label: 'Change…' }, { id: 'history', label: 'History' }] },
-  { id: 'rotation', label: 'Rotation', act: 'rotation', options: [{ label: 'Declarer between the humans', on: true }, { label: 'Dealer' }, { label: 'Opening leader' }, { label: 'Third hand' }, { label: 'No rotation' }] },
-]
+Duck the first spade, and the second if West continues. When West leads a third, East has none left to return after winning the ♣A.` }
+const C1_ROTATION = { id: 'rotation', label: 'Rotation', planned: true, act: 'rotation', options: [{ label: 'Declarer between the humans', on: true }, { label: 'Dealer' }, { label: 'Opening leader' }, { label: 'Third hand' }, { label: 'No rotation' }] }
+const C1_SOURCE_PLANNED = {
+  ...C1_SOURCE_TAB,
+  buttons: [{ id: 'change-source', label: 'Change…' }],
+  groups: [
+    { head: 'Auction', act: 'script-auction', planned: true, note: 'A board with no auction in the file is bid by the students as usual.',
+      options: [{ label: 'The students bid it', value: 'bid' }, { label: 'Use the file’s auction: go straight to the play', value: 'file', on: true }, { label: 'The students must bid the file’s auction', value: 'must' }] },
+    { head: 'Play', act: 'script-play', planned: true, note: 'For third-hand lessons: the file’s opening lead is played for the leader, and the student plays third hand.',
+      options: [{ label: 'Play it out', value: 'free' }, { label: 'Play the file’s opening lead, then play it out', value: 'lead', on: true }, { label: 'The students must play the file’s cards', value: 'must' }, { label: 'No play: stop at the contract', value: 'none' }] },
+  ],
+}
+const C1_PANEL_TABS_PLANNED = [C1_HAND, C1_LOBBY, C1_SOURCE_PLANNED, C1_TABLES, C1_BOTS, C1_ROTATION]
 const C1_STUDENT_CHROME = {
   left: [{ t: 'brand', text: '♠ Rick’s class' }, { t: 'tabs', items: ['Watch', 'Answer', 'Play'], active: 'Play', planned: true }],
   right: [{ t: 'button', text: 'Help!', style: 'help', id: 'help', planned: true }, { t: 'badge', text: 'CONNECTED', tone: 'ok' }, { t: 'button', text: 'Undo' }, { t: 'avatar', text: 'D' }],
@@ -212,7 +231,7 @@ export const SCENES = [
     id: 'c1-console-planned', app: 'C1', phase: 'Console with the planned ideas (dashed purple = not built yet)', kind: 'console', board: 1, orientation: 'compass', density: '4up',
     chrome: C1_PLANNED_CHROME, plannedIds: C1_UNBUILT,
     tables: consoleTables(4),
-    panel: { tabs: C1_PANEL_TABS },
+    panel: { tabs: C1_PANEL_TABS_PLANNED, tab: 'source' },
   },
   {
     id: 'c1-console-8', app: 'C1', phase: 'Console: 8 tables, 4-up (scrolls in fours)', kind: 'console', board: 1, orientation: 'compass', density: '4up',

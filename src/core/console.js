@@ -77,14 +77,17 @@ export function buildConsolePlan(scene, opts) {
     if (pc.status !== false) blocks.push({ type: 'status', cells: scene.tables.map((t) => statusCell(t, ui)) })
     const tabs = pc.tabs || null
     if (tabs) {
-      const active = tabs.find((x) => x.id === ui.panelTab) ? ui.panelTab : tabs[0].id
-      blocks.push({ type: 'tabs', items: tabs.map((x) => ({ id: x.id, label: x.label, count: x.count || 0 })), active })
+      const want = ui.panelTab || pc.tab // the viewer's choice, else the scene's opening tab
+      const active = tabs.find((x) => x.id === want) ? want : tabs[0].id
+      blocks.push({ type: 'tabs', items: tabs.map((x) => ({ id: x.id, label: x.label, count: x.count || 0, planned: !!x.planned })), active })
       const tab = tabs.find((x) => x.id === active)
       if (tab.title) blocks.push({ type: 'title', text: tab.title })
       if (tab.narrative) blocks.push({ type: 'text', paragraphs: String(tab.narrative).split(/\n\s*\n/) })
       if (tab.lines) blocks.push({ type: 'list', lines: tab.lines })
       if (tab.options) blocks.push({ type: 'options', act: tab.act || 'option', items: tab.options })
       if (tab.buttons) blocks.push({ type: 'buttons', items: tab.buttons })
+      // further choices under their own headings (a planned group is marked like a planned control)
+      for (const g of tab.groups || []) blocks.push({ type: 'options', act: g.act || 'option', head: g.head, note: g.note, items: g.options, planned: !!g.planned })
       // the board's double-dummy table at the foot of the Hand tab
       if (tab.dd) {
         const dd = ddTable(tab.dd, tab.ddContract ? finalContract(tab.ddContract.auction, tab.ddContract.dealer) : null)

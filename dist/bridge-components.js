@@ -316,14 +316,16 @@ function buildConsolePlan(scene, opts) {
     if (pc.status !== false) blocks.push({ type: "status", cells: scene.tables.map((t) => statusCell(t, ui)) });
     const tabs = pc.tabs || null;
     if (tabs) {
-      const active = tabs.find((x) => x.id === ui.panelTab) ? ui.panelTab : tabs[0].id;
-      blocks.push({ type: "tabs", items: tabs.map((x) => ({ id: x.id, label: x.label, count: x.count || 0 })), active });
+      const want = ui.panelTab || pc.tab;
+      const active = tabs.find((x) => x.id === want) ? want : tabs[0].id;
+      blocks.push({ type: "tabs", items: tabs.map((x) => ({ id: x.id, label: x.label, count: x.count || 0, planned: !!x.planned })), active });
       const tab = tabs.find((x) => x.id === active);
       if (tab.title) blocks.push({ type: "title", text: tab.title });
       if (tab.narrative) blocks.push({ type: "text", paragraphs: String(tab.narrative).split(/\n\s*\n/) });
       if (tab.lines) blocks.push({ type: "list", lines: tab.lines });
       if (tab.options) blocks.push({ type: "options", act: tab.act || "option", items: tab.options });
       if (tab.buttons) blocks.push({ type: "buttons", items: tab.buttons });
+      for (const g of tab.groups || []) blocks.push({ type: "options", act: g.act || "option", head: g.head, note: g.note, items: g.options, planned: !!g.planned });
       if (tab.dd) {
         const dd = ddTable(tab.dd, tab.ddContract ? finalContract(tab.ddContract.auction, tab.ddContract.dealer) : null);
         if (dd) blocks.push({ type: "dd", ...dd });
@@ -1218,7 +1220,7 @@ function renderPanelBlock(b) {
   if (b.type === "tabs") {
     const d = el("div", "ptabs");
     b.items.forEach((x) => {
-      const tab = el("span", cx("ptab", x.id === b.active && "on"), null, x.label, { act: "tab", value: x.id });
+      const tab = el("span", cx("ptab", x.id === b.active && "on", x.planned && "planned"), null, x.label, { act: "tab", value: x.id });
       if (x.count) tab.append(el("span", "count", null, String(x.count)));
       d.append(tab);
     });
@@ -1253,8 +1255,10 @@ function renderPanelBlock(b) {
     return wrap;
   }
   if (b.type === "options") {
-    const d = el("div", "options");
+    const d = el("div", cx("options", b.planned && "planned"));
+    if (b.head) d.append(el("div", "ohead", null, b.head));
     b.items.forEach((x) => d.append(el("span", cx("opt", x.on && "on"), null, x.label, { act: b.act, value: x.value || x.label })));
+    if (b.note) d.append(el("div", "onote", null, b.note));
     return d;
   }
   if (b.type === "buttons") {
