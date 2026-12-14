@@ -268,7 +268,8 @@ export function buildPlan(scene, opts = {}) {
       left: { x: mx - tw / 2 - tw * 1.25, y: my - th / 2 },
       right: { x: mx - tw / 2 + tw * 1.25, y: my - th / 2 },
     }
-    const shownTrick = play.current.plays.length ? play.current : play.completed[play.completed.length - 1]
+    // the finished trick stays until the next lead, unless the teacher hides the last trick
+    const shownTrick = play.current.plays.length ? play.current : scene.lastTrick === false ? null : play.completed[play.completed.length - 1]
     if (shownTrick) {
       const posOf = Object.fromEntries(Object.entries(pos).map(([k, s]) => [s, k]))
       shownTrick.plays.forEach((pl, i) => {
@@ -311,9 +312,10 @@ export function buildPlan(scene, opts = {}) {
       them: { ...cs.them, x: themX, y: themY, w: counterW - themX, h: counterH - themY, padBottom: Math.round(8 * k), padLeft: usW - themX },
     })
     const chipAt = { x: counterAt.x, y: counterAt.y + counterH + 10 }
-    add({ type: 'chip', ...chipAt, h: chipH, font: Math.round(chipH * 0.72), open: !!ui.auctionOpen, ...chipText(contract) })
-    // the auction pops up from the contract chip (IntoBridge does this on a click)
-    if (scene.auctionPopup || ui.auctionOpen) {
+    add({ type: 'chip', ...chipAt, h: chipH, font: Math.round(chipH * 0.72), open: !!ui.auctionOpen && !scene.hideAuction, ...chipText(contract) })
+    // the auction pops up from the contract chip (IntoBridge does this on a click),
+    // unless the teacher hides the auction once it's over
+    if (!scene.hideAuction && (scene.auctionPopup || ui.auctionOpen)) {
       const grid = auctionGrid(scene, auction, dealer, orientation, viewer, viewerSide)
       const pw = 480
       const ph = 64 + (grid.rows.length + 1) * 47
@@ -335,7 +337,7 @@ export function buildPlan(scene, opts = {}) {
     if (pc.lines) blocks.push({ type: 'list', lines: pc.lines })
     if (pc.claim && stage === 'play') blocks.push(claimBlock(pc.claim))
     if (stage === 'bidding' && pc.biddingBox) blocks.push({ type: 'biddingbox', ...biddingBoxState(auction, dealer, ui.level), waiting: !!toAct && humans.size > 0 && !humans.has(toAct) })
-    if (stage !== 'bidding' && auction.length && pc.auction !== false) blocks.push({ type: 'auction', ...auctionGrid(scene, auction, dealer, orientation, viewer, viewerSide) })
+    if (stage !== 'bidding' && auction.length && pc.auction !== false && !(scene.hideAuction && stage === 'play')) blocks.push({ type: 'auction', ...auctionGrid(scene, auction, dealer, orientation, viewer, viewerSide) })
     const dd = stage === 'review' && pc.dd ? ddTable(pc.dd, contract) : null
     if (dd) blocks.push({ type: 'dd', ...dd })
     if (pc.buttons) blocks.push({ type: 'buttons', items: pc.buttons })

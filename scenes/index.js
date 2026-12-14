@@ -38,6 +38,11 @@ const B3_CHROME = {
   left: [{ t: 'button', text: '‹ Leave table' }, { t: 'title', text: 'Table 1', sub: "Rick's table" }, { t: 'badge', text: 'bots: rules', tone: 'info' }],
   right: [{ t: 'badge', text: 'CONNECTED', tone: 'ok' }, { t: 'button', text: 'Undo' }, { t: 'button', text: '⚙ Table settings' }],
 }
+// A class table: Help! (to the teacher) and the table's chat; Undo off by the teacher.
+const B3_CLASS_CHROME = {
+  left: [{ t: 'button', text: '‹ Leave table' }, { t: 'title', text: 'Table 1', sub: "Rick's class" }],
+  right: [{ t: 'button', text: '✋ Help!', style: 'help', id: 'help' }, { t: 'button', text: '💬 Chat (2)', id: 'chat' }, { t: 'badge', text: 'CONNECTED', tone: 'ok' }, { t: 'button', text: 'Claim', id: 'claim' }, { t: 'button', text: '⚙ Table settings' }],
+}
 const B3_PLAY_CHROME = {
   left: B3_CHROME.left,
   right: [{ t: 'badge', text: 'CONNECTED', tone: 'ok' }, { t: 'button', text: 'Claim', id: 'claim' }, { t: 'button', text: 'Undo' }, { t: 'button', text: '⚙ Table settings' }],
@@ -68,7 +73,7 @@ const C1_PLANNED_CHROME = {
   lines: { wide: 2, standard: 2, tall: 2 },
 }
 // A console table's controls that aren't built yet (Bridge-Classroom shows "not yet").
-const C1_UNBUILT = ['bid', 'restart', 'undo', 'help', 'take-over', 'release', 'sync-here']
+const C1_UNBUILT = ['bid', 'restart', 'undo', 'take-over', 'release', 'sync-here']
 // The panel's tabs as built (Bridge-Classroom consoleScene.js): Lobby, Source, Tables, Bots.
 const C1_LOBBY = { id: 'lobby', label: 'Lobby', count: 2, lines: ['Ned — waiting', 'Ola — waiting'], buttons: [{ id: 'seat-waiting', label: 'Seat waiting students (2)', style: 'primary' }, { id: 'wait-to-seat', label: '☐ Wait to seat' }] }
 // The board script (built): how each board's auction and play run, from the source file.
@@ -81,18 +86,26 @@ const C1_SCRIPT = [
 const C1_SOURCE_TAB = { id: 'source', label: 'Source', title: 'Opening Leads Against NT', lines: ['Board 1 of 24', '2 tables finished'], buttons: [{ id: 'change-source', label: 'Change…' }], groups: C1_SCRIPT }
 const C1_TABLES = { id: 'tables', label: 'Tables', title: '4 tables', act: 'seatpolicy',
   options: [{ label: 'Fill all seats (S,W,N,E)' }, { label: 'One per table (S)' }, { label: 'Two per table (N/S)', on: true }, { label: 'Pairs together (N/S)' }, { label: 'Manual — I seat everyone' }],
-  groups: [{ head: 'Students see', act: 'cards-show', options: [{ label: 'Their own hand (and dummy)', value: 'own', on: true }, { label: 'All four hands', value: 'all' }] }],
+  groups: [
+    { head: 'Students see', act: 'cards-show', options: [{ label: 'Their own hand (and dummy)', value: 'own', on: true }, { label: 'All four hands', value: 'all' }] },
+    { head: 'During the play, students see', act: 'play-see', note: 'Hiding the auction makes them remember it.', options: [{ label: 'The auction', value: 'auction' }, { label: 'The last trick', value: 'trick', on: true }] },
+    { head: 'Students may', act: 'students-may', options: [{ label: 'Claim', value: 'claim', on: true }, { label: 'Undo', value: 'undo' }] },
+  ],
   buttons: [{ id: 'add-table', label: '+ Add a table' }, { id: 'spawn', label: '🧪 Spawn test students' }] }
+// Messages: Help! requests (the oldest first) and the tables' chat.
+const C1_MESSAGES = { id: 'messages', label: 'Messages', count: 1, title: 'Messages',
+  lines: ['Table 2 · Ana: is 3♣ forcing here?', 'You → everyone: Five minutes left on this board.', 'Table 3 · Ben: thanks!'],
+  buttons: [{ id: 'help-done:t1', label: '✋ Table 1, Dee: done', style: 'primary' }, { id: 'chat', label: '💬 Chat…' }] }
 const C1_BOTS = { id: 'bots', label: 'Bots', title: 'Bots', act: 'botmode',
   options: [{ label: 'Rulebot (instant)', on: true }, { label: 'CardBot (slower, stronger)' }, { label: 'Random (testing)' }, { label: 'Rulebot, human-paced' }],
   buttons: [{ id: 'pause-bots', label: '⏸ Pause bots' }] }
-const C1_PANEL_TABS = [C1_LOBBY, C1_SOURCE_TAB, C1_TABLES, C1_BOTS]
+const C1_PANEL_TABS = [C1_LOBBY, C1_MESSAGES, C1_SOURCE_TAB, C1_TABLES, C1_BOTS]
 // Planned: the Hand tab (the board's lesson text and double dummy) and Rotation.
 const C1_HAND = { id: 'hand', label: 'Hand', planned: true, title: 'Board 1 · 3NT by South', dd: '88aabb9aab2433224332', ddContract: { auction: B1_AUCTION, dealer: 'S' }, narrative: `West leads the ♠K. Count your sure tricks before you play from dummy: two spades once the ace goes, three hearts, three diamonds — eight. The ninth must come from clubs, and the ♣A is the defenders' entry.
 
 Duck the first spade, and the second if West continues. When West leads a third, East has none left to return after winning the ♣A.` }
 const C1_ROTATION = { id: 'rotation', label: 'Rotation', planned: true, act: 'rotation', options: [{ label: 'Declarer between the humans', on: true }, { label: 'Dealer' }, { label: 'Opening leader' }, { label: 'Third hand' }, { label: 'No rotation' }] }
-const C1_PANEL_TABS_PLANNED = [C1_HAND, C1_LOBBY, C1_SOURCE_TAB, C1_TABLES, C1_BOTS, C1_ROTATION]
+const C1_PANEL_TABS_PLANNED = [C1_HAND, C1_LOBBY, C1_MESSAGES, C1_SOURCE_TAB, C1_TABLES, C1_BOTS, C1_ROTATION]
 const C1_STUDENT_CHROME = {
   left: [{ t: 'brand', text: '♠ Rick’s class' }, { t: 'tabs', items: ['Watch', 'Answer', 'Play'], active: 'Play', planned: true }],
   right: [{ t: 'button', text: 'Help!', style: 'help', id: 'help', planned: true }, { t: 'badge', text: 'CONNECTED', tone: 'ok' }, { t: 'button', text: 'Undo' }, { t: 'avatar', text: 'D' }],
@@ -209,6 +222,12 @@ export const SCENES = [
     auction: B1_AUCTION, played: MID.slice(0, 16), viewer: 'S', orientation: 'viewer', show: ['you', 'dummy'], stage: 'play', names: { N: 'Cal', E: 'Bot', S: 'Ana', W: 'Bot' }, playable: true, chrome: B3_PLAY_CHROME,
     thinking: null,
     panel: { claim: { max: 9, chosen: 7 } },
+  },
+  {
+    id: 'b3-class', app: 'B3', phase: 'Class table: Help!, chat; the auction and last trick hidden', ...B1,
+    auction: B1_AUCTION, played: MID.slice(0, 16), viewer: 'S', orientation: 'viewer', show: ['you', 'dummy'], stage: 'play', names: { N: 'Cal', E: 'Bot', S: 'Ana', W: 'Bot' }, playable: true, chrome: B3_CLASS_CHROME,
+    hideAuction: true, lastTrick: false,
+    panel: { notices: [{ text: 'Your teacher has hidden the auction and the last trick.' }], narrative: 'Your turn to play, Ana.' },
   },
   {
     id: 'b3-review', app: 'B3', phase: 'Review: result, double dummy, your calls against BBA', ...B1,

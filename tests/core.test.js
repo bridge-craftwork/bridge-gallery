@@ -112,6 +112,16 @@ describe('interaction', () => {
     const notMine = buildPlan(s, { layout: 'wide', viewer: 'S' }).items.filter((i) => i.cards).flatMap((i) => i.cards).filter((c) => c.playable)
     expect(notMine.length).toBe(0)
   })
+  it('the teacher can hide the auction during the play, and the last trick', () => {
+    const s = SCENES.find((x) => x.id === 'b3-class')
+    const plan = buildPlan(s, { layout: 'wide', ui: { auctionOpen: true } })
+    expect(plan.items.some((i) => i.type === 'popup')).toBe(false)
+    expect(plan.panel.blocks.some((b) => b.type === 'auction')).toBe(false)
+    expect(plan.items.some((i) => i.type === 'trick')).toBe(false) // trick 4 is over, trick 5 not led
+    const open = buildPlan({ ...s, hideAuction: false, lastTrick: true }, { layout: 'wide' })
+    expect(open.panel.blocks.some((b) => b.type === 'auction')).toBe(true)
+    expect(open.items.filter((i) => i.type === 'trick').length).toBe(4)
+  })
   it('bidding box offers X only against an opponent\'s bid, XX only after their double', () => {
     const box = (auction, dealer) => buildPlan({ ...SCENES.find((x) => x.id === 'b1-bidding'), auction, dealer }, { layout: 'wide' }).panel.blocks.find((b) => b.type === 'biddingbox')
     expect(box(['1H'], 'E').canDouble).toBe(true) // E opened, S may double
