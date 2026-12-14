@@ -173,7 +173,7 @@ function renderPanelBlock(b) {
   if (b.type === 'tabs') {
     const d = el('div', 'ptabs')
     b.items.forEach((x) => {
-      const tab = el('span', cx('ptab', x.id === b.active && 'on'), null, x.label, { act: 'tab', value: x.id })
+      const tab = el('span', cx('ptab', x.id === b.active && 'on', x.planned && 'planned'), null, x.label, { act: 'tab', value: x.id })
       if (x.count) tab.append(el('span', 'count', null, String(x.count)))
       d.append(tab)
     })
@@ -208,8 +208,10 @@ function renderPanelBlock(b) {
     return wrap
   }
   if (b.type === 'options') {
-    const d = el('div', 'options')
+    const d = el('div', cx('options', b.planned && 'planned'))
+    if (b.head) d.append(el('div', 'ohead', null, b.head))
     b.items.forEach((x) => d.append(el('span', cx('opt', x.on && 'on'), null, x.label, { act: b.act, value: x.value || x.label })))
+    if (b.note) d.append(el('div', 'onote', null, b.note))
     return d
   }
   if (b.type === 'buttons') {
