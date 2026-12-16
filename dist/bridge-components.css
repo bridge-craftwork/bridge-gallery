@@ -488,6 +488,13 @@
 .bg-panel .tsuit { display: grid; place-items: center; height: 34px; border: 1px solid #d6d2c4; border-radius: 6px; background: #fbfbf8; font-size: 20px; cursor: pointer; }
 .bg-panel .tsuit.red { color: var(--bg-red); }
 .bg-panel .tsuit.on { background: #2f7a3d; border-color: #2f7a3d; color: #fff; }
+.bg-panel .ptrumps { display: grid; grid-template-columns: 1fr 80px 80px; align-items: center; gap: 6px; }
+.bg-panel .ptrumps .tq { font-size: 18px; font-weight: 700; }
+.bg-panel .pnotes { padding: 6px 10px; background: #fff; border: 1px solid var(--bg-panel-line); border-radius: 8px; font-size: 17px; overflow-wrap: anywhere; }
+.bg-panel .phead.notes { background: #f1ead6; border-color: #d6c99f; }
+.bg-panel .ptnote { display: grid; padding: 3px 0; font-size: 17px; }
+.bg-panel .ptnote .ntext { overflow-wrap: anywhere; }
+.bg-panel .ptnote .tnames { font-size: 14px; color: var(--bg-panel-muted); }
 
 /* answers tallied: a bar per answer, the most popular bold */
 .bg-panel .tally { display: grid; gap: 6px; }
