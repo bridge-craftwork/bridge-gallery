@@ -143,6 +143,14 @@ const PLAN_ANSWERS = [
   { name: 'Gus', value: plan(2, 3, 2, 1, 9, { Length: ['C'], Finesse: ['S'] }) },
   { name: 'Hal', value: plan(1, 3, 3, 0, 8, { Length: ['C'] }) },
 ]
+// A suit-contract plan asked over the teacher's page (Rick's PDF), and the class's plans
+const PAGE_4H = { title: 'Signals Lesson 2: plan the play', lines: ['You are declarer in 4♥. West leads the ♠K.', '♠ A 8 5    ♥ A K Q 8 7 2    ♦ K 5 4    ♣ A Q', 'Dummy: ♠ J 6 4 2    ♥ J 6 3    ♦ A J 6    ♣ 10 7 3'] }
+const POLL_PLAN_SUIT = { id: 8, kind: 'plan', question: 'Plan the play', contract: { strain: 'suit' } }
+const SUIT_PLAN_ANSWERS = [
+  ...['Ana', 'Ben', 'Cal'].map((name) => ({ name, value: { ...plan(1, 0, 1, 1, 3, { Finesse: ['C'] }), trumps: true, notes: '' } })),
+  { name: 'Dee', value: { ...plan(2, 0, 1, 1, 3, { Ruffs: ['S'] }), trumps: false, notes: 'Ruff a spade in dummy before drawing trumps' } },
+  { name: 'Eve', value: { ...plan(1, 0, 1, 1, 3, { Finesse: ['C'], Pitch: ['S'] }), trumps: true, notes: 'Pitch a spade on the third diamond?' } },
+]
 // The console's Poll tab: a question to type (or none, for the usual one), the four kinds, and the answers so far.
 const pollTab = (poll, answers) => {
   const t = tallyPoll(poll, answers, { expected: ROLL })
@@ -316,6 +324,10 @@ export const SCENES = [
     backdrop: PAGE_FSF, poll: POLL_TEXT,
   },
   {
+    id: 'c1-poll-plan-page', app: 'C1', phase: 'Poll, student: a plan for the hand on the teacher’s page (a suit contract: draw trumps first?)', kind: 'poll', orientation: 'compass',
+    backdrop: PAGE_4H, poll: { ...POLL_PLAN_SUIT, draft: { ...plan(1, 0, null, null, 3, { Finesse: ['C'] }), trumps: true, notes: '' } },
+  },
+  {
     id: 'c1-poll-shown', app: 'C1', phase: 'Poll, student: answered, and the teacher has shown the class’s answers', kind: 'poll', orientation: 'compass',
     backdrop: PAGE_1NT, poll: { ...POLL_BID, answer: '2H', results: tallyPoll(POLL_BID, BID_ANSWERS, { names: false }) },
   },
@@ -343,6 +355,11 @@ export const SCENES = [
     id: 'c1-console-poll-plan', app: 'C1', phase: 'Console, Poll tab: declarer’s plans', kind: 'console', board: 1, orientation: 'compass', density: '4up',
     chrome: C1_TEACHER_CHROME, plannedIds: C1_UNBUILT, tables: consoleTables(4),
     panel: { tabs: [pollTab(POLL_PLAN, PLAN_ANSWERS), ...C1_PANEL_TABS], tab: 'poll' },
+  },
+  {
+    id: 'c1-console-poll-plan-suit', app: 'C1', phase: 'Console, Poll tab: plans for a suit contract, with draw trumps and notes', kind: 'console', board: 1, orientation: 'compass', density: '4up',
+    chrome: C1_TEACHER_CHROME, plannedIds: C1_UNBUILT, tables: consoleTables(4),
+    panel: { tabs: [pollTab(POLL_PLAN_SUIT, SUIT_PLAN_ANSWERS), ...C1_PANEL_TABS], tab: 'poll' },
   },
   {
     id: 'c1-student', app: 'C1', phase: 'Student, Play mode', ...B1,

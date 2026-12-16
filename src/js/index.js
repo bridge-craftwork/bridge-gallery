@@ -228,6 +228,13 @@ function renderPollBlock(b) {
       techs.append(row)
     }
     d.append(goal, el('div', 'phead count', null, b.count), counts, el('div', 'phead develop', null, b.develop), techs)
+    if (b.trumps) {
+      const tr = el('div', 'ptrumps')
+      tr.append(el('span', 'tq', null, 'Draw trumps first?'))
+      b.trumps.forEach((t) => tr.append(el('span', cx('gopt', t.on && 'on'), null, t.label, live(`trumps:${t.v}`))))
+      d.append(tr)
+    }
+    if (b.notes) d.append(el('div', 'pnotes', null, b.notes))
     return d
   }
   if (b.type === 'tally') {
@@ -258,6 +265,19 @@ function renderPollBlock(b) {
     cols.append(tot)
     d.append(goal, el('div', 'phead count', null, b.count), cols, el('div', 'phead develop', null, b.develop))
     b.tech.forEach((r) => d.append(renderTallyRow(r)))
+    if (b.trumps && b.trumps.length) {
+      const tr = el('div', 'ptgoal')
+      tr.append(el('span', 'ptl', null, 'Draw trumps first?'))
+      b.trumps.forEach((v) => tr.append(tallyValue(v)))
+      d.append(tr)
+    }
+    if (b.notes.length) d.append(el('div', 'phead notes', null, 'Notes'))
+    for (const r of b.notes) {
+      const n = el('div', 'ptnote')
+      n.append(el('span', 'ntext', null, r.text))
+      if (r.names) n.append(el('span', 'tnames', null, r.names))
+      d.append(n)
+    }
     if (b.waiting) d.append(el('div', 'twait', null, `Not yet: ${b.waiting}`))
     return d
   }

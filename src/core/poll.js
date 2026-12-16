@@ -19,7 +19,9 @@
 //     results?            the class's answers, when the teacher shows them: tallyPoll(...)
 //   }
 // An answer is a call ('2H', 'P', 'X'), a card ('SQ'), a string, or a plan
-// { goal, counts: { S, H, D, C }, tech: { Finesse: ['H'], … } }.
+// { goal, counts: { S, H, D, C }, tech: { Finesse: ['H'], … }, trumps, notes }:
+// `trumps` (a suit contract: draw trumps first? true / false / null) and
+// `notes` (a line of the student's own words, '' for none).
 //
 // Only the latest poll matters: a new one replaces it, results and all.
 
@@ -50,14 +52,17 @@ export function planWords(contract) {
     : { nt, goalPre: 'Goal: at most', goalPost: 'losers', count: 'Count Fast and Slow Losers', develop: 'Decide How to Reduce Losers', techniques: ['Ruffs', 'Finesse', 'Pitch', 'Length'], goals: [0, 1, 2, 3, 4, 5, 6] }
 }
 
-const emptyPlan = () => ({ goal: null, counts: { S: null, H: null, D: null, C: null }, tech: {} })
+const emptyPlan = () => ({ goal: null, counts: { S: null, H: null, D: null, C: null }, tech: {}, trumps: null, notes: '' })
 
 /**
- * The plan form's clicks: 'goal:9', 'S+', 'S-', 'tech:Finesse:H' (a toggle).
+ * The plan form's clicks: 'goal:9', 'S+', 'S-', 'tech:Finesse:H' (a toggle),
+ * 'trumps:yes' / 'trumps:no' (a toggle).
  * Returns the new draft.
  */
 export function planReduce(draft, value) {
-  const d = draft ? { goal: draft.goal ?? null, counts: { ...emptyPlan().counts, ...draft.counts }, tech: { ...(draft.tech || {}) } } : emptyPlan()
+  const d = draft
+    ? { goal: draft.goal ?? null, counts: { ...emptyPlan().counts, ...draft.counts }, tech: { ...(draft.tech || {}) }, trumps: draft.trumps ?? null, notes: draft.notes || '' }
+    : emptyPlan()
   const v = String(value)
   let m
   if ((m = /^goal:(\d+)$/.exec(v))) d.goal = d.goal === Number(m[1]) ? null : Number(m[1])
@@ -69,6 +74,9 @@ export function planReduce(draft, value) {
     list.has(m[2]) ? list.delete(m[2]) : list.add(m[2])
     d.tech[m[1]] = SUITS.filter((s) => list.has(s))
     if (!d.tech[m[1]].length) delete d.tech[m[1]]
+  } else if ((m = /^trumps:(yes|no)$/.exec(v))) {
+    const on = m[1] === 'yes'
+    d.trumps = d.trumps === on ? null : on
   }
   return d
 }
@@ -97,7 +105,12 @@ export function pollReduce(poll, ev) {
     return t ? answered(poll, t) : null
   }
   if (poll.kind === 'plan' && ev.type === 'plan') return { poll: { ...poll, draft: planReduce(poll.draft, ev.value) } }
-  if (poll.kind === 'plan' && ev.type === 'action' && ev.id === 'poll-send') return answered(poll, poll.draft || emptyPlan())
+  if (poll.kind === 'plan' && ev.id === 'poll-send' && (ev.type === 'action' || ev.type === 'send')) {
+    // the Send beside the notes line carries what was typed there
+    const plan = planReduce(poll.draft, '')
+    if (ev.type === 'send') plan.notes = String(ev.text || '').trim().slice(0, 200)
+    return answered(poll, plan)
+  }
   return null
 }
 const answered = (poll, answer) => ({ poll: { ...poll, answer, editing: false }, send: answer })
@@ -188,8 +201,20 @@ function tallyPlan(poll, list, names) {
   tech.sort((a, b) => b.count - a.count)
   const most = Math.max(0, ...tech.map((x) => x.count))
   for (const x of tech) x.top = x.count === most
+  // a suit contract: draw trumps first? as Yes ×n, No ×n
+  let trumps = null
+  if (!words.nt) {
+    const yes = list.filter((a) => a.value?.trumps === true).length
+    const no = list.filter((a) => a.value?.trumps === false).length
+    trumps = [{ n: 'Yes', count: yes, top: yes > 0 && yes >= no }, { n: 'No', count: no, top: no > 0 && no >= yes }].filter((x) => x.count)
+  }
+  const notes = list
+    .filter((a) => String(a.value?.notes || '').trim())
+    .map((a, i) => ({ key: String(i), text: String(a.value.notes).trim().slice(0, 200), names: names ? a.name : '' }))
   return {
     ...words,
+    trumps,
+    notes,
     goal: count(list.map((a) => a.value?.goal)),
     cols,
     total: count(list.map((a) => planTotal(a.value))),
@@ -231,7 +256,8 @@ export function pollBlocks(poll, { level = null } = {}) {
     blocks.push({ type: 'answerbox', value: poll.answer || '', reset: String(poll.id ?? ''), placeholder: 'Your answer', max: 200, buttons: [{ id: 'poll-send', label: 'Send', style: 'primary' }] })
   } else if (kind === 'plan') {
     blocks.push(planForm(poll, poll.draft, false))
-    blocks.push({ type: 'buttons', items: [{ id: 'poll-send', label: 'Send my plan', style: 'primary' }] })
+    // the notes line, with the Send that carries it
+    blocks.push({ type: 'answerbox', name: 'notes', value: poll.draft?.notes || '', reset: `${poll.id ?? ''}:${poll.editing ? 'edit' : 'new'}`, placeholder: 'Notes (optional)', max: 200, buttons: [{ id: 'poll-send', label: 'Send my plan', style: 'primary' }] })
   }
   if (poll.results) blocks.push(tallyBlock(poll, poll.results, { head: 'The class answered' }))
   return blocks
@@ -261,6 +287,9 @@ function planForm(poll, value, done) {
     cols: SUITS.map((s) => ({ s, symbol: SYMBOL[s], red: isRed(s), n: p.counts?.[s] == null ? '–' : String(p.counts[s]) })),
     total: planTotal(p) == null ? '–' : String(planTotal(p)),
     techs: w.techniques.map((t) => ({ name: t, suits: SUITS.map((s) => ({ s, symbol: SYMBOL[s], red: isRed(s), on: (p.tech?.[t] || []).includes(s) })) })),
+    // a suit contract asks whether to draw trumps first
+    trumps: w.nt ? null : [{ v: 'yes', label: 'Yes', on: p.trumps === true }, { v: 'no', label: 'No', on: p.trumps === false }],
+    notes: done ? String(p.notes || '') : '',
   }
 }
 
@@ -272,9 +301,9 @@ const H = { pad: 44, gap: 18, biddingbox: 190, cardpick: 4 * 52 + 3 * 8, answerb
 function estimate(b) {
   if (b.type === 'pollq') return 40 + 31 * Math.max(1, Math.ceil(b.text.length / 28))
   if (b.type === 'cardpick') return b.rows.length * (b.hand ? 64 : 52) + (b.rows.length - 1) * 8
-  if (b.type === 'planform') return 440
+  if (b.type === 'planform') return 440 + (b.trumps ? 48 : 0) + (b.notes ? 30 : 0)
   if (b.type === 'tally') return 60 + b.rows.length * 46 + (b.waiting ? 26 : 0)
-  if (b.type === 'plantally') return 300 + b.tech.length * 30
+  if (b.type === 'plantally') return 300 + b.tech.length * 30 + (b.trumps && b.trumps.length ? 34 : 0) + (b.notes.length ? 40 + b.notes.length * 30 : 0)
   return H[b.type] || 40
 }
 

@@ -646,7 +646,7 @@ function planWords(contract) {
   const nt = !contract || contract.strain === "NT";
   return nt ? { nt, goalPre: "Goal: at least", goalPost: "winners", count: "Count Sure Winners", develop: "Decide How to Develop Winners", techniques: ["Promotion", "Length", "Finesse", "End Play"], goals: [7, 8, 9, 10, 11, 12, 13] } : { nt, goalPre: "Goal: at most", goalPost: "losers", count: "Count Fast and Slow Losers", develop: "Decide How to Reduce Losers", techniques: ["Ruffs", "Finesse", "Pitch", "Length"], goals: [0, 1, 2, 3, 4, 5, 6] };
 }
-const emptyPlan = () => ({ goal: null, counts: { S: null, H: null, D: null, C: null }, tech: {} });
+const emptyPlan = () => ({ goal: null, counts: { S: null, H: null, D: null, C: null }, tech: {}, trumps: null, notes: "" });
 function planTotal(p) {
   const vals = SUITS.map((s) => {
     var _a;
@@ -679,6 +679,7 @@ function tallyBlock(poll, t, { head = null } = {}) {
   return { type: "tally", head: head || q, sub, none, rows: t.rows, waiting: t.waiting.join(", ") };
 }
 function pollBlocks(poll, { level = null } = {}) {
+  var _a;
   const blocks = [];
   const kind = poll.kind;
   const sent = poll.answer != null && !poll.editing;
@@ -697,7 +698,7 @@ function pollBlocks(poll, { level = null } = {}) {
     blocks.push({ type: "answerbox", value: poll.answer || "", reset: String(poll.id ?? ""), placeholder: "Your answer", max: 200, buttons: [{ id: "poll-send", label: "Send", style: "primary" }] });
   } else if (kind === "plan") {
     blocks.push(planForm(poll, poll.draft, false));
-    blocks.push({ type: "buttons", items: [{ id: "poll-send", label: "Send my plan", style: "primary" }] });
+    blocks.push({ type: "answerbox", name: "notes", value: ((_a = poll.draft) == null ? void 0 : _a.notes) || "", reset: `${poll.id ?? ""}:${poll.editing ? "edit" : "new"}`, placeholder: "Notes (optional)", max: 200, buttons: [{ id: "poll-send", label: "Send my plan", style: "primary" }] });
   }
   if (poll.results) blocks.push(tallyBlock(poll, poll.results, { head: "The class answered" }));
   return blocks;
@@ -734,7 +735,10 @@ function planForm(poll, value, done) {
     techs: w.techniques.map((t) => ({ name: t, suits: SUITS.map((s) => {
       var _a;
       return { s, symbol: SYMBOL[s], red: isRed(s), on: (((_a = p.tech) == null ? void 0 : _a[t]) || []).includes(s) };
-    }) }))
+    }) })),
+    // a suit contract asks whether to draw trumps first
+    trumps: w.nt ? null : [{ v: "yes", label: "Yes", on: p.trumps === true }, { v: "no", label: "No", on: p.trumps === false }],
+    notes: done ? String(p.notes || "") : ""
   };
 }
 const CARD_W = 460;
@@ -742,9 +746,9 @@ const H = { pad: 44, gap: 18, biddingbox: 190, cardpick: 4 * 52 + 3 * 8, answerb
 function estimate(b) {
   if (b.type === "pollq") return 40 + 31 * Math.max(1, Math.ceil(b.text.length / 28));
   if (b.type === "cardpick") return b.rows.length * (b.hand ? 64 : 52) + (b.rows.length - 1) * 8;
-  if (b.type === "planform") return 440;
+  if (b.type === "planform") return 440 + (b.trumps ? 48 : 0) + (b.notes ? 30 : 0);
   if (b.type === "tally") return 60 + b.rows.length * 46 + (b.waiting ? 26 : 0);
-  if (b.type === "plantally") return 300 + b.tech.length * 30;
+  if (b.type === "plantally") return 300 + b.tech.length * 30 + (b.trumps && b.trumps.length ? 34 : 0) + (b.notes.length ? 40 + b.notes.length * 30 : 0);
   return H[b.type] || 40;
 }
 function buildPollPlan(scene, opts = {}) {
@@ -1407,6 +1411,13 @@ function renderPollBlock(b) {
       techs.append(row);
     }
     d.append(goal, el("div", "phead count", null, b.count), counts, el("div", "phead develop", null, b.develop), techs);
+    if (b.trumps) {
+      const tr = el("div", "ptrumps");
+      tr.append(el("span", "tq", null, "Draw trumps first?"));
+      b.trumps.forEach((t) => tr.append(el("span", cx("gopt", t.on && "on"), null, t.label, live(`trumps:${t.v}`))));
+      d.append(tr);
+    }
+    if (b.notes) d.append(el("div", "pnotes", null, b.notes));
     return d;
   }
   if (b.type === "tally") {
@@ -1437,6 +1448,19 @@ function renderPollBlock(b) {
     cols.append(tot);
     d.append(goal, el("div", "phead count", null, b.count), cols, el("div", "phead develop", null, b.develop));
     b.tech.forEach((r) => d.append(renderTallyRow(r)));
+    if (b.trumps && b.trumps.length) {
+      const tr = el("div", "ptgoal");
+      tr.append(el("span", "ptl", null, "Draw trumps first?"));
+      b.trumps.forEach((v) => tr.append(tallyValue(v)));
+      d.append(tr);
+    }
+    if (b.notes.length) d.append(el("div", "phead notes", null, "Notes"));
+    for (const r of b.notes) {
+      const n = el("div", "ptnote");
+      n.append(el("span", "ntext", null, r.text));
+      if (r.names) n.append(el("span", "tnames", null, r.names));
+      d.append(n);
+    }
     if (b.waiting) d.append(el("div", "twait", null, `Not yet: ${b.waiting}`));
     return d;
   }

@@ -47,6 +47,11 @@
         </span>
       </div>
     </div>
+    <div v-if="b.trumps" class="ptrumps">
+      <span class="tq">Draw trumps first?</span>
+      <span v-for="t in b.trumps" :key="t.v" :class="cx('gopt', t.on && 'on')" :data-act="b.done ? null : 'plan'" :data-value="b.done ? null : `trumps:${t.v}`">{{ t.label }}</span>
+    </div>
+    <div v-if="b.notes" class="pnotes">{{ b.notes }}</div>
   </div>
   <div v-else-if="b.type === 'tally'" class="tally">
     <div class="thead">
@@ -88,6 +93,15 @@
       <span :class="cx('tlabel', r.red && 'red')">{{ r.label }}</span>
       <span class="tbar"><span class="tfill" :style="{ width: `${r.pct}%` }" /></span>
       <span class="tcount">{{ r.count }}</span>
+      <span v-if="r.names" class="tnames">{{ r.names }}</span>
+    </div>
+    <div v-if="b.trumps && b.trumps.length" class="ptgoal">
+      <span class="ptl">Draw trumps first?</span>
+      <span v-for="v in b.trumps" :key="v.n" :class="cx('ptv', v.top && 'top')">{{ v.n }}<i>×{{ v.count }}</i></span>
+    </div>
+    <div v-if="b.notes.length" class="phead notes">Notes</div>
+    <div v-for="r in b.notes" :key="r.key" class="ptnote">
+      <span class="ntext">{{ r.text }}</span>
       <span v-if="r.names" class="tnames">{{ r.names }}</span>
     </div>
     <div v-if="b.waiting" class="twait">Not yet: {{ b.waiting }}</div>
