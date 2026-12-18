@@ -26,3 +26,7 @@ main { padding: 8px 24px 80px; }
 .g-open { margin-left: 8px; color: var(--g-accent); text-decoration: none; font-weight: 600; }
 .g-open:hover { text-decoration: underline; }
 .g-key { display: inline-block; padding: 0 6px; border-radius: 6px; outline: 2px dashed #8a4fd8; outline-offset: 1px; background: #f3ecff; color: #5b2a9e; font-weight: 700; font-size: 0.9em; }
+.g-views button { font-weight: 700; }
+.g-parts { flex-wrap: wrap; }
+.g-cell { max-width: 100%; grid-template-columns: minmax(0, 1fr); }
+.g-parts .g-r { max-width: 100%; overflow-x: auto; }

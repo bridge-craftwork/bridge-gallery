@@ -1,0 +1,3 @@
+/* One component on its own: a panel piece is as tall as its content. */
+.g-part.panel .bg-outer, .g-part.panel .bg-stage { height: auto !important; }
+.g-part.panel .bg-panel { position: relative; height: auto; border-left: 0; }
