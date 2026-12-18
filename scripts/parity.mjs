@@ -1,5 +1,6 @@
 // Parity check: every scene × layout × viewer, drawn by the Vue renderer and by
-// the plain-JS renderer at scale 1, must produce the same pixels.
+// the plain-JS renderer at scale 1, must produce the same pixels. So must every
+// example in the Components view (scenes/components.js).
 //   npm run parity            (starts its own server)
 //   PARITY_URL=http://localhost:5190 npm run parity
 import { createServer } from 'vite'
@@ -8,6 +9,7 @@ import pixelmatch from 'pixelmatch'
 import { PNG } from 'pngjs'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { SCENES, altViewer } from '../scenes/index.js'
+import { COMPONENTS } from '../scenes/components.js'
 import { LAYOUT_KEYS } from '../src/core/layouts.js'
 
 let server = null
@@ -29,21 +31,26 @@ const shot = async (q) => {
 }
 let failures = 0
 let count = 0
+async function compare(q, tag) {
+  const a = await shot(q + '&r=vue')
+  const b = await shot(q + '&r=js')
+  count++
+  if (a.width !== b.width || a.height !== b.height) { failures++; console.log(`✗ ${tag}: size ${a.width}x${a.height} vs ${b.width}x${b.height}`); return }
+  const diff = new PNG({ width: a.width, height: a.height })
+  const n = pixelmatch(a.data, b.data, diff.data, a.width, a.height, { threshold: 0.1 })
+  if (n > 0) { failures++; writeFileSync(`parity-out/${tag}.diff.png`, PNG.sync.write(diff)); console.log(`✗ ${tag}: ${n} pixels differ`) }
+}
 for (const s of SCENES.filter((x) => !process.env.ONLY || x.id === process.env.ONLY)) {
   const viewers = s.orientation === 'viewer' ? [s.viewer, altViewer(s)].filter(Boolean) : [s.viewer]
   for (const layout of LAYOUT_KEYS) {
     for (const v of viewers) {
-      const q = `scene=${s.id}&layout=${layout}${v ? `&viewer=${v}` : ''}`
-      const a = await shot(q + '&r=vue')
-      const b = await shot(q + '&r=js')
-      count++
-      const tag = `${s.id}-${layout}${v ? '-' + v : ''}`
-      if (a.width !== b.width || a.height !== b.height) { failures++; console.log(`✗ ${tag}: size ${a.width}x${a.height} vs ${b.width}x${b.height}`); continue }
-      const diff = new PNG({ width: a.width, height: a.height })
-      const n = pixelmatch(a.data, b.data, diff.data, a.width, a.height, { threshold: 0.1 })
-      if (n > 0) { failures++; writeFileSync(`parity-out/${tag}.diff.png`, PNG.sync.write(diff)); console.log(`✗ ${tag}: ${n} pixels differ`) }
+      await compare(`scene=${s.id}&layout=${layout}${v ? `&viewer=${v}` : ''}`, `${s.id}-${layout}${v ? '-' + v : ''}`)
     }
   }
+}
+// each example in the Components view
+for (const c of COMPONENTS.filter((x) => !process.env.ONLY || x.id === process.env.ONLY)) {
+  for (let n = 0; n < c.examples.length; n++) await compare(`part=${c.id}&n=${n}`, `part-${c.id}-${n}`)
 }
 await browser.close()
 if (server) await server.close()

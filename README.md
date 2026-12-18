@@ -88,7 +88,7 @@ src/core/    plain data and logic — cards, seats, auction, play, layouts, and
 src/css/     bridge.css — colours, borders, type; no geometry
 src/vue/     Vue renderer: BridgeScene + one component per item type
 src/js/      plain-JS renderer: renderScene / renderPlan + one function per item type
-scenes/      gallery scenes, one per app and phase
+scenes/      gallery scenes, one per app and phase; components.js = the Components view's examples
 gallery/     the gallery app (npm run dev) and the parity page
 ```
 
@@ -101,7 +101,13 @@ at scale 1 and fails on any pixel difference; CI runs it on every push.
 
 The live gallery is at https://bridge-craftwork.github.io/bridge-gallery/. Locally, `npm run dev` serves the same thing.
 
-Every cell has an **open ↗** link to `view.html`, which shows that one scene
+**Components** (`#components`) shows each component on its own, in its states:
+the bidding box, hands, auction grid, double dummy with par, polls and so on.
+The examples in `scenes/components.js` are cut out of the scenes' own plans, so
+they use the same sizes and data. `npm run parity` checks them too, and a test
+fails if a new kind of piece has no example.
+
+Under **Scenes**, every cell has an **open ↗** link to `view.html`, which shows that one scene
 full-window, scaled to fit, without the gallery around it. C1 includes the
 console view with several tables at once (each table a small full table with
 East–West as text hands), and B1 includes the auction popped up from the
