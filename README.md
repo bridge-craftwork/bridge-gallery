@@ -4,6 +4,8 @@ Bridge table components in **two parallel implementations** — Vue 3 and plain
 JavaScript — over **one shared core**, with a gallery of every app's scenes at
 each supported layout.
 
+**Live gallery: https://bridge-craftwork.github.io/bridge-gallery/** (rebuilt on every merge to `main`).
+
 Package name: `@bridge-craftwork/bridge-components`. Consumed by git tag, the
 way Bridge-Classroom takes convention-card:
 
@@ -96,6 +98,8 @@ goes. `npm run parity` draws every scene × layout × viewer with both renderers
 at scale 1 and fails on any pixel difference; CI runs it on every push.
 
 ## Gallery
+
+The live gallery is at https://bridge-craftwork.github.io/bridge-gallery/. Locally, `npm run dev` serves the same thing.
 
 Every cell has an **open ↗** link to `view.html`, which shows that one scene
 full-window, scaled to fit, without the gallery around it. C1 includes the
