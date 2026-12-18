@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseDeal, parseHand, suitOrder, finalContract, isComplete, stacksBySeat, replay, targets, counterState, screenSeats, buildPlan, LAYOUT_KEYS, canvasFor } from '../src/core/index.js'
+import { parseDeal, parseHand, suitOrder, finalContract, isComplete, stacksBySeat, replay, targets, counterState, screenSeats, buildPlan, LAYOUT_KEYS, canvasFor, ddTable, parFace } from '../src/core/index.js'
 import { SCENES, altViewer } from '../scenes/index.js'
 
 describe('suit order', () => {
@@ -155,5 +155,18 @@ describe('console status grid', () => {
   })
   it('slow after a minute; help flagged', () => {
     expect(statusCell({ ...base, auction: [], waitingSec: 75, help: 'E' })).toMatchObject({ slow: true, help: true, n: '3' })
+  })
+})
+
+describe('par under the double-dummy table', () => {
+  it('names each tied contract and the score to the side that declares', () => {
+    const p = parFace({ score_ns: 300, contracts: [{ side: 'EW', declarer: 'EW', level: 5, strain: 'H', doubled: true, tricks: 9, result: -2 }, { side: 'EW', declarer: 'W', level: 5, strain: 'NT', doubled: true, tricks: 9, result: -2 }] })
+    expect(p.items[0]).toEqual({ level: '5', symbol: '♥', red: true, x: 'X', by: 'by EW', result: '−2' })
+    expect(p.items[1]).toMatchObject({ symbol: 'NT', red: false, by: 'by W' })
+    expect(p.score).toBe('EW −300')
+    expect(parFace({ score_ns: 460, contracts: [{ side: 'NS', declarer: 'S', level: 3, strain: 'NT', doubled: false, tricks: 11, result: 2 }] })).toMatchObject({ items: [{ result: '+2', x: '' }], score: 'NS +460' })
+    expect(parFace({ score_ns: 0, contracts: [] }).score).toBe('Passed out')
+    expect(parFace(null)).toBeNull()
+    expect(ddTable('88aabb9aab2433224332').par).toBeNull()
   })
 })

@@ -347,6 +347,19 @@ function renderPanelBlock(b) {
     }
     const wrap = el('div', 'ddwrap')
     wrap.append(el('div', 'ddcap', null, 'Double dummy'), tb)
+    if (b.par) {
+      const pl = el('div', 'ddpar')
+      pl.append(el('span', 'pk', null, 'Par'))
+      for (const p of b.par.items) {
+        const it = el('span', 'pitem')
+        it.append(el('span', 'plev', null, p.level), el('span', p.red ? 'psym red' : 'psym', null, p.symbol))
+        if (p.x) it.append(el('span', 'px', null, p.x))
+        it.append(el('span', 'pby', null, p.by), el('span', 'pres', null, p.result))
+        pl.append(it)
+      }
+      pl.append(el('span', 'pscore', null, b.par.score))
+      wrap.append(pl)
+    }
     return wrap
   }
   if (b.type === 'options') {

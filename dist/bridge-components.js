@@ -246,7 +246,7 @@ function biddingBoxState(auction, dealer, chosen) {
   const canRedouble = (lastNonPass == null ? void 0 : lastNonPass.kind) === "double" && sideOf(lastNonPass.seat) !== sideOf(nextSeat2);
   return { minLevel, level, levels: [1, 2, 3, 4, 5, 6, 7], strains, canDouble, canRedouble };
 }
-function ddTable(ddtricks, contract = null) {
+function ddTable(ddtricks, contract = null, par = null) {
   if (!ddtricks || ddtricks.length < 20) return null;
   const STR = ["NT", "S", "H", "D", "C"];
   const COLS = ["C", "D", "H", "S", "NT"];
@@ -262,8 +262,24 @@ function ddTable(ddtricks, contract = null) {
   const mark = contract ? { strain: contract.strain, seat: contract.declarer } : null;
   return {
     columns: COLS.map((s) => ({ s, symbol: SYMBOL[s], red: isRed(s) })),
-    rows: rows.map((r) => ({ ...r, cells: r.cells.map((v, i) => ({ v, hit: !!mark && COLS[i] === mark.strain && r.seat.includes(mark.seat) })) }))
+    rows: rows.map((r) => ({ ...r, cells: r.cells.map((v, i) => ({ v, hit: !!mark && COLS[i] === mark.strain && r.seat.includes(mark.seat) })) })),
+    par: parFace(par)
   };
+}
+function parFace(par) {
+  if (!par || !Array.isArray(par.contracts)) return null;
+  const signed = (n) => n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "0";
+  const items = par.contracts.map((c) => ({
+    level: String(c.level),
+    symbol: SYMBOL[c.strain],
+    red: isRed(c.strain),
+    x: c.doubled ? "X" : "",
+    by: `by ${c.declarer}`,
+    result: c.result === 0 ? "=" : signed(c.result)
+  }));
+  const first = par.contracts[0];
+  const score = first ? `${first.side} ${signed(first.side === "NS" ? par.score_ns : -par.score_ns)}` : "Passed out";
+  return { items, score };
 }
 const SUMMARY_MIN_W = 330;
 const SUMMARY_H = 172;
@@ -329,7 +345,7 @@ function buildConsolePlan(scene, opts) {
       if (tab.buttons) blocks.push({ type: "buttons", items: tab.buttons });
       for (const g of tab.groups || []) blocks.push({ type: "options", act: g.act || "option", head: g.head, note: g.note, items: g.options, planned: !!g.planned });
       if (tab.dd) {
-        const dd = ddTable(tab.dd, tab.ddContract ? finalContract(tab.ddContract.auction, tab.ddContract.dealer) : null);
+        const dd = ddTable(tab.dd, tab.ddContract ? finalContract(tab.ddContract.auction, tab.ddContract.dealer) : null, tab.ddPar);
         if (dd) blocks.push({ type: "dd", ...dd });
       }
     }
@@ -1083,7 +1099,7 @@ function buildPlan(scene, opts = {}) {
     if (pc.poll) blocks.push(...pollBlocks(pc.poll, { level: ui.level }));
     if (stage === "bidding" && pc.biddingBox) blocks.push({ type: "biddingbox", ...biddingBoxState(auction, dealer, ui.level), waiting: !!toAct && humans.size > 0 && !humans.has(toAct) });
     if (stage !== "bidding" && auction.length && pc.auction !== false && !(scene.hideAuction && stage === "play")) blocks.push({ type: "auction", ...auctionGrid(scene, auction, dealer, orientation, viewer, viewerSide) });
-    const dd = stage === "review" && pc.dd ? ddTable(pc.dd, contract) : null;
+    const dd = stage === "review" && pc.dd ? ddTable(pc.dd, contract, pc.ddPar) : null;
     if (dd) blocks.push({ type: "dd", ...dd });
     if (pc.buttons) blocks.push({ type: "buttons", items: pc.buttons });
     panel = { x: P.x + inset, y: P.y, w: P.w - inset, h: P.h, side: canvas.corners === "panel" ? "bottom" : "right", blocks };
@@ -1529,6 +1545,19 @@ function renderPanelBlock(b) {
     }
     const wrap = el("div", "ddwrap");
     wrap.append(el("div", "ddcap", null, "Double dummy"), tb);
+    if (b.par) {
+      const pl = el("div", "ddpar");
+      pl.append(el("span", "pk", null, "Par"));
+      for (const p of b.par.items) {
+        const it = el("span", "pitem");
+        it.append(el("span", "plev", null, p.level), el("span", p.red ? "psym red" : "psym", null, p.symbol));
+        if (p.x) it.append(el("span", "px", null, p.x));
+        it.append(el("span", "pby", null, p.by), el("span", "pres", null, p.result));
+        pl.append(it);
+      }
+      pl.append(el("span", "pscore", null, b.par.score));
+      wrap.append(pl);
+    }
     return wrap;
   }
   if (b.type === "options") {

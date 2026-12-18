@@ -103,7 +103,9 @@ const C1_BOTS = { id: 'bots', label: 'Bots', title: 'Bots', act: 'botmode',
   buttons: [{ id: 'pause-bots', label: '⏸ Pause bots' }] }
 const C1_PANEL_TABS = [C1_LOBBY, C1_MESSAGES, C1_SOURCE_TAB, C1_TABLES, C1_BOTS]
 // Planned: the Hand tab (the board's lesson text and double dummy) and Rotation.
-const C1_HAND = { id: 'hand', label: 'Hand', planned: true, title: 'Board 1 · 3NT by South', dd: '88aabb9aab2433224332', ddContract: { auction: B1_AUCTION, dealer: 'S' }, narrative: `West leads the ♠K. Count your sure tricks before you play from dummy: two spades once the ace goes, three hearts, three diamonds — eight. The ninth must come from clubs, and the ♣A is the defenders' entry.
+// the solver's par for that deal, none vulnerable (POST /dd with vul)
+const B1_PAR = { score_ns: 460, contracts: [{ side: 'NS', declarer: 'S', level: 3, strain: 'NT', doubled: false, tricks: 11, result: 2 }] }
+const C1_HAND = { id: 'hand', label: 'Hand', planned: true, title: 'Board 1 · 3NT by South', dd: '88aabb9aab2433224332', ddPar: B1_PAR, ddContract: { auction: B1_AUCTION, dealer: 'S' }, narrative: `West leads the ♠K. Count your sure tricks before you play from dummy: two spades once the ace goes, three hearts, three diamonds — eight. The ninth must come from clubs, and the ♣A is the defenders' entry.
 
 Duck the first spade, and the second if West continues. When West leads a third, East has none left to return after winning the ♣A.` }
 const C1_ROTATION = { id: 'rotation', label: 'Rotation', planned: true, act: 'rotation', options: [{ label: 'Declarer between the humans', on: true }, { label: 'Dealer' }, { label: 'Opening leader' }, { label: 'Third hand' }, { label: 'No rotation' }] }
@@ -276,7 +278,7 @@ export const SCENES = [
     id: 'b3-review', app: 'B3', phase: 'Review: result, double dummy, your calls against BBA', ...B1,
     auction: B1_AUCTION, played: MID.slice(0, 16), viewer: 'S', orientation: 'viewer', stage: 'review', result: 'Made +1', names: { N: 'Cal', E: 'Bot', S: 'Ana', W: 'Bot' }, chrome: B3_CHROME,
     notes: [null, { text: 'Overcall: 5+ spades, 8–16 HCP' }, null, { text: 'Pass' }], diverged: { 4: '5C' },
-    panel: { notices: [{ text: 'Ana claimed the rest: 10 tricks.', tone: 'ok' }], dd: '88aabb9aab2433224332' },
+    panel: { notices: [{ text: 'Ana claimed the rest: 10 tricks.', tone: 'ok' }], dd: '88aabb9aab2433224332', ddPar: B1_PAR },
   },
 
   // ---------------- C1

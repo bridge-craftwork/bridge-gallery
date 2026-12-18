@@ -39,7 +39,7 @@ export function biddingBoxState(auction, dealer, chosen) {
  * Rows of a partnership that agree collapse to one ("NS", "EW"), as in Bridge-Classroom.
  * Columns are shown ♣ ♦ ♥ ♠ NT. `contract` marks its cell.
  */
-export function ddTable(ddtricks, contract = null) {
+export function ddTable(ddtricks, contract = null, par = null) {
   if (!ddtricks || ddtricks.length < 20) return null
   const STR = ['NT', 'S', 'H', 'D', 'C']
   const COLS = ['C', 'D', 'H', 'S', 'NT']
@@ -56,5 +56,27 @@ export function ddTable(ddtricks, contract = null) {
   return {
     columns: COLS.map((s) => ({ s, symbol: SYMBOL[s], red: isRed(s) })),
     rows: rows.map((r) => ({ ...r, cells: r.cells.map((v, i) => ({ v, hit: !!mark && COLS[i] === mark.strain && r.seat.includes(mark.seat) })) })),
+    par: parFace(par),
   }
+}
+
+/**
+ * The par line under a double-dummy table, from the solver's `par` (POST /dd
+ * with `vul`): each tied contract ("3NT by S +2", "5♥X by EW −2") and the score
+ * to the side that declares it ("NS +460", "EW −300"). Null without a par.
+ */
+export function parFace(par) {
+  if (!par || !Array.isArray(par.contracts)) return null
+  const signed = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0')
+  const items = par.contracts.map((c) => ({
+    level: String(c.level),
+    symbol: SYMBOL[c.strain],
+    red: isRed(c.strain),
+    x: c.doubled ? 'X' : '',
+    by: `by ${c.declarer}`,
+    result: c.result === 0 ? '=' : signed(c.result),
+  }))
+  const first = par.contracts[0]
+  const score = first ? `${first.side} ${signed(first.side === 'NS' ? par.score_ns : -par.score_ns)}` : 'Passed out'
+  return { items, score }
 }

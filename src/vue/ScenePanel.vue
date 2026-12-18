@@ -53,6 +53,17 @@
             </tr>
           </tbody>
         </table>
+        <div v-if="b.par" class="ddpar">
+          <span class="pk">Par</span>
+          <span v-for="(p, pi) in b.par.items" :key="pi" class="pitem">
+            <span class="plev">{{ p.level }}</span>
+            <span :class="p.red ? 'psym red' : 'psym'">{{ p.symbol }}</span>
+            <span v-if="p.x" class="px">{{ p.x }}</span>
+            <span class="pby">{{ p.by }}</span>
+            <span class="pres">{{ p.result }}</span>
+          </span>
+          <span class="pscore">{{ b.par.score }}</span>
+        </div>
       </div>
       <div v-else-if="b.type === 'options'" :class="cx('options', b.planned && 'planned')">
         <div v-if="b.head" class="ohead">{{ b.head }}</div>

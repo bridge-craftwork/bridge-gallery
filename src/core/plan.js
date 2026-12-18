@@ -342,7 +342,7 @@ export function buildPlan(scene, opts = {}) {
     if (pc.poll) blocks.push(...pollBlocks(pc.poll, { level: ui.level }))
     if (stage === 'bidding' && pc.biddingBox) blocks.push({ type: 'biddingbox', ...biddingBoxState(auction, dealer, ui.level), waiting: !!toAct && humans.size > 0 && !humans.has(toAct) })
     if (stage !== 'bidding' && auction.length && pc.auction !== false && !(scene.hideAuction && stage === 'play')) blocks.push({ type: 'auction', ...auctionGrid(scene, auction, dealer, orientation, viewer, viewerSide) })
-    const dd = stage === 'review' && pc.dd ? ddTable(pc.dd, contract) : null
+    const dd = stage === 'review' && pc.dd ? ddTable(pc.dd, contract, pc.ddPar) : null
     if (dd) blocks.push({ type: 'dd', ...dd })
     if (pc.buttons) blocks.push({ type: 'buttons', items: pc.buttons })
     panel = { x: P.x + inset, y: P.y, w: P.w - inset, h: P.h, side: canvas.corners === 'panel' ? 'bottom' : 'right', blocks }
