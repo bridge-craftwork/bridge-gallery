@@ -362,6 +362,13 @@
 .bg-panel .ddt th.red { color: var(--bg-red); }
 .bg-panel .ddt th.seat { font-family: var(--bg-font); font-size: 16px; color: var(--bg-panel-muted); text-align: left; }
 .bg-panel .ddt td { background: #fff; border: 1px solid var(--bg-panel-line); border-radius: 6px; min-width: 44px; padding: 3px 6px; }
+.bg-panel .ddpar { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-top: 6px; font-size: 18px; color: var(--bg-panel-ink); }
+.bg-panel .ddpar .pk { font-size: 13px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--bg-panel-muted); }
+.bg-panel .ddpar .pitem { display: inline-flex; align-items: baseline; gap: 2px; font-weight: 700; }
+.bg-panel .ddpar .pitem + .pitem::before { content: '·'; margin-right: 6px; font-weight: 400; color: var(--bg-panel-muted); }
+.bg-panel .ddpar .psym.red { color: var(--bg-red); }
+.bg-panel .ddpar .pby, .bg-panel .ddpar .pres { font-weight: 400; margin-left: 4px; }
+.bg-panel .ddpar .pscore { margin-left: auto; font-weight: 700; }
 .bg-panel .ddt td.hit { background: #e2f1e8; border-color: #1f7a4f; color: #1f7a4f; }
 
 /* ---- console status grid: one box per table, at the top of the panel */

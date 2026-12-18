@@ -93,7 +93,7 @@ export function buildConsolePlan(scene, opts) {
       for (const g of tab.groups || []) blocks.push({ type: 'options', act: g.act || 'option', head: g.head, note: g.note, items: g.options, planned: !!g.planned })
       // the board's double-dummy table at the foot of the Hand tab
       if (tab.dd) {
-        const dd = ddTable(tab.dd, tab.ddContract ? finalContract(tab.ddContract.auction, tab.ddContract.dealer) : null)
+        const dd = ddTable(tab.dd, tab.ddContract ? finalContract(tab.ddContract.auction, tab.ddContract.dealer) : null, tab.ddPar)
         if (dd) blocks.push({ type: 'dd', ...dd })
       }
     }
