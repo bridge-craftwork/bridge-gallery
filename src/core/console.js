@@ -83,6 +83,7 @@ export function buildConsolePlan(scene, opts) {
       const tab = tabs.find((x) => x.id === active)
       if (tab.title) blocks.push({ type: 'title', text: tab.title })
       if (tab.narrative) blocks.push({ type: 'text', paragraphs: String(tab.narrative).split(/\n\s*\n/) })
+      // a line can be { text, lobby: sub, name }: a person waiting, who can be dragged to a seat
       if (tab.lines) blocks.push({ type: 'list', lines: tab.lines })
       // a line to type in with its buttons (the Poll tab's question), and a poll's answers so far
       if (tab.ask) blocks.push({ type: 'answerbox', ...tab.ask })
@@ -183,6 +184,8 @@ function buildTile(t, w, h, density, ui, scene) {
     sub: density === 'summary' ? '' : contract && stage !== 'bidding' ? (seat === contract.declarer ? 'Declarer' : seat === partnerOf(contract.declarer) ? 'Dummy' : '') : '',
     dealer: seat === dealer, vul: false, active: seat === toAct, font: labelFont, x, y, h: labelH, alignRight: right === true, alignCenter: right === 'center',
     help: t.help === seat, table: t.name,
+    // a person's nameplate can be dragged to another seat or the lobby (drag.js)
+    drag: !!scene?.seating && !!names[seat] && !['Bot', 'BBA'].includes(names[seat]),
   })
 
   // a hand as text, suits in fixed order ♠ ♥ ♦ ♣ (they're on separate lines already, so no colour alternation)

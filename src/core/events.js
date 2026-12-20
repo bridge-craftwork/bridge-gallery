@@ -16,6 +16,7 @@
 //   { type: 'rotation', value }                 rotation option in the console panel
 //   any event inside a console table also carries { table }
 //   { type: 'seat', seat: 'N' }                 a nameplate (in a console table, with its { table })
+//   { type: 'seatmove', from, to }              a person dragged to a seat or the lobby (scene.seating; see drag.js)
 //   { type: 'callinfo', value: '3' }            a call that has a meaning or a BBA note: its auction index
 //   { type: 'claimtricks', value: '4' }         the claim panel: tricks chosen
 //   { type: 'send', id, text }                  a button beside a line of text (Enter sends too): a typed answer, the teacher's question

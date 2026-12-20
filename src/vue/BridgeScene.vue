@@ -16,8 +16,8 @@
 
 <script setup>
 // Vue renderer: the twin of src/js/index.js. Same plan, same CSS classes.
-import { computed, nextTick, ref, watch } from 'vue'
-import { buildPlan, box, eventFrom, fitScale, uiAfter, uiReduce } from '../core/index.js'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { buildPlan, box, eventFrom, fitScale, seatDrag, uiAfter, uiReduce } from '../core/index.js'
 import ScenePanel from './ScenePanel.vue'
 import SceneItem from './SceneItem.vue'
 
@@ -32,7 +32,7 @@ const props = defineProps({
   humanSeats: { type: Array, default: null },
 })
 // Events: see src/core/events.js. `event` carries every one; the named ones are for convenience.
-const emit = defineEmits(['event', 'card', 'call', 'action', 'board', 'mode', 'watch', 'seat'])
+const emit = defineEmits(['event', 'card', 'call', 'action', 'board', 'mode', 'watch', 'seat', 'seatmove'])
 const ui = ref({})
 watch(() => props.scene, () => { ui.value = { ...ui.value, level: null } })
 const plan = computed(() => buildPlan(props.scene, {
@@ -55,6 +55,10 @@ function onKey(e) {
   if (btn) { e.preventDefault(); onClick({ target: btn, currentTarget: e.currentTarget }) }
 }
 const root = ref(null)
+// people dragged between seats (the console)
+let stopDrag = null
+onMounted(() => { stopDrag = seatDrag(root.value, (ev) => { emit('event', ev); emit(ev.type, ev) }) })
+onBeforeUnmount(() => stopDrag?.())
 // a jump from the console's status grid scrolls the desk to that table
 watch(() => plan.value.meta?.deskScroll, async (v) => {
   if (v == null) return

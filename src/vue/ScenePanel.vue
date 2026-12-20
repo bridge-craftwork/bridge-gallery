@@ -19,7 +19,7 @@
         <div v-if="b.error" class="notice error">{{ b.error }}</div>
       </div>
       <div v-else-if="b.type === 'list'" class="list">
-        <div v-for="(line, li) in b.lines" :key="li" class="li">{{ line }}</div>
+        <div v-for="(line, li) in b.lines" :key="li" :class="cx('li', line.lobby && 'drag')" :data-drag="line.lobby ? 'lobby' : null" :data-sub="line.lobby || null" :data-name="line.lobby ? line.name : null">{{ line.text ?? line }}</div>
       </div>
       <AuctionGrid v-else-if="b.type === 'auction'" :g="b" />
       <BiddingBox v-else-if="b.type === 'biddingbox'" :b="b" />
