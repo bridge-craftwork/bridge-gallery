@@ -77,13 +77,15 @@ const C1_PLANNED_CHROME = {
 // A console table's controls that aren't built yet (Bridge-Classroom shows "not yet").
 const C1_UNBUILT = ['bid', 'restart', 'undo', 'take-over', 'release', 'sync-here']
 // The panel's tabs as built (Bridge-Classroom consoleScene.js): Lobby, Source, Tables, Bots.
-const C1_LOBBY = { id: 'lobby', label: 'Lobby', count: 2, lines: ['Ned — waiting', 'Ola — waiting'], buttons: [{ id: 'seat-waiting', label: 'Seat waiting students (2)', style: 'primary' }, { id: 'wait-to-seat', label: '☐ Wait to seat' }] }
+const C1_LOBBY = { id: 'lobby', label: 'Lobby', count: 2, lines: ['Drag a name to a seat, or a student from a table to here.', { text: 'Ned — waiting', lobby: 'ned', name: 'Ned' }, { text: 'Ola — waiting', lobby: 'ola', name: 'Ola' }], buttons: [{ id: 'seat-waiting', label: 'Seat waiting students (2)', style: 'primary' }, { id: 'wait-to-seat', label: '☐ Wait to seat' }] }
 // The board script (built): how each board's auction and play run, from the source file.
 const C1_SCRIPT = [
   { head: 'Auction', act: 'script-auction', note: 'BBA bids a board with no auction in the file.',
     options: [{ label: 'The students bid it', value: 'bid' }, { label: 'Use the file’s auction: go straight to the play', value: 'file', on: true }, { label: 'The students must bid the file’s auction', value: 'must' }] },
   { head: 'Play', act: 'script-play', note: 'For third-hand lessons: the file’s opening lead is played for the leader, and the student plays third hand.',
     options: [{ label: 'Play it out', value: 'free' }, { label: 'Play the file’s opening lead, then play it out', value: 'lead', on: true }, { label: 'The students must play the file’s cards', value: 'must' }, { label: 'No play: stop at the contract', value: 'none' }] },
+  { head: 'The hot seat goes to', act: 'seat-hot', note: 'The hot seat is the hand the lesson is about. The board turns so that hand lands there.',
+    options: [{ label: 'Auto: the people at each table, in turn', value: 'auto', on: true }, { label: 'As dealt: don’t turn the boards', value: 'as-dealt' }, { label: 'N and S, in turn', value: 'NS' }, { label: 'E and W, in turn', value: 'EW' }, { label: 'North', value: 'N' }, { label: 'East', value: 'E' }, { label: 'South', value: 'S' }, { label: 'West', value: 'W' }] },
 ]
 const C1_SOURCE_TAB = { id: 'source', label: 'Source', title: 'Opening Leads Against NT', lines: ['Board 1 of 24', '2 tables finished'], buttons: [{ id: 'change-source', label: 'Change…' }], groups: C1_SCRIPT }
 const C1_TABLES = { id: 'tables', label: 'Tables', title: '4 tables', act: 'seatpolicy',
@@ -102,14 +104,13 @@ const C1_BOTS = { id: 'bots', label: 'Bots', title: 'Bots', act: 'botmode',
   options: [{ label: 'Rulebot (instant)', on: true }, { label: 'CardBot (slower, stronger)' }, { label: 'Random (testing)' }, { label: 'Rulebot, human-paced' }],
   buttons: [{ id: 'pause-bots', label: '⏸ Pause bots' }] }
 const C1_PANEL_TABS = [C1_LOBBY, C1_MESSAGES, C1_SOURCE_TAB, C1_TABLES, C1_BOTS]
-// Planned: the Hand tab (the board's lesson text and double dummy) and Rotation.
+// Planned: the Hand tab (the board's lesson text and double dummy).
 // the solver's par for that deal, none vulnerable (POST /dd with vul)
 const B1_PAR = { score_ns: 460, contracts: [{ side: 'NS', declarer: 'S', level: 3, strain: 'NT', doubled: false, tricks: 11, result: 2 }] }
 const C1_HAND = { id: 'hand', label: 'Hand', planned: true, title: 'Board 1 · 3NT by South', dd: '88aabb9aab2433224332', ddPar: B1_PAR, ddContract: { auction: B1_AUCTION, dealer: 'S' }, narrative: `West leads the ♠K. Count your sure tricks before you play from dummy: two spades once the ace goes, three hearts, three diamonds — eight. The ninth must come from clubs, and the ♣A is the defenders' entry.
 
 Duck the first spade, and the second if West continues. When West leads a third, East has none left to return after winning the ♣A.` }
-const C1_ROTATION = { id: 'rotation', label: 'Rotation', planned: true, act: 'rotation', options: [{ label: 'Declarer between the humans', on: true }, { label: 'Dealer' }, { label: 'Opening leader' }, { label: 'Third hand' }, { label: 'No rotation' }] }
-const C1_PANEL_TABS_PLANNED = [C1_HAND, C1_LOBBY, C1_MESSAGES, C1_SOURCE_TAB, C1_TABLES, C1_BOTS, C1_ROTATION]
+const C1_PANEL_TABS_PLANNED = [C1_HAND, C1_LOBBY, C1_MESSAGES, C1_SOURCE_TAB, C1_TABLES, C1_BOTS]
 const C1_STUDENT_CHROME = {
   left: [{ t: 'brand', text: '♠ Rick’s class' }, { t: 'tabs', items: ['Watch', 'Answer', 'Play'], active: 'Play', planned: true }],
   right: [{ t: 'button', text: 'Help!', style: 'help', id: 'help', planned: true }, { t: 'badge', text: 'CONNECTED', tone: 'ok' }, { t: 'button', text: 'Undo' }, { t: 'avatar', text: 'D' }],
@@ -283,23 +284,23 @@ export const SCENES = [
 
   // ---------------- C1
   {
-    id: 'c1-console', app: 'C1', phase: 'Console: 4-up', kind: 'console', board: 1, orientation: 'compass', density: '4up',
+    id: 'c1-console', app: 'C1', phase: 'Console: 4-up', kind: 'console', seating: true, board: 1, orientation: 'compass', density: '4up',
     chrome: C1_TEACHER_CHROME, plannedIds: C1_UNBUILT,
     tables: consoleTables(4),
     panel: { tabs: C1_PANEL_TABS },
   },
   {
-    id: 'c1-console-planned', app: 'C1', phase: 'Console with the planned ideas (dashed purple = not built yet)', kind: 'console', board: 1, orientation: 'compass', density: '4up',
+    id: 'c1-console-planned', app: 'C1', phase: 'Console with the planned ideas (dashed purple = not built yet)', kind: 'console', seating: true, board: 1, orientation: 'compass', density: '4up',
     chrome: C1_PLANNED_CHROME, plannedIds: C1_UNBUILT,
     tables: consoleTables(4),
     panel: { tabs: C1_PANEL_TABS_PLANNED, tab: 'source' },
   },
   {
-    id: 'c1-console-8', app: 'C1', phase: 'Console: 8 tables, 4-up (scrolls in fours)', kind: 'console', board: 1, orientation: 'compass', density: '4up',
+    id: 'c1-console-8', app: 'C1', phase: 'Console: 8 tables, 4-up (scrolls in fours)', kind: 'console', seating: true, board: 1, orientation: 'compass', density: '4up',
     chrome: C1_TEACHER_CHROME, plannedIds: C1_UNBUILT, tables: consoleTables(8), panel: { tabs: C1_PANEL_TABS },
   },
   {
-    id: 'c1-console-18', app: 'C1', phase: 'Console: 18 tables, summary', kind: 'console', board: 1, orientation: 'compass', density: 'summary',
+    id: 'c1-console-18', app: 'C1', phase: 'Console: 18 tables, summary', kind: 'console', seating: true, board: 1, orientation: 'compass', density: 'summary',
     chrome: c1Chrome('Summary'), plannedIds: C1_UNBUILT,
     tables: consoleTables(18), panel: { tabs: C1_PANEL_TABS },
   },
@@ -344,22 +345,22 @@ export const SCENES = [
     panel: { mode: 'reading', poll: { id: 7, kind: 'plan', question: 'Plan the play: count your losers, then how you will get rid of the extra ones.', contract: { level: 4, strain: 'S' } } },
   },
   {
-    id: 'c1-console-poll', app: 'C1', phase: 'Console, Poll tab: the class’s bids', kind: 'console', board: 1, orientation: 'compass', density: '4up',
+    id: 'c1-console-poll', app: 'C1', phase: 'Console, Poll tab: the class’s bids', kind: 'console', seating: true, board: 1, orientation: 'compass', density: '4up',
     chrome: C1_TEACHER_CHROME, plannedIds: C1_UNBUILT, tables: consoleTables(4),
     panel: { tabs: [pollTab(POLL_BID, BID_ANSWERS), ...C1_PANEL_TABS], tab: 'poll' },
   },
   {
-    id: 'c1-console-poll-text', app: 'C1', phase: 'Console, Poll tab: typed answers, grouped', kind: 'console', board: 1, orientation: 'compass', density: '4up',
+    id: 'c1-console-poll-text', app: 'C1', phase: 'Console, Poll tab: typed answers, grouped', kind: 'console', seating: true, board: 1, orientation: 'compass', density: '4up',
     chrome: C1_TEACHER_CHROME, plannedIds: C1_UNBUILT, tables: consoleTables(4),
     panel: { tabs: [pollTab(POLL_TEXT, TEXT_ANSWERS), ...C1_PANEL_TABS], tab: 'poll' },
   },
   {
-    id: 'c1-console-poll-plan', app: 'C1', phase: 'Console, Poll tab: declarer’s plans', kind: 'console', board: 1, orientation: 'compass', density: '4up',
+    id: 'c1-console-poll-plan', app: 'C1', phase: 'Console, Poll tab: declarer’s plans', kind: 'console', seating: true, board: 1, orientation: 'compass', density: '4up',
     chrome: C1_TEACHER_CHROME, plannedIds: C1_UNBUILT, tables: consoleTables(4),
     panel: { tabs: [pollTab(POLL_PLAN, PLAN_ANSWERS), ...C1_PANEL_TABS], tab: 'poll' },
   },
   {
-    id: 'c1-console-poll-plan-suit', app: 'C1', phase: 'Console, Poll tab: plans for a suit contract, with draw trumps and notes', kind: 'console', board: 1, orientation: 'compass', density: '4up',
+    id: 'c1-console-poll-plan-suit', app: 'C1', phase: 'Console, Poll tab: plans for a suit contract, with draw trumps and notes', kind: 'console', seating: true, board: 1, orientation: 'compass', density: '4up',
     chrome: C1_TEACHER_CHROME, plannedIds: C1_UNBUILT, tables: consoleTables(4),
     panel: { tabs: [pollTab(POLL_PLAN_SUIT, SUIT_PLAN_ANSWERS), ...C1_PANEL_TABS], tab: 'poll' },
   },

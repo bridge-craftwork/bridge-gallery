@@ -21,14 +21,22 @@ const STEPS = [
   { scene: 'b1-bidding', viewer: 'S', clicks: ['[data-call="XX"]', '[data-act="card"]'], expect: ['call', 'card'] },
   { scene: 'c1-console', viewer: '', clicks: ['[data-act="tilebid"]', '[data-call="P"]', '[data-act="card"]', '[data-act="claim"]'], expect: ['call', 'card', 'claim'] },
   { scene: 'c1-console', viewer: '', clicks: ['.bg-card[data-act="trick"]', '[data-act="tilemenu"]', '.bg-menu [data-id="take-over"]', '[data-act="tab"][data-value="bots"]', '[data-act="botmode"]'], expect: ['action', 'botmode'] },
-  { scene: 'c1-console-planned', viewer: '', clicks: ['[data-act="script-play"]', '[data-act="tab"][data-value="rotation"]', '[data-act="rotation"]'], expect: ['script-play', 'rotation'] },
+  { scene: 'c1-console-planned', viewer: '', clicks: ['[data-act="script-play"]', '[data-act="seat-hot"][data-value="EW"]'], expect: ['script-play', 'seat-hot'] },
   { scene: 'c1-console-18', viewer: '', clicks: ['.st[data-table="Table 17"]', '[data-act="density"][data-value="4-up"]', '.st[data-table="Table 9"]'], expect: [], keepScroll: true },
   { scene: 'c1-console-18', viewer: '', clicks: ['[data-act="card"]', '[data-act="density"][data-value="4-up"]', '[data-act="claim"]'], expect: ['card', 'claim'] },
+  // dragging people: to another table's seat, from the lobby to a tile's felt (the nearest seat), to the lobby; a plain click is still a click
+  { scene: 'c1-console', viewer: '', drags: [
+    ['.bg-label[data-drag][data-table="Table 1"]', '.bg-label[data-table="Table 2"][data-seat="N"]'],
+    ['.li[data-sub="ola"]', '.bg-label[data-table="Table 2"][data-seat="S"]', { dy: -60 }],
+    ['.bg-label[data-drag][data-table="Table 1"]', '.bg-panel'],
+    ['.li[data-sub="ned"]', '.bg-panel'],
+  ], clicks: ['.bg-label[data-drag]'], expect: ['seatmove', 'seatmove', 'seatmove', 'seat'] },
 ]
 let failures = 0
 for (const st of STEPS) {
   const shots = {}
   const events = {}
+  const moves = {}
   for (const r of ['vue', 'js']) {
     const page = await browser.newPage({ viewport: { width: 1600, height: 900 } })
     await page.goto(`${base}/view.html?scene=${st.scene}&layout=wide${st.viewer ? `&viewer=${st.viewer}` : ''}&r=${r}&play=1`)
@@ -36,6 +44,16 @@ for (const st of STEPS) {
     // animations (the Help pulse) would make the two screenshots differ by timing alone
     // and macOS switches text between subpixel and greyscale antialiasing as layers change: pin it
     await page.addStyleTag({ content: '*, *::before, *::after { animation: none !important; transition: none !important; -webkit-font-smoothing: antialiased !important; }' })
+    for (const [a, b, { dy = 0 } = {}] of st.drags || []) {
+      const p = await page.locator(a).first().boundingBox()
+      const q = await page.locator(b).first().boundingBox()
+      await page.mouse.move(p.x + p.width / 2, p.y + p.height / 2)
+      await page.mouse.down()
+      await page.mouse.move(q.x + q.width / 2, q.y + q.height / 2 + dy, { steps: 8 })
+      await page.mouse.up()
+      await page.waitForTimeout(100)
+    }
+    if (st.drags && (await page.locator('.bg-ghost, .drop').count())) { failures++; console.log(`✗ ${st.scene} ${r}: a drag left something behind`) }
     for (const sel of st.clicks) {
       const el = page.locator(sel).first()
       if (!(await el.count())) { console.log(`✗ ${st.scene} ${r}: nothing matches ${sel}`); failures++; continue }
@@ -43,6 +61,7 @@ for (const st of STEPS) {
       await page.waitForTimeout(150)
     }
     events[r] = await page.evaluate(() => (window.__events || []).map((e) => e.type))
+    if (st.drags) { moves[r] = await page.evaluate(() => window.__events.filter((e) => e.type === 'seatmove')); console.log(`  ${r}: ${JSON.stringify(moves[r])}`) }
     if (st.keepScroll) {
       // the jump must have scrolled the desk away from the top
       const top = await page.evaluate(() => document.querySelector('.bg-desk').scrollTop)
@@ -62,7 +81,7 @@ for (const st of STEPS) {
     shots[r] = PNG.sync.read(await page.locator(target).screenshot())
     await page.close()
   }
-  const same = JSON.stringify(events.vue) === JSON.stringify(events.js)
+  const same = JSON.stringify(events.vue) === JSON.stringify(events.js) && JSON.stringify(moves.vue) === JSON.stringify(moves.js)
   const want = JSON.stringify(events.vue) === JSON.stringify(st.expect)
   const a = shots.vue, b = shots.js
   const diff = new PNG({ width: a.width, height: a.height })

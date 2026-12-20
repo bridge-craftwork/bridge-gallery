@@ -132,6 +132,7 @@
 .bg-panel > * { flex: none; }
 .bg-panel .text { flex: 1 1 auto; min-height: 0; overflow-y: auto; font-size: 20px; line-height: 1.45; padding-right: 6px; }
 .bg-panel .text p { margin: 0 0 0.7em; }
+.bg-panel .rs { color: var(--bg-red); }
 .bg-panel .text p:last-child { margin-bottom: 0; }
 .bg-panel .callout { background: #e8f1fb; border-left: 4px solid #3b7dd8; color: #1e3f6b; padding: 10px 14px; border-radius: 6px; font-size: 18px; }
 .bg-panel .list { display: grid; gap: 8px; font-size: 18px; }
@@ -542,3 +543,14 @@
 .bg-panel .answerbox.stack { display: grid; grid-template-columns: 1fr 1fr; }
 .bg-panel .answerbox.stack .abinput { grid-column: 1 / -1; }
 .bg-panel .answerbox.stack .btn { text-align: center; }
+
+/* people dragged between seats and the lobby (src/core/drag.js) */
+.bg-stage .drag { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.bg-label.drop { box-shadow: 0 0 0 4px var(--bg-accent), 0 0 0 9px rgb(255 255 255 / 0.55); z-index: 60; }
+.bg-panel.drop { box-shadow: inset 0 0 0 4px var(--bg-accent); }
+.bg-ghost {
+  position: fixed; z-index: 100000; transform: translate(-50%, -130%); pointer-events: none; cursor: grabbing;
+  padding: 7px 16px; border-radius: 99px; white-space: nowrap; font: 700 16px "DM Sans", system-ui, sans-serif;
+  background: #10261a; color: #eef4f0; opacity: 0.75; box-shadow: 0 6px 18px rgb(0 0 0 / 0.35);
+}
+.bg-ghost.ok { opacity: 1; background: var(--bg-accent, #2fa86a); }

@@ -3,6 +3,7 @@ const RANKS = ["A", "K", "Q", "J", "T", "9", "8", "7", "6", "5", "4", "3", "2"];
 const SYMBOL = { S: "♠", H: "♥", D: "♦", C: "♣", NT: "NT" };
 const RED = /* @__PURE__ */ new Set(["H", "D"]);
 const isRed = (suit) => RED.has(suit);
+const suitRuns = (text) => String(text ?? "").split(/([♥♦]+)/).filter(Boolean).map((t) => ({ text: t, red: /^[♥♦]/.test(t) }));
 const rankLabel = (r) => r === "T" ? "10" : r;
 function parseHand(text) {
   const parts = text.trim().split(".");
@@ -450,7 +451,9 @@ function buildTile(t, w, h, density, ui, scene) {
     alignRight: right === true,
     alignCenter: right === "center",
     help: t.help === seat,
-    table: t.name
+    table: t.name,
+    // a person's nameplate can be dragged to another seat or the lobby (drag.js)
+    drag: !!(scene == null ? void 0 : scene.seating) && !!names[seat] && !["Bot", "BBA"].includes(names[seat])
   });
   const textHand = (seat, x, y, width, lh, right, inline = false) => {
     const lines = SUITS.map((s) => ({
@@ -1219,6 +1222,146 @@ function uiReduce(ui, ev) {
   return null;
 }
 const uiAfter = (ui) => ui.tileMenu ? { ...ui, tileMenu: null } : ui;
+const START = 6;
+const EDGE = 48;
+function dropAt(root, x, y, from) {
+  const hit = document.elementFromPoint(x, y);
+  if (!hit || !root.contains(hit)) return null;
+  if (hit.closest(".bg-panel")) return from.lobby ? null : { to: { lobby: true }, el: hit.closest(".bg-panel") };
+  if (!hit.closest(".bg-desk")) return null;
+  let label = hit.closest(".bg-label");
+  if (!label) {
+    const inside = (r) => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+    const tile = [...root.querySelectorAll(".bg-tilebody")].find((t) => inside(t.getBoundingClientRect()));
+    if (!tile) return null;
+    let best = Infinity;
+    for (const l of root.querySelectorAll(".bg-desk .bg-label")) {
+      if (l.dataset.table !== tile.dataset.table) continue;
+      const r = l.getBoundingClientRect();
+      const d = Math.hypot((r.left + r.right) / 2 - x, (r.top + r.bottom) / 2 - y);
+      if (d < best) {
+        best = d;
+        label = l;
+      }
+    }
+  }
+  if (!label) return null;
+  const to = { table: label.dataset.table, seat: label.dataset.seat };
+  return to.table === from.table && to.seat === from.seat ? null : { to, el: label };
+}
+function seatDrag(root, emit) {
+  let drag = null;
+  let eatClick = false;
+  const light = (el2) => {
+    if (drag.lit && drag.lit !== el2) drag.lit.classList.remove("drop");
+    if (el2) el2.classList.add("drop");
+    drag.lit = el2;
+  };
+  const end = () => {
+    if (!drag) return;
+    if (drag.ghost) {
+      light(null);
+      drag.ghost.remove();
+      clearInterval(drag.timer);
+      window.removeEventListener("keydown", onKey, true);
+    }
+    drag = null;
+  };
+  const over = () => {
+    const hit = dropAt(root, drag.x, drag.y, drag.from);
+    light(hit ? hit.el : null);
+    drag.ghost.classList.toggle("ok", !!hit);
+    return hit;
+  };
+  const lift = () => {
+    drag.ghost = document.createElement("div");
+    drag.ghost.className = "bg-ghost";
+    drag.ghost.textContent = drag.name;
+    document.body.append(drag.ghost);
+    try {
+      root.setPointerCapture(drag.id);
+    } catch {
+    }
+    window.addEventListener("keydown", onKey, true);
+    drag.timer = setInterval(() => {
+      const desk = root.querySelector(".bg-desk");
+      if (!desk) return;
+      const r = desk.getBoundingClientRect();
+      if (drag.x < r.left || drag.x > r.right) return;
+      const step = drag.y < r.top + EDGE ? -14 : drag.y > r.bottom - EDGE ? 14 : 0;
+      if (step) {
+        desk.scrollTop += step;
+        over();
+      }
+    }, 30);
+  };
+  const onDown = (e) => {
+    var _a, _b;
+    eatClick = false;
+    if (drag || e.button > 0 || e.isPrimary === false) return;
+    const el2 = (_b = (_a = e.target).closest) == null ? void 0 : _b.call(_a, "[data-drag]");
+    if (!el2) return;
+    const d = el2.dataset;
+    const from = d.drag === "lobby" ? { lobby: d.sub } : { table: d.table, seat: d.seat };
+    drag = { id: e.pointerId, from, name: d.name || "", x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, ghost: null, lit: null };
+  };
+  const onMove = (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    drag.x = e.clientX;
+    drag.y = e.clientY;
+    if (!drag.ghost) {
+      if (Math.hypot(drag.x - drag.x0, drag.y - drag.y0) < START) return;
+      lift();
+    }
+    e.preventDefault();
+    drag.ghost.style.left = `${drag.x}px`;
+    drag.ghost.style.top = `${drag.y}px`;
+    over();
+  };
+  const onUp = (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const hit = drag.ghost ? over() : null;
+    eatClick = !!drag.ghost;
+    const { from } = drag;
+    end();
+    if (hit) emit({ type: "seatmove", from, to: hit.to });
+  };
+  const onCancel = (e) => {
+    if (drag && e.pointerId === drag.id) end();
+  };
+  const onKey = (e) => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      end();
+      eatClick = true;
+    }
+  };
+  const onClick = (e) => {
+    if (eatClick) {
+      eatClick = false;
+      e.stopPropagation();
+      e.preventDefault();
+    }
+  };
+  root.addEventListener("pointerdown", onDown);
+  root.addEventListener("pointermove", onMove);
+  root.addEventListener("pointerup", onUp);
+  root.addEventListener("pointercancel", onCancel);
+  root.addEventListener("click", onClick, true);
+  return () => {
+    end();
+    root.removeEventListener("pointerdown", onDown);
+    root.removeEventListener("pointermove", onMove);
+    root.removeEventListener("pointerup", onUp);
+    root.removeEventListener("pointercancel", onCancel);
+    root.removeEventListener("click", onClick, true);
+  };
+}
+function suitText(e, text) {
+  for (const r of suitRuns(text)) e.append(r.red ? el("span", "rs", null, r.text) : r.text);
+  return e;
+}
 function el(tag, cls, style, text, data) {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
@@ -1245,7 +1388,7 @@ function renderCard(c, cls = "bg-card") {
   return e;
 }
 function renderLabel(it) {
-  const e = el("div", cx("bg-label", "bg-abs", it.vul && "vul", it.active && "active", it.thinking && "thinking", it.alignRight && "right", it.alignCenter && "center", it.help && "help"), box({ x: it.x, y: it.y, h: it.h }, { fontSize: `${it.font}px` }), null, { act: "seat", seat: it.seat, table: it.table });
+  const e = el("div", cx("bg-label", "bg-abs", it.vul && "vul", it.active && "active", it.thinking && "thinking", it.alignRight && "right", it.alignCenter && "center", it.help && "help", it.drag && "drag"), box({ x: it.x, y: it.y, h: it.h }, { fontSize: `${it.font}px` }), null, { act: "seat", seat: it.seat, table: it.table, ...it.drag ? { drag: "seat", name: it.name } : {} });
   e.append(el("span", "seat", null, it.seat));
   if (it.name) e.append(el("span", "name", null, it.name));
   if (it.bot) e.append(el("span", "bot", null, "BOT"));
@@ -1488,7 +1631,7 @@ function renderPanelBlock(b) {
   if (b.type === "callout") return el("div", "callout", null, b.text);
   if (b.type === "text") {
     const d = el("div", "text");
-    b.paragraphs.forEach((para) => d.append(el("p", null, null, para)));
+    b.paragraphs.forEach((para) => d.append(suitText(el("p"), para)));
     return d;
   }
   if (b.type === "notice") return el("div", `notice ${b.tone}`, null, b.text);
@@ -1505,7 +1648,7 @@ function renderPanelBlock(b) {
   }
   if (b.type === "list") {
     const d = el("div", "list");
-    b.lines.forEach((line) => d.append(el("div", "li", null, line)));
+    b.lines.forEach((line) => d.append(suitText(el("div", cx("li", line.lobby && "drag"), null, null, line.lobby ? { drag: "lobby", sub: line.lobby, name: line.name } : null), line.text ?? line)));
     return d;
   }
   if (b.type === "auction") return renderAuctionGrid(b);
@@ -1826,6 +1969,10 @@ function createTable(container, scene, opts = {}) {
   };
   container.addEventListener("click", onClick);
   container.addEventListener("keydown", onKey);
+  const stopDrag = seatDrag(container, (ev) => {
+    var _a;
+    return (_a = opts.on) == null ? void 0 : _a.call(opts, ev);
+  });
   draw();
   return {
     update(next) {
@@ -1838,6 +1985,7 @@ function createTable(container, scene, opts = {}) {
       draw();
     },
     destroy() {
+      stopDrag();
       container.removeEventListener("click", onClick);
       container.removeEventListener("keydown", onKey);
       container.replaceChildren();

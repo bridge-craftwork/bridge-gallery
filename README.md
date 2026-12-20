@@ -124,6 +124,12 @@ auction from the contract chip. Only legal cards are playable on your turn
 (follow suit), with the rest dimmed; declarer also plays dummy's cards. X and
 XX are offered only when they're legal.
 
+On a console scene with `seating: true`, people can be dragged (mouse, touch or
+pen; `src/core/drag.js`): a nameplate to another seat or to the side panel (the
+lobby), or a waiting person (a panel line `{ text, lobby: sub, name }`) to a
+seat. A drop anywhere on a tile goes to the nearest seat. The host gets
+`{ type: 'seatmove', from, to }` and decides what it means.
+
 ```js
 // plain JS
 const t = createTable(el, scene, { layout: 'wide', viewer: 'S', width: 1200, on: (ev) => {
@@ -186,7 +192,8 @@ The teacher's view of every table differs from a player's (Rick, 2026-12-09):
   Against NT · Board 1 of 24"), Next board, Restart deal, the 4-up / Summary
   switch, Watch · Answer · Play, the recording window (🎥 ↗), More, End.
   Everything else sits in the panel's tabs — **Hand** (the PBN narrative for
-  this board), **Lobby**, **Source**, **Rotation** — or in a table's ⋯ menu.
+  this board), **Lobby**, **Source** (with the board script and the
+  hot seat) — or in a table's ⋯ menu.
 - **Each table:** Bid… / Claim, ↺ restart this deal, ↶ undo, and ⋯ for Watch
   full size, **Take over this table** and then **Sync all tables to here** (a
   one-time action; no separate teacher's table), Restart. Tricks are a small L

@@ -170,3 +170,14 @@ describe('par under the double-dummy table', () => {
     expect(ddTable('88aabb9aab2433224332').par).toBeNull()
   })
 })
+
+import { suitRuns } from '../src/core/index.js'
+describe('running text', () => {
+  it('marks ♥ and ♦ to be drawn red', () => {
+    expect(suitRuns('Lead the ♥J, not a ♠ or ♦.')).toEqual([
+      { text: 'Lead the ', red: false }, { text: '♥', red: true }, { text: 'J, not a ♠ or ', red: false }, { text: '♦', red: true }, { text: '.', red: false },
+    ])
+    expect(suitRuns('No suits')).toEqual([{ text: 'No suits', red: false }])
+    expect(suitRuns('')).toEqual([])
+  })
+})
