@@ -9,6 +9,10 @@ export const SYMBOL = { S: '♠', H: '♥', D: '♦', C: '♣', NT: 'NT' }
 export const RED = new Set(['H', 'D'])
 
 export const isRed = (suit) => RED.has(suit)
+/** Running text cut at its ♥ and ♦, which are drawn red: [{ text, red }]. */
+export const suitRuns = (text) =>
+  String(text ?? '').split(/([♥♦]+)/).filter(Boolean).map((t) => ({ text: t, red: /^[♥♦]/.test(t) }))
+
 export const rankLabel = (r) => (r === 'T' ? '10' : r)
 export const cardOf = (suit, rank) => suit + rank
 

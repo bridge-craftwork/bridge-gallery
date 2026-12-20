@@ -5,7 +5,13 @@
 //   import { renderScene } from '@bridge-craftwork/bridge-components/js'
 //   renderScene(el, scene, { layout: 'wide', orientation: 'viewer', viewer: 'W', width: 800 })
 
-import { actionId, buildPlan, box, DEALER_SPOT, eventFrom, fitScale, seatDrag, uiAfter, uiReduce } from '../core/index.js'
+import { actionId, buildPlan, box, DEALER_SPOT, eventFrom, fitScale, seatDrag, suitRuns, uiAfter, uiReduce } from '../core/index.js'
+
+/** Put running text in `e`, its ♥ and ♦ in red. */
+function suitText(e, text) {
+  for (const r of suitRuns(text)) e.append(r.red ? el('span', 'rs', null, r.text) : r.text)
+  return e
+}
 
 function el(tag, cls, style, text, data) {
   const e = document.createElement(tag)
@@ -290,7 +296,7 @@ function renderPanelBlock(b) {
   if (b.type === 'callout') return el('div', 'callout', null, b.text)
   if (b.type === 'text') {
     const d = el('div', 'text')
-    b.paragraphs.forEach((para) => d.append(el('p', null, null, para)))
+    b.paragraphs.forEach((para) => d.append(suitText(el('p'), para)))
     return d
   }
   if (b.type === 'notice') return el('div', `notice ${b.tone}`, null, b.text)
@@ -307,7 +313,7 @@ function renderPanelBlock(b) {
   }
   if (b.type === 'list') {
     const d = el('div', 'list')
-    b.lines.forEach((line) => d.append(el('div', cx('li', line.lobby && 'drag'), null, line.text ?? line, line.lobby ? { drag: 'lobby', sub: line.lobby, name: line.name } : null)))
+    b.lines.forEach((line) => d.append(suitText(el('div', cx('li', line.lobby && 'drag'), null, null, line.lobby ? { drag: 'lobby', sub: line.lobby, name: line.name } : null), line.text ?? line)))
     return d
   }
   if (b.type === 'auction') return renderAuctionGrid(b)

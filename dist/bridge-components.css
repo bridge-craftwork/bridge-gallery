@@ -132,6 +132,7 @@
 .bg-panel > * { flex: none; }
 .bg-panel .text { flex: 1 1 auto; min-height: 0; overflow-y: auto; font-size: 20px; line-height: 1.45; padding-right: 6px; }
 .bg-panel .text p { margin: 0 0 0.7em; }
+.bg-panel .rs { color: var(--bg-red); }
 .bg-panel .text p:last-child { margin-bottom: 0; }
 .bg-panel .callout { background: #e8f1fb; border-left: 4px solid #3b7dd8; color: #1e3f6b; padding: 10px 14px; border-radius: 6px; font-size: 18px; }
 .bg-panel .list { display: grid; gap: 8px; font-size: 18px; }

@@ -4,7 +4,7 @@
       <h3 v-if="b.type === 'title'">{{ b.text }}</h3>
       <div v-else-if="b.type === 'callout'" class="callout">{{ b.text }}</div>
       <div v-else-if="b.type === 'text'" class="text">
-        <p v-for="(para, pi) in b.paragraphs" :key="pi">{{ para }}</p>
+        <p v-for="(para, pi) in b.paragraphs" :key="pi"><SuitText :text="para" /></p>
       </div>
       <div v-else-if="b.type === 'notice'" :class="`notice ${b.tone}`">{{ b.text }}</div>
       <div v-else-if="b.type === 'claim'" class="claimbox">
@@ -19,7 +19,7 @@
         <div v-if="b.error" class="notice error">{{ b.error }}</div>
       </div>
       <div v-else-if="b.type === 'list'" class="list">
-        <div v-for="(line, li) in b.lines" :key="li" :class="cx('li', line.lobby && 'drag')" :data-drag="line.lobby ? 'lobby' : null" :data-sub="line.lobby || null" :data-name="line.lobby ? line.name : null">{{ line.text ?? line }}</div>
+        <div v-for="(line, li) in b.lines" :key="li" :class="cx('li', line.lobby && 'drag')" :data-drag="line.lobby ? 'lobby' : null" :data-sub="line.lobby || null" :data-name="line.lobby ? line.name : null"><SuitText :text="line.text ?? line" /></div>
       </div>
       <AuctionGrid v-else-if="b.type === 'auction'" :g="b" />
       <BiddingBox v-else-if="b.type === 'biddingbox'" :b="b" />
@@ -84,6 +84,7 @@ import { box } from '../core/index.js'
 import AuctionGrid from './AuctionGrid.vue'
 import BiddingBox from './BiddingBox.vue'
 import PollBlock from './PollBlock.vue'
+import SuitText from './SuitText.js'
 const POLL_BLOCKS = new Set(['pollq', 'answered', 'cardpick', 'answerbox', 'planform', 'tally', 'plantally'])
 defineProps({ panel: { type: Object, required: true } })
 const cx = (...p) => p.filter(Boolean).join(' ')
