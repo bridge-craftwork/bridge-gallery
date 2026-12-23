@@ -95,3 +95,20 @@ export function legalCards(hand, current) {
   const follow = all.filter((c) => c[0] === led)
   return follow.length ? follow : all
 }
+
+/**
+ * The play, trick by trick, for a review: one row per finished trick (and the
+ * unfinished one, if any), cards in play order from the leader, with the
+ * winner and the running tricks for each side.
+ * @returns {{ n:number, leader:string, winner:string|null, plays:{seat,card}[], ns:number, ew:number }[]}
+ */
+export function trickRows(contract, played = []) {
+  const p = replay(contract, played)
+  const run = { ns: 0, ew: 0 }
+  const rows = p.completed.map((t, i) => {
+    run[sideOf(t.winner)]++
+    return { n: i + 1, leader: t.leader, winner: t.winner, plays: t.plays, ns: run.ns, ew: run.ew }
+  })
+  if (p.current.plays.length) rows.push({ n: rows.length + 1, leader: p.current.leader, winner: null, plays: p.current.plays, ns: run.ns, ew: run.ew })
+  return rows
+}

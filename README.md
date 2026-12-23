@@ -119,10 +119,30 @@ grid colours your side and theirs and names each seat.
 Clicks become events, the same in both implementations (`src/core/events.js`):
 `card`, `call`, `action` (chrome buttons), `board` (board circles), `mode`
 (Watch / Answer / Play), `watch` (a console table), `seat` (a nameplate). The
-table handles two things itself: choosing a bidding-box level, and opening the
-auction from the contract chip. Only legal cards are playable on your turn
+table handles a few things itself: choosing a bidding-box level, opening the
+auction from the contract chip, the last trick and lighting up a trick in the
+review (both below). Only legal cards are playable on your turn
 (follow suit), with the rest dimmed; declarer also plays dummy's cards. X and
 XX are offered only when they're legal.
+
+**Last trick** (class feedback, 2026-12-22). Once a trick is finished, the
+L-shaped trick counter is a button with a gold **Last trick** tag in its empty
+corner. A tap (no hover needed, so it works on an iPad) shows the last finished
+trick in the centre — its leader ringed gold, its winner ringed green — with a
+"Trick 4: You won · Tap to go back" label; tapping the counter or the label goes
+back, and so does the next card played. The table handles it itself (event
+`{ type: 'lasttrick', value }`, `value` = cards played when it was asked for; the
+view is on while `ui.lastTrick` equals the cards played), so the host needs no
+code. A scene with `lastTrick: false` (the teacher hides the last trick) has no button.
+
+**The review** (stage `review`, with `played`) shows the hands **as dealt**, every
+played card tagged with its trick number (gold = won it, ringed = led it), and the
+panel adds **The play, trick by trick** (block `tricklist`): one row per trick, the
+four cards from the leader on, the winner in green, the tricks each side has so
+far, in a scrolling list beside the double dummy. Tapping a row or a card lights
+that trick up in the hands and the list (the `trick` event, handled inside).
+`reviewDealt: false` keeps the old review (only the cards left, no list);
+`panel.tricks: false` drops just the list.
 
 On a console scene with `seating: true`, people can be dragged (mouse, touch or
 pen; `src/core/drag.js`): a nameplate to another seat or to the side panel (the
@@ -159,9 +179,21 @@ Finesse / End Play, or Ruffs / Finesse / Pitch / Length).
 
 - A student's poll is panel blocks (`pollBlocks`). In Present it floats over the
   teacher's page as a card: a `kind: 'poll'` scene draws just the card, sized to
-  its contents, for the app to place. The declarer's plan comes with its deal:
-  a table scene with dummy and declarer, the lead, and `panel.poll`.
+  its contents, for the app to place. The declarer's plan can also sit beside its
+  deal (a table scene with `panel.poll`), but students need to keep seeing the
+  hand the teacher is presenting, so in class it should be a card too.
+- **The declarer's plan card** (redesigned after the 2026-12-22 class, where nobody
+  finished it in five minutes): numbered steps, every control live at once —
+  ① the goal on a − / + stepper, starting at what the contract needs (3NT: at least
+  9 winners; 4♠: at most 3 losers); ② a − / + stepper per suit, and the total;
+  ③ a grid of suit buttons per technique; ④ Draw trumps first? (suit contracts);
+  then the notes line and one **Send my plan**. Two shapes: `card` (460 wide, for
+  the right of a landscape window) and `strip` (860 wide, two columns, along the
+  bottom of a portrait window). Pass `{ shape }` to `buildPlan` (or set
+  `scene.shape`); the plan's `meta` gives `{ shape, dock: 'right' | 'bottom' }`.
+  Scale it to at most about 40% of the window's width (card) or height (strip).
 - `pollReduce(poll, event)` turns the student's clicks into the answer to send.
+  The answer's shape is unchanged; the goal shown is sent even if left alone.
 - The teacher's side is the console's Poll tab: a line for the question
   (blank for the usual one) with a button per kind, then `tallyBlock(tallyPoll(...))`:
   a bar per answer with who gave it, and who hasn't answered. Show the class sends

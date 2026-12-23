@@ -31,7 +31,7 @@ export function renderCard(c, cls = 'bg-card') {
   const idx = el('div', 'bg-idx', { width: `${c.iw}px`, fontSize: `${c.font}px` })
   idx.append(el('span', 'r', null, c.rank), el('span', 's', null, c.symbol))
   e.append(idx)
-  if (c.tag) e.append(el('span', cx('tag', c.tag.lead && 'lead', c.tag.win && 'win', c.tag.diverged && 'div'), null, String(c.tag.n)))
+  if (c.tag) e.append(el('span', cx('tag', c.tag.lead && 'lead', c.tag.win && 'win', c.tag.diverged && 'div', c.tag.at), c.tag.top != null ? { top: `${c.tag.top}px`, bottom: 'auto' } : null, String(c.tag.n)))
   return e
 }
 
@@ -57,7 +57,7 @@ export function renderBid(it) {
 }
 
 export function renderTrick(it) {
-  const e = el('div', cx('bg-trick', 'bg-abs', it.red && 'red', it.lead && 'lead'), box(it, { fontSize: `${it.font}px`, zIndex: it.z }))
+  const e = el('div', cx('bg-trick', 'bg-abs', it.red && 'red', it.lead && 'lead', it.win && 'win'), box(it, { fontSize: `${it.font}px`, zIndex: it.z }))
   e.append(el('span', 'r', null, it.rank), el('span', 's', null, it.symbol))
   return e
 }
@@ -71,13 +71,15 @@ export function renderBoard(it) {
 }
 
 export function renderCounter(it) {
-  const e = el('div', 'bg-counter bg-abs', box(it, { fontSize: `${it.font}px` }))
+  // once a trick is done the counter is also the "last trick" button
+  const e = el('div', cx('bg-counter', 'bg-abs', it.last && 'tap', it.last?.on && 'on'), box(it, { fontSize: `${it.font}px` }), null, it.last ? { act: 'lasttrick', value: it.value } : null)
   for (const key of ['them', 'us']) {
     const a = it[key]
     const arm = el('div', cx('arm', key, a.reached && 'reached'), box(a, { paddingBottom: `${a.padBottom}px`, ...(a.padLeft ? { paddingLeft: `${a.padLeft}px` } : {}) }))
     arm.append(el('span', 'n', null, String(a.count)), el('span', 'of', null, `of ${a.need}`))
     e.append(arm)
   }
+  if (it.last) e.append(el('span', cx('lt', it.last.on && 'on'), box(it.last, { fontSize: `${it.last.font}px` }), it.last.text))
   return e
 }
 
@@ -175,7 +177,7 @@ const tallyValue = (v) => {
 /** A poll's panel blocks (src/core/poll.js). The twin of src/vue/PollBlock.vue. */
 function renderPollBlock(b) {
   if (b.type === 'pollq') {
-    const d = el('div', 'pollq')
+    const d = el('div', cx('pollq', b.compact && 'compact'))
     d.append(el('div', 'plabel', null, b.label), el('div', 'ptext', null, b.text))
     return d
   }
@@ -209,34 +211,44 @@ function renderPollBlock(b) {
   }
   if (b.type === 'planform') {
     const live = (v) => (b.done ? null : { act: 'plan', value: v })
-    const d = el('div', cx('planform', b.done && 'done'))
-    const goal = el('div', 'pgoal')
-    const line = el('div', 'gline')
-    line.append(document.createTextNode(`${b.goalPre} `), el('b', 'gblank', null, (b.goals.find((g) => g.on) || { n: '__' }).n), document.createTextNode(` ${b.goalPost}`))
-    const opts = el('div', 'gopts')
-    b.goals.forEach((g) => opts.append(el('span', cx('gopt', g.on && 'on'), null, g.n, live(`goal:${g.n}`))))
-    goal.append(line, opts)
-    const counts = el('div', 'pcounts')
+    const stepper = (minus, value, plus, names) => {
+      const st = el('span', 'stepper')
+      const m = el('span', 'sbtn', null, '−', live(minus))
+      const p = el('span', 'sbtn', null, '+', live(plus))
+      if (names) { m.setAttribute('aria-label', names[0]); p.setAttribute('aria-label', names[1]) }
+      st.append(m, el('span', 'sval', null, value), p)
+      return st
+    }
+    const head = (n, text, hint) => {
+      const h = el('div', 'ph')
+      h.append(el('span', 'pnum', null, n), el('span', 'phx', null, text))
+      if (hint) h.append(el('span', 'phint', null, hint))
+      return h
+    }
+    const d = el('div', cx('planform', b.done && 'done', b.strip && 'strip'))
+    const goal = el('div', 'psec pgoal')
+    goal.append(el('span', 'pnum', null, '1'), el('span', 'plbl', null, `${b.goalHead}: ${b.goalPre}`), stepper('goal-', b.goal, 'goal+', ['Lower the goal', 'Raise the goal']), el('span', 'plbl', null, b.goalPost))
+    const counts = el('div', 'psec pcounts')
+    const grid = el('div', 'pgrid')
     for (const c of b.cols) {
-      const col = el('div', 'pcol')
-      col.append(el('span', cx('psym', c.red && 'red'), null, c.symbol), el('span', 'pstep', null, '▲', live(`${c.s}+`)), el('span', 'pn', null, c.n), el('span', 'pstep', null, '▼', live(`${c.s}-`)))
-      counts.append(col)
+      const cell = el('div', 'pcell')
+      cell.append(el('span', cx('psym', c.red && 'red'), null, c.symbol), stepper(`${c.s}-`, c.n, `${c.s}+`))
+      grid.append(cell)
     }
-    const tot = el('div', 'pcol total')
-    tot.append(el('span', 'psym', null, 'Total'), el('span', 'pn', null, b.total))
-    counts.append(tot)
-    const techs = el('div', 'ptechs')
+    const total = el('div', 'ptotal')
+    total.append(document.createTextNode('Total '), el('b', null, null, b.total))
+    counts.append(head('2', b.count), grid, total)
+    const techs = el('div', 'psec ptechs')
+    const tg = el('div', 'ptgrid')
     for (const t of b.techs) {
-      const row = el('div', 'ptech')
-      const suits = el('span', 'tsuits')
-      t.suits.forEach((s) => suits.append(el('span', cx('tsuit', s.red && 'red', s.on && 'on'), null, s.symbol, live(`tech:${t.name}:${s.s}`))))
-      row.append(el('span', 'tname', null, t.name), suits)
-      techs.append(row)
+      tg.append(el('span', 'tname', null, t.name))
+      t.suits.forEach((x) => tg.append(el('span', cx('tsuit', x.red && 'red', x.on && 'on'), null, x.symbol, live(`tech:${t.name}:${x.s}`))))
     }
-    d.append(goal, el('div', 'phead count', null, b.count), counts, el('div', 'phead develop', null, b.develop), techs)
+    techs.append(head('3', b.develop, b.hint), tg)
+    d.append(goal, counts, techs)
     if (b.trumps) {
-      const tr = el('div', 'ptrumps')
-      tr.append(el('span', 'tq', null, 'Draw trumps first?'))
+      const tr = el('div', 'psec ptrumps')
+      tr.append(el('span', 'pnum', null, '4'), el('span', 'tq', null, 'Draw trumps first?'))
       b.trumps.forEach((t) => tr.append(el('span', cx('gopt', t.on && 'on'), null, t.label, live(`trumps:${t.v}`))))
       d.append(tr)
     }
@@ -367,6 +379,30 @@ function renderPanelBlock(b) {
       wrap.append(pl)
     }
     return wrap
+  }
+  if (b.type === 'tricklist') {
+    const d = el('div', 'tricklist')
+    const h = el('div', 'tlhead')
+    h.append(el('b', null, null, b.head), el('span', 'tlsub', null, b.sub))
+    const rows = el('div', 'tlrows')
+    const th = el('div', 'tlrow th')
+    b.cols.forEach((c, ci) => th.append(el('span', ci === 0 ? 'tln' : ci > 4 ? 'tlt' : 'tlc', null, c)))
+    rows.append(th)
+    for (const r of b.rows) {
+      const row = el('div', cx('tlrow', r.focus && 'focus'), null, null, { act: 'trick', n: r.n })
+      row.setAttribute('aria-label', r.tip)
+      row.append(el('span', 'tln', null, r.n))
+      for (const c of r.cards) {
+        const cell = el('span', cx('tlc', c.red && 'red', c.lead && 'lead', c.win && 'win'))
+        if (c.seat) cell.append(el('i', null, null, c.seat))
+        cell.append(document.createTextNode(c.symbol + c.rank))
+        row.append(cell)
+      }
+      row.append(el('span', 'tlt', null, r.ns), el('span', 'tlt', null, r.ew))
+      rows.append(row)
+    }
+    d.append(h, rows)
+    return d
   }
   if (b.type === 'options') {
     const d = el('div', cx('options', b.planned && 'planned'))
@@ -517,6 +553,11 @@ const ITEM = {
   label: renderLabel,
   bid: renderBid,
   trick: renderTrick,
+  lastlabel: (it) => {
+    const e = el('div', 'bg-lastlabel bg-abs', box(it, { fontSize: `${it.font}px`, zIndex: it.z }), null, { act: 'lasttrick', value: it.value })
+    e.append(el('b', null, null, it.title), el('span', null, null, it.sub))
+    return e
+  },
   board: renderBoard,
   counter: renderCounter,
   chip: renderChip,

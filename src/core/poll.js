@@ -21,7 +21,9 @@
 // An answer is a call ('2H', 'P', 'X'), a card ('SQ'), a string, or a plan
 // { goal, counts: { S, H, D, C }, tech: { Finesse: ['H'], … }, trumps, notes }:
 // `trumps` (a suit contract: draw trumps first? true / false / null) and
-// `notes` (a line of the student's own words, '' for none).
+// `notes` (a line of the student's own words, '' for none). A plan's form
+// starts with the goal the contract needs (planStart), so the goal is sent
+// even when the student leaves it alone.
 //
 // Only the latest poll matters: a new one replaces it, results and all.
 
@@ -55,18 +57,41 @@ export function planWords(contract) {
 const emptyPlan = () => ({ goal: null, counts: { S: null, H: null, D: null, C: null }, tech: {}, trumps: null, notes: '' })
 
 /**
- * The plan form's clicks: 'goal:9', 'S+', 'S-', 'tech:Finesse:H' (a toggle),
- * 'trumps:yes' / 'trumps:no' (a toggle).
- * Returns the new draft.
+ * The goal a plan starts with: what the contract needs (3NT: at least 9
+ * winners; 4♠: at most 3 losers). Without a level, the usual game.
  */
-export function planReduce(draft, value) {
+export function defaultGoal(contract) {
+  const w = planWords(contract)
+  const lvl = Number(contract?.level)
+  if (lvl >= 1 && lvl <= 7) return w.nt ? lvl + 6 : 7 - lvl
+  return w.nt ? 9 : 3
+}
+
+/** A new plan for a poll: blank counts, the goal the contract needs. */
+export function planStart(poll) {
+  return { ...emptyPlan(), goal: defaultGoal(poll?.contract) }
+}
+
+/**
+ * The plan form's clicks: 'goal+' / 'goal-' (the goal's stepper), 'goal:9'
+ * (set it; the same value again clears it), 'S+', 'S-' (a suit's count),
+ * 'tech:Finesse:H' (a toggle), 'trumps:yes' / 'trumps:no' (a toggle).
+ * `contract` (optional) keeps the goal in range and starts it where the
+ * contract needs. Returns the new draft.
+ */
+export function planReduce(draft, value, contract = null) {
   const d = draft
     ? { goal: draft.goal ?? null, counts: { ...emptyPlan().counts, ...draft.counts }, tech: { ...(draft.tech || {}) }, trumps: draft.trumps ?? null, notes: draft.notes || '' }
     : emptyPlan()
   const v = String(value)
   let m
   if ((m = /^goal:(\d+)$/.exec(v))) d.goal = d.goal === Number(m[1]) ? null : Number(m[1])
-  else if ((m = /^([SHDC])([+-])$/.exec(v))) {
+  else if ((m = /^goal([+-])$/.exec(v))) {
+    const goals = planWords(contract).goals
+    const lo = contract ? goals[0] : 0
+    const hi = contract ? goals[goals.length - 1] : 13
+    d.goal = d.goal == null ? defaultGoal(contract) : Math.max(lo, Math.min(hi, d.goal + (m[1] === '+' ? 1 : -1)))
+  } else if ((m = /^([SHDC])([+-])$/.exec(v))) {
     const n = d.counts[m[1]]
     d.counts[m[1]] = m[2] === '+' ? Math.min(13, (n ?? 0) + 1) : n == null || n === 0 ? 0 : n - 1
   } else if ((m = /^tech:([A-Za-z ]+):([SHDC])$/.exec(v))) {
@@ -104,10 +129,10 @@ export function pollReduce(poll, ev) {
     const t = String(ev.text || '').trim().slice(0, 200)
     return t ? answered(poll, t) : null
   }
-  if (poll.kind === 'plan' && ev.type === 'plan') return { poll: { ...poll, draft: planReduce(poll.draft, ev.value) } }
+  if (poll.kind === 'plan' && ev.type === 'plan') return { poll: { ...poll, draft: planReduce(poll.draft || planStart(poll), ev.value, poll.contract) } }
   if (poll.kind === 'plan' && ev.id === 'poll-send' && (ev.type === 'action' || ev.type === 'send')) {
-    // the Send beside the notes line carries what was typed there
-    const plan = planReduce(poll.draft, '')
+    // the Send beside the notes line carries what was typed there; the goal shown is the goal sent
+    const plan = planReduce(poll.draft || planStart(poll), '')
     if (ev.type === 'send') plan.notes = String(ev.text || '').trim().slice(0, 200)
     return answered(poll, plan)
   }
@@ -236,14 +261,16 @@ export function tallyBlock(poll, t, { head = null } = {}) {
  * (or the answer sent, with Change), then the class's answers if the teacher
  * has shown them.
  */
-export function pollBlocks(poll, { level = null } = {}) {
+export function pollBlocks(poll, { level = null, shape = 'card' } = {}) {
   const blocks = []
   const kind = poll.kind
   const sent = poll.answer != null && !poll.editing
-  blocks.push({ type: 'pollq', label: 'Your teacher asks', text: poll.question || POLL_QUESTION[kind] })
+  const strip = shape === 'strip'
+  // the plan keeps its question to a line or two: the form is what needs the room
+  blocks.push({ type: 'pollq', label: 'Your teacher asks', text: poll.question || POLL_QUESTION[kind], compact: kind === 'plan' })
   if (sent) {
     blocks.push({ type: 'answered', label: 'Your answer', text: kind === 'plan' ? 'Sent' : answerText(kind, poll.answer), red: answerRed(kind, poll.answer), change: poll.results ? null : 'Change' })
-    if (kind === 'plan') blocks.push(planForm(poll, poll.answer, true))
+    if (kind === 'plan') blocks.push(planForm(poll, poll.answer, true, strip))
   } else if (kind === 'bid') {
     const auction = poll.auction || []
     const b = biddingBoxState(auction, poll.dealer || 'N', level)
@@ -255,7 +282,7 @@ export function pollBlocks(poll, { level = null } = {}) {
   } else if (kind === 'text') {
     blocks.push({ type: 'answerbox', value: poll.answer || '', reset: String(poll.id ?? ''), placeholder: 'Your answer', max: 200, buttons: [{ id: 'poll-send', label: 'Send', style: 'primary' }] })
   } else if (kind === 'plan') {
-    blocks.push(planForm(poll, poll.draft, false))
+    blocks.push(planForm(poll, poll.draft || planStart(poll), false, strip))
     // the notes line, with the Send that carries it
     blocks.push({ type: 'answerbox', name: 'notes', value: poll.draft?.notes || '', reset: `${poll.id ?? ''}:${poll.editing ? 'edit' : 'new'}`, placeholder: 'Notes (optional)', max: 200, buttons: [{ id: 'poll-send', label: 'Send my plan', style: 'primary' }] })
   }
@@ -275,15 +302,26 @@ function cardPick(poll) {
   }
 }
 
-/** The declarer's-plan form: goal, a count per suit and the total, and the techniques by suit. */
-function planForm(poll, value, done) {
+/**
+ * The declarer's-plan form (redesigned after the 2026-12-22 class: nobody
+ * finished it in five minutes). Every field is live at once, in order, with
+ * big controls and no "click here first" step:
+ *   1 the goal, a − / + stepper starting at what the contract needs
+ *   2 a count per suit, − / + steppers (blank until touched), and the total
+ *   3 the techniques, a grid of suit buttons per technique (tap any)
+ *   4 a suit contract: draw trumps first? Yes / No
+ * then the notes line and one Send (the `answerbox` block after it).
+ * `strip` lays it out in two columns, for a strip along the bottom.
+ */
+function planForm(poll, value, done, strip = false) {
   const w = planWords(poll.contract)
   const p = value || emptyPlan()
+  const pre = w.goalPre.replace(/^Goal: /, '')
   return {
-    type: 'planform', done,
-    goalPre: w.goalPre, goalPost: w.goalPost,
-    goals: w.goals.map((n) => ({ n: String(n), on: p.goal === n })),
-    count: w.count, develop: w.develop,
+    type: 'planform', done, strip,
+    goalHead: 'Goal', goalPre: pre, goalPost: w.goalPost, goal: p.goal == null ? '–' : String(p.goal),
+    count: w.nt ? 'Count your sure winners' : 'Count your losers', develop: w.nt ? 'How will you make more?' : 'How will you lose fewer?',
+    hint: done ? '' : 'tap all you plan to use',
     cols: SUITS.map((s) => ({ s, symbol: SYMBOL[s], red: isRed(s), n: p.counts?.[s] == null ? '–' : String(p.counts[s]) })),
     total: planTotal(p) == null ? '–' : String(planTotal(p)),
     techs: w.techniques.map((t) => ({ name: t, suits: SUITS.map((s) => ({ s, symbol: SYMBOL[s], red: isRed(s), on: (p.tech?.[t] || []).includes(s) })) })),
@@ -296,12 +334,16 @@ function planForm(poll, value, done) {
 // ---- the poll card: the student's poll floating over the teacher's page
 
 const CARD_W = 460
+// the declarer's plan as a strip along the bottom (a portrait window)
+const STRIP_W = 860
 // block heights, for sizing the card (the panel scrolls if a guess is short)
 const H = { pad: 44, gap: 18, biddingbox: 190, cardpick: 4 * 52 + 3 * 8, answerbox: 54, answered: 64, buttons: 40 }
-function estimate(b) {
+function estimate(b, w = CARD_W) {
+  if (b.type === 'pollq' && b.compact) return 26 + 25 * Math.max(1, Math.ceil(b.text.length / ((w - 70) / 11)))
   if (b.type === 'pollq') return 40 + 31 * Math.max(1, Math.ceil(b.text.length / 28))
   if (b.type === 'cardpick') return b.rows.length * (b.hand ? 64 : 52) + (b.rows.length - 1) * 8
-  if (b.type === 'planform') return 440 + (b.trumps ? 48 : 0) + (b.notes ? 30 : 0)
+  if (b.type === 'planform' && b.strip) return Math.max(54 + 8 + 168 + (b.trumps ? 56 : 0), 190) + (b.notes ? 38 : 0)
+  if (b.type === 'planform') return 54 + 168 + 190 + (b.trumps ? 56 : 0) + 3 * 8 + (b.notes ? 38 : 0)
   if (b.type === 'tally') return 60 + b.rows.length * 46 + (b.waiting ? 26 : 0)
   if (b.type === 'plantally') return 300 + b.tech.length * 30 + (b.trumps && b.trumps.length ? 34 : 0) + (b.notes.length ? 40 + b.notes.length * 30 : 0)
   return H[b.type] || 40
@@ -315,19 +357,23 @@ function estimate(b) {
  */
 export function buildPollPlan(scene, opts = {}) {
   const ui = opts.ui || {}
-  const blocks = pollBlocks(scene.poll, { level: ui.level })
-  const h = Math.min(900, H.pad + blocks.reduce((k, b) => k + estimate(b), 0) + H.gap * (blocks.length - 1))
-  if (!scene.backdrop || !opts.layout) {
-    return { canvas: { w: CARD_W, h }, items: [], panel: { x: 0, y: 0, w: CARD_W, h, side: 'card', floating: true, blocks }, meta: { stage: 'poll' } }
+  const L = opts.layout ? LAYOUTS[opts.layout] : null
+  const tall = !!L && L.h > L.w
+  // the declarer's plan: a card docked at the side, or (a portrait window) a strip along the bottom
+  const shape = scene.poll?.kind === 'plan' ? (opts.shape || scene.shape || (scene.backdrop && tall ? 'strip' : 'card')) : 'card'
+  const W = shape === 'strip' ? STRIP_W : CARD_W
+  const dock = shape === 'strip' ? 'bottom' : 'right'
+  const blocks = pollBlocks(scene.poll, { level: ui.level, shape })
+  const h = Math.min(900, H.pad + blocks.reduce((k, b) => k + estimate(b, W), 0) + H.gap * (blocks.length - 1))
+  if (!scene.backdrop || !L) {
+    return { canvas: { w: W, h }, items: [], panel: { x: 0, y: 0, w: W, h, side: 'card', floating: true, blocks }, meta: { stage: 'poll', shape, dock } }
   }
-  const L = LAYOUTS[opts.layout]
   const items = []
   const m = 24
-  const tall = L.h > L.w
   const pageH = tall ? L.h - h - 3 * m : L.h - 2 * m
-  const pageW = tall ? L.w - 2 * m : Math.min(L.w - CARD_W - 3 * m, Math.round(pageH * 1.33))
+  const pageW = tall ? L.w - 2 * m : Math.min(L.w - W - 3 * m, Math.round(pageH * 1.33))
   items.push({ type: 'page', x: 0, y: 0, w: L.w, h: L.h, sheet: { x: m, y: m, w: pageW, h: pageH }, title: scene.backdrop.title || '', lines: scene.backdrop.lines || [] })
-  const px = tall ? Math.round((L.w - CARD_W) / 2) : L.w - CARD_W - m
+  const px = tall ? Math.round((L.w - W) / 2) : L.w - W - m
   const py = tall ? L.h - h - m : Math.max(m, L.h - h - m)
-  return { canvas: { w: L.w, h: L.h }, items, panel: { x: px, y: py, w: CARD_W, h: Math.min(h, L.h - 2 * m), side: 'card', floating: true, blocks }, meta: { stage: 'poll' } }
+  return { canvas: { w: L.w, h: L.h }, items, panel: { x: px, y: py, w: W, h: Math.min(h, L.h - 2 * m), side: 'card', floating: true, blocks }, meta: { stage: 'poll', shape, dock } }
 }

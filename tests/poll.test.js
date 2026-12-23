@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildPlan, planReduce, planTotal, planWords, pollBlocks, pollReduce, tallyPoll, tallyBlock } from '../src/core/index.js'
+import { buildPlan, defaultGoal, planReduce, planStart, planTotal, planWords, pollBlocks, pollReduce, tallyPoll, tallyBlock } from '../src/core/index.js'
 
 describe('polls', () => {
   it('a bid poll answers on the first call, and Change opens it again', () => {
@@ -83,5 +83,46 @@ describe('polls', () => {
     expect(plan.items).toEqual([])
     expect(plan.panel).toMatchObject({ x: 0, y: 0, w: 460, floating: true })
     expect(plan.canvas).toEqual({ w: 460, h: plan.panel.h })
+  })
+  it('the plan starts at the goal the contract needs, and the goal steps within range', () => {
+    expect(defaultGoal({ level: 3, strain: 'NT' })).toBe(9)
+    expect(defaultGoal({ level: 4, strain: 'S' })).toBe(3)
+    expect(defaultGoal({ strain: 'suit' })).toBe(3)
+    expect(defaultGoal(null)).toBe(9)
+    const nt = { id: 9, kind: 'plan', contract: { level: 6, strain: 'NT' } }
+    expect(planStart(nt).goal).toBe(12)
+    // every control is live from the start: no "choose the goal first"
+    const form = pollBlocks(nt).find((b) => b.type === 'planform')
+    expect(form).toMatchObject({ goal: '12', goalPre: 'at least', goalPost: 'winners', total: '–' })
+    let p = pollReduce(nt, { type: 'plan', value: 'goal+' }).poll
+    expect(p.draft.goal).toBe(13)
+    p = pollReduce(p, { type: 'plan', value: 'goal+' }).poll
+    expect(p.draft.goal).toBe(13)
+    p = pollReduce(p, { type: 'plan', value: 'S+' }).poll
+    expect(p.draft.counts.S).toBe(1)
+    const suit = { id: 10, kind: 'plan', contract: { level: 4, strain: 'H' } }
+    expect(planReduce(planStart(suit), 'goal-', suit.contract).goal).toBe(2)
+    expect(planReduce({ goal: 0 }, 'goal-', suit.contract).goal).toBe(0)
+    // the old click still works
+    expect(planReduce(null, 'goal:9').goal).toBe(9)
+  })
+  it('sending an untouched plan sends the goal shown, in the same answer shape as before', () => {
+    const r = pollReduce({ id: 11, kind: 'plan', contract: { level: 3, strain: 'NT' } }, { type: 'send', id: 'poll-send', text: '' })
+    expect(r.send).toEqual({ goal: 9, counts: { S: null, H: null, D: null, C: null }, tech: {}, trumps: null, notes: '' })
+  })
+  it('the plan card is a side card, or a strip along the bottom of a portrait window', () => {
+    const poll = { id: 12, kind: 'plan', contract: { level: 4, strain: 'S' } }
+    const card = buildPlan({ kind: 'poll', poll })
+    expect(card.canvas.w).toBe(460)
+    expect(card.meta).toMatchObject({ shape: 'card', dock: 'right' })
+    const strip = buildPlan({ kind: 'poll', poll }, { shape: 'strip' })
+    expect(strip.canvas.w).toBe(860)
+    expect(strip.meta).toMatchObject({ shape: 'strip', dock: 'bottom' })
+    expect(strip.panel.blocks.find((b) => b.type === 'planform').strip).toBe(true)
+    // at most ~40% of a portrait window's height, and of a landscape window's width
+    expect(buildPlan({ kind: 'poll', poll, backdrop: { title: '' } }, { layout: 'tall' }).panel.h).toBeLessThanOrEqual(1200 * 0.4)
+    expect(card.canvas.w).toBeLessThanOrEqual(1600 * 0.4)
+    // other polls are unchanged
+    expect(buildPlan({ kind: 'poll', poll: { kind: 'text' } }, { shape: 'strip' }).canvas.w).toBe(460)
   })
 })

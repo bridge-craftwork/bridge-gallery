@@ -468,37 +468,48 @@
 .bg-panel .cpsuit { font-size: 30px; text-align: center; line-height: 1; }
 .bg-panel .cpsuit.red, .bg-panel .cpc.red { color: var(--bg-red); }
 .bg-panel .cpc { display: grid; place-items: center; height: 52px; background: #fff; border: 1px solid #d6d2c4; border-radius: 7px; font-family: var(--bg-font-card); font-weight: 700; font-size: 24px; cursor: pointer; }
-.bg-panel .cpc:hover, .bg-panel .gopt:hover, .bg-panel .pstep:hover, .bg-panel .tsuit:hover { box-shadow: 0 0 0 2px rgb(31 122 79 / 0.35); }
+.bg-panel .cpc:hover, .bg-panel .gopt:hover, .bg-panel .sbtn:hover, .bg-panel .tsuit:hover { box-shadow: 0 0 0 2px rgb(31 122 79 / 0.35); }
 
-/* the declarer's-plan form, after the pbn-to-pdf sheet: blue counts, green techniques */
-.bg-panel .planform { display: grid; gap: 8px; }
-.bg-panel .pgoal { display: grid; gap: 6px; }
-.bg-panel .pgoal .gline { font-size: 19px; }
-.bg-panel .pgoal .gblank { display: inline-block; min-width: 2em; text-align: center; border-bottom: 2px solid var(--bg-panel-ink); }
-.bg-panel .gopts { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
-.bg-panel .gopt { display: grid; place-items: center; height: 40px; background: #fff; border: 1px solid #d6d2c4; border-radius: 7px; font-size: 19px; font-weight: 700; cursor: pointer; }
+/* the declarer's-plan form (redesigned 2026-12-22): numbered steps, every control live at once,
+   − / + steppers and big suit buttons; blue = counting, green = techniques, after the pbn-to-pdf sheet */
+.bg-panel .planform { display: grid; gap: 8px; align-content: start; }
+.bg-panel .planform .psec { border-radius: 10px; padding: 6px 8px; }
+.bg-panel .planform .pnum { display: inline-grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 50%; background: #2457a6; color: #fff; font-size: 15px; font-weight: 800; }
+.bg-panel .planform .ph { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 800; }
+.bg-panel .planform .phint { margin-left: auto; font-size: 13px; font-weight: 600; color: var(--bg-panel-muted); }
+.bg-panel .planform .pgoal { display: flex; align-items: center; gap: 8px; background: #fff4e0; font-size: 18px; font-weight: 700; }
+.bg-panel .planform .pcounts { display: grid; gap: 6px; background: #e3ecf7; }
+.bg-panel .planform .pgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.bg-panel .planform .pcell { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 3px 6px 3px 10px; background: #fff; border: 1px solid #c3d3e6; border-radius: 8px; }
+.bg-panel .planform .ptotal { text-align: right; font-size: 16px; font-weight: 700; padding-right: 4px; }
+.bg-panel .planform .ptotal b { font-family: var(--bg-font-card); font-size: 22px; margin-left: 4px; }
+.bg-panel .stepper { display: inline-flex; align-items: center; gap: 4px; }
+.bg-panel .sbtn { display: grid; place-items: center; width: 44px; height: 40px; border-radius: 8px; background: #1f7a4f; color: #fff; font-size: 26px; font-weight: 800; line-height: 1; cursor: pointer; user-select: none; }
+.bg-panel .sval { min-width: 36px; text-align: center; font-family: var(--bg-font-card); font-weight: 700; font-size: 30px; line-height: 1; }
+.bg-panel .planform.done .sbtn { visibility: hidden; }
+.bg-panel .planform .ptechs { display: grid; gap: 4px; background: #e6f1e4; }
+.bg-panel .ptgrid { display: grid; grid-template-columns: 1fr repeat(4, 50px); gap: 4px; align-items: center; }
+.bg-panel .ptgrid .tname { font-size: 16px; font-weight: 700; }
+.bg-panel .gopt { display: grid; place-items: center; height: 42px; background: #fff; border: 1px solid #b9c2bb; border-radius: 8px; font-size: 19px; font-weight: 700; cursor: pointer; }
 .bg-panel .gopt.on { background: #1f7a4f; border-color: #1f7a4f; color: #fff; }
 .bg-panel .phead { padding: 5px 10px; border: 1px solid #8fa4b8; border-radius: 6px; text-align: center; font-size: 18px; font-weight: 700; }
 .bg-panel .phead.count { background: #b4cbe5; }
 .bg-panel .phead.develop { background: #c2dcc0; border-color: #91b08e; }
-.bg-panel .pcounts { display: grid; grid-template-columns: repeat(4, 1fr) 1.2fr; gap: 4px; }
-.bg-panel .pcol { display: grid; justify-items: center; gap: 2px; padding: 4px 0; background: #fff; border: 1px solid var(--bg-panel-line); border-radius: 8px; }
 .bg-panel .psym { font-size: 26px; line-height: 1.1; }
 .bg-panel .psym.red { color: var(--bg-red); }
-.bg-panel .pcol.total .psym { font-size: 17px; font-weight: 700; padding-top: 5px; }
-.bg-panel .pstep { display: grid; place-items: center; width: 52px; height: 30px; border-radius: 7px; background: #eef1ec; border: 1px solid #d6dbd4; font-size: 14px; color: #3d4a43; cursor: pointer; }
-.bg-panel .planform.done .pstep { visibility: hidden; }
-.bg-panel .pn { font-family: var(--bg-font-card); font-weight: 700; font-size: 34px; line-height: 1; }
-.bg-panel .pcol.total .pn { margin-top: 32px; }
-.bg-panel .ptechs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
-.bg-panel .ptech { display: grid; gap: 4px; padding: 6px 8px; background: #fff; border: 1px solid var(--bg-panel-line); border-radius: 8px; }
-.bg-panel .ptech .tname { font-size: 16px; font-weight: 700; }
-.bg-panel .tsuits { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; }
-.bg-panel .tsuit { display: grid; place-items: center; height: 34px; border: 1px solid #d6d2c4; border-radius: 6px; background: #fbfbf8; font-size: 20px; cursor: pointer; }
+.bg-panel .tsuit { display: grid; place-items: center; height: 38px; border: 1px solid #b9c2bb; border-radius: 8px; background: #fff; font-size: 22px; cursor: pointer; }
 .bg-panel .tsuit.red { color: var(--bg-red); }
-.bg-panel .tsuit.on { background: #2f7a3d; border-color: #2f7a3d; color: #fff; }
-.bg-panel .ptrumps { display: grid; grid-template-columns: 1fr 80px 80px; align-items: center; gap: 6px; }
-.bg-panel .ptrumps .tq { font-size: 18px; font-weight: 700; }
+.bg-panel .tsuit.on { background: #2f7a3d; border-color: #2f7a3d; color: #fff; box-shadow: inset 0 0 0 2px #fff; }
+.bg-panel .planform .ptrumps { display: grid; grid-template-columns: auto 1fr 76px 76px; align-items: center; gap: 8px; background: #f1ead6; }
+.bg-panel .ptrumps .tq { font-size: 17px; font-weight: 800; }
+/* a strip along the bottom: goal and counts on the left, the techniques on the right */
+.bg-panel .planform.strip { grid-template-columns: 1fr 1fr; column-gap: 12px; }
+.bg-panel .planform.strip .pgoal, .bg-panel .planform.strip .pcounts, .bg-panel .planform.strip .ptrumps { grid-column: 1; }
+.bg-panel .planform.strip .ptechs { grid-column: 2; grid-row: 1 / span 3; align-content: start; }
+.bg-panel .planform.strip .pnotes { grid-column: 1 / -1; }
+.bg-panel .pollq.compact { padding: 6px 12px; }
+.bg-panel .pollq.compact .plabel { font-size: 12px; }
+.bg-panel .pollq.compact .ptext { font-size: 19px; }
 .bg-panel .pnotes { padding: 6px 10px; background: #fff; border: 1px solid var(--bg-panel-line); border-radius: 8px; font-size: 17px; overflow-wrap: anywhere; }
 .bg-panel .phead.notes { background: #f1ead6; border-color: #d6c99f; }
 .bg-panel .ptnote { display: grid; padding: 3px 0; font-size: 17px; }
@@ -554,3 +565,45 @@
   background: #10261a; color: #eef4f0; opacity: 0.75; box-shadow: 0 6px 18px rgb(0 0 0 / 0.35);
 }
 .bg-ghost.ok { opacity: 1; background: var(--bg-accent, #2fa86a); }
+
+/* ---- last trick (2026-12-22 class feedback): the trick counter is a button once a trick is done */
+.bg-counter.tap { cursor: pointer; }
+.bg-counter .lt {
+  position: absolute; display: grid; place-items: center; text-align: center; line-height: 1.05;
+  font-family: var(--bg-font); font-weight: 800; color: #2a1e00; background: var(--bg-gold);
+  border-radius: 8px; box-shadow: 0 2px 5px rgb(0 0 0 / 0.35);
+}
+.bg-counter .lt.on { background: #fff; color: #1f5a3a; box-shadow: 0 0 0 3px var(--bg-gold); }
+.bg-counter.tap:hover .lt { filter: brightness(1.08); }
+.bg-trick.win { box-shadow: 0 0 0 4px #3fd17f, 0 2px 6px rgb(0 0 0 / 0.35); }
+.bg-lastlabel {
+  display: flex; flex-direction: column; justify-content: center; gap: 0.15em; padding: 0 0.7em; cursor: pointer; overflow: hidden;
+  background: rgb(255 255 255 / 0.96); color: #1f3b2d; border-radius: 12px; line-height: 1.15;
+  box-shadow: 0 0 0 3px var(--bg-gold), 0 4px 12px rgb(0 0 0 / 0.4);
+}
+.bg-lastlabel b { font-weight: 800; }
+.bg-lastlabel span { font-size: 0.85em; font-weight: 700; color: #1f7a4f; text-decoration: underline; }
+/* the review's hands as dealt: the trick number sits in the card's visible index strip */
+.bg-card .tag.idx, .bg-mini .tag.idx { left: 6%; transform: none; bottom: 5%; font-size: 15px; }
+.bg-mini .tag.idx { font-size: 12px; }
+.bg-card[data-act="trick"], .bg-mini[data-act="trick"] { cursor: pointer; }
+
+/* the play trick by trick (review panel): a row per trick, leader first; gold ring = led, green = won */
+.bg-panel .tricklist { flex: 1 1 auto; min-height: 150px; display: flex; flex-direction: column; gap: 6px; }
+.bg-panel .tricklist .tlhead { display: grid; gap: 1px; }
+.bg-panel .tricklist .tlhead b { font-size: 18px; }
+.bg-panel .tricklist .tlsub { font-size: 14px; color: var(--bg-panel-muted); }
+.bg-panel .tlrows { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 3px; overflow-y: auto; padding: 3px 4px 3px 3px; background: #fff; border: 1px solid var(--bg-panel-line); border-radius: 8px; }
+.bg-panel .tlrow { flex: none; display: grid; grid-template-columns: 28px repeat(4, 1fr) 34px 34px; align-items: center; gap: 4px; padding: 2px 2px; border-radius: 6px; cursor: pointer; }
+.bg-panel .tlrow.th { cursor: default; font-size: 13px; font-weight: 700; color: var(--bg-panel-muted); }
+.bg-panel .tlrow:not(.th):nth-child(even) { background: #f6f7f4; }
+.bg-panel .tlrow.focus { background: #fff1c9 !important; box-shadow: inset 0 0 0 2px var(--bg-gold); }
+.bg-panel .tlrow:not(.th):hover { box-shadow: inset 0 0 0 2px rgb(31 122 79 / 0.35); }
+.bg-panel .tln { font-size: 15px; font-weight: 800; color: var(--bg-panel-muted); text-align: right; padding-right: 2px; }
+.bg-panel .tlt { font-family: var(--bg-font-card); font-weight: 700; font-size: 20px; text-align: center; }
+.bg-panel .tlc { display: flex; align-items: baseline; justify-content: center; gap: 2px; height: 32px; line-height: 32px; border-radius: 6px; border: 1px solid transparent; font-family: var(--bg-font-card); font-weight: 700; font-size: 22px; white-space: nowrap; }
+.bg-panel .tlc.red { color: var(--bg-red); }
+.bg-panel .tlc i { font-family: var(--bg-font); font-style: normal; font-size: 12px; font-weight: 700; color: var(--bg-panel-muted); margin-right: 2px; }
+.bg-panel .tlc.lead { border-color: var(--bg-gold); box-shadow: inset 0 0 0 1px var(--bg-gold); }
+.bg-panel .tlc.win { background: #dff3e6; border-color: #1f7a4f; }
+.bg-panel .tlrow.th .tlc, .bg-panel .tlrow.th .tlt, .bg-panel .tlrow.th .tln { font-family: var(--bg-font); font-size: 13px; font-weight: 700; height: auto; line-height: 1.3; color: var(--bg-panel-muted); }

@@ -1,5 +1,5 @@
 <template>
-  <div v-if="b.type === 'pollq'" class="pollq">
+  <div v-if="b.type === 'pollq'" :class="cx('pollq', b.compact && 'compact')">
     <div class="plabel">{{ b.label }}</div>
     <div class="ptext">{{ b.text }}</div>
   </div>
@@ -18,36 +18,49 @@
     <AnswerInput :key="b.reset || ''" :value="b.value || ''" :placeholder="b.placeholder || ''" :max="b.max || 200" :name="b.name || 'answer'" />
     <span v-for="x in b.buttons" :key="x.id" :class="`btn ${x.style || 'plain'}`" data-act="send" :data-id="x.id">{{ x.label }}</span>
   </div>
-  <div v-else-if="b.type === 'planform'" :class="cx('planform', b.done && 'done')">
-    <div class="pgoal">
-      <div class="gline">{{ b.goalPre }} <b class="gblank">{{ goalOf(b) }}</b> {{ b.goalPost }}</div>
-      <div class="gopts">
-        <span v-for="g in b.goals" :key="g.n" :class="cx('gopt', g.on && 'on')" :data-act="b.done ? null : 'plan'" :data-value="b.done ? null : `goal:${g.n}`">{{ g.n }}</span>
+  <div v-else-if="b.type === 'planform'" :class="cx('planform', b.done && 'done', b.strip && 'strip')">
+    <div class="psec pgoal">
+      <span class="pnum">1</span>
+      <span class="plbl">{{ b.goalHead }}: {{ b.goalPre }}</span>
+      <span class="stepper">
+        <span class="sbtn" :data-act="b.done ? null : 'plan'" :data-value="b.done ? null : 'goal-'" aria-label="Lower the goal">−</span>
+        <span class="sval">{{ b.goal }}</span>
+        <span class="sbtn" :data-act="b.done ? null : 'plan'" :data-value="b.done ? null : 'goal+'" aria-label="Raise the goal">+</span>
+      </span>
+      <span class="plbl">{{ b.goalPost }}</span>
+    </div>
+    <div class="psec pcounts">
+      <div class="ph">
+        <span class="pnum">2</span>
+        <span class="phx">{{ b.count }}</span>
+      </div>
+      <div class="pgrid">
+        <div v-for="c in b.cols" :key="c.s" class="pcell">
+          <span :class="cx('psym', c.red && 'red')">{{ c.symbol }}</span>
+          <span class="stepper">
+            <span class="sbtn" :data-act="b.done ? null : 'plan'" :data-value="b.done ? null : `${c.s}-`">−</span>
+            <span class="sval">{{ c.n }}</span>
+            <span class="sbtn" :data-act="b.done ? null : 'plan'" :data-value="b.done ? null : `${c.s}+`">+</span>
+          </span>
+        </div>
+      </div>
+      <div class="ptotal">Total <b>{{ b.total }}</b></div>
+    </div>
+    <div class="psec ptechs">
+      <div class="ph">
+        <span class="pnum">3</span>
+        <span class="phx">{{ b.develop }}</span>
+        <span v-if="b.hint" class="phint">{{ b.hint }}</span>
+      </div>
+      <div class="ptgrid">
+        <template v-for="t in b.techs" :key="t.name">
+          <span class="tname">{{ t.name }}</span>
+          <span v-for="x in t.suits" :key="x.s" :class="cx('tsuit', x.red && 'red', x.on && 'on')" :data-act="b.done ? null : 'plan'" :data-value="b.done ? null : `tech:${t.name}:${x.s}`">{{ x.symbol }}</span>
+        </template>
       </div>
     </div>
-    <div class="phead count">{{ b.count }}</div>
-    <div class="pcounts">
-      <div v-for="c in b.cols" :key="c.s" class="pcol">
-        <span :class="cx('psym', c.red && 'red')">{{ c.symbol }}</span>
-        <span class="pstep" :data-act="b.done ? null : 'plan'" :data-value="b.done ? null : `${c.s}+`">▲</span>
-        <span class="pn">{{ c.n }}</span>
-        <span class="pstep" :data-act="b.done ? null : 'plan'" :data-value="b.done ? null : `${c.s}-`">▼</span>
-      </div>
-      <div class="pcol total">
-        <span class="psym">Total</span>
-        <span class="pn">{{ b.total }}</span>
-      </div>
-    </div>
-    <div class="phead develop">{{ b.develop }}</div>
-    <div class="ptechs">
-      <div v-for="t in b.techs" :key="t.name" class="ptech">
-        <span class="tname">{{ t.name }}</span>
-        <span class="tsuits">
-          <span v-for="s in t.suits" :key="s.s" :class="cx('tsuit', s.red && 'red', s.on && 'on')" :data-act="b.done ? null : 'plan'" :data-value="b.done ? null : `tech:${t.name}:${s.s}`">{{ s.symbol }}</span>
-        </span>
-      </div>
-    </div>
-    <div v-if="b.trumps" class="ptrumps">
+    <div v-if="b.trumps" class="psec ptrumps">
+      <span class="pnum">4</span>
       <span class="tq">Draw trumps first?</span>
       <span v-for="t in b.trumps" :key="t.v" :class="cx('gopt', t.on && 'on')" :data-act="b.done ? null : 'plan'" :data-value="b.done ? null : `trumps:${t.v}`">{{ t.label }}</span>
     </div>
@@ -114,5 +127,4 @@
 import AnswerInput from './AnswerInput.vue'
 defineProps({ b: { type: Object, required: true } })
 const cx = (...p) => p.filter(Boolean).join(' ') || null
-const goalOf = (b) => (b.goals.find((g) => g.on) || { n: '__' }).n
 </script>
