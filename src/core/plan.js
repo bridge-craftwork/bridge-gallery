@@ -8,7 +8,7 @@
 
 import { SUITS, SYMBOL, hcp, isRed, parseDeal, rankLabel, suitOrder } from './cards.js'
 import { finalContract, isComplete, parseCall, seatedCalls, stacksBySeat, auctionRows } from './auction.js'
-import { counterState, legalCards, remainingHands, replay, resultText } from './play.js'
+import { counterState, legalCards, remainingHands, replay, resultText, trickRows } from './play.js'
 import { canvasFor, rectCanvas } from './layouts.js'
 import { biddingBoxState, callFace, chipText, ddTable } from './faces.js'
 import { buildConsolePlan } from './console.js'
@@ -109,7 +109,13 @@ export function buildPlan(scene, opts = {}) {
   const contract = complete ? finalContract(auction, dealer) : null
   const stage = scene.stage || (contract ? 'play' : 'bidding')
   const play = contract ? replay(contract, scene.played || []) : null
-  const hands = play ? remainingHands(deal, play.bySeat) : deal
+  const ui = opts.ui || {}
+  // the review shows the hands as dealt, each played card tagged with its trick
+  // (gold = won it, ringed = led it); tap a card or a trick in the panel to light that trick up
+  const reviewDealt = stage === 'review' && !!play && (scene.played || []).length > 0 && scene.reviewDealt !== false
+  const tags = reviewDealt ? reviewTags(contract, scene.played, ui.focus && ui.focus.table == null ? ui.focus.n : null) : null
+  const tagOf = (code) => (tags && tags[code]) || undefined
+  const hands = play && !reviewDealt ? remainingHands(deal, play.bySeat) : deal
   const leadMade = !!(play && (scene.played || []).length) || stage === 'review'
   const shown = stage === 'review' ? new Set(SEATS) : visibleSeats(scene, viewer, contract, leadMade)
   const trump = contract ? contract.strain : null
@@ -117,7 +123,6 @@ export function buildPlan(scene, opts = {}) {
   const at = (p) => ({ x: T.x + p.x, y: T.y + p.y })
   const toAct = stage === 'bidding' ? (complete ? null : SEATS[(SEATS.indexOf(dealer) + auction.length) % 4]) : stage === 'play' && play ? play.next : null
   const cardFont = Math.round(G.cw * 0.6)
-  const ui = opts.ui || {}
   // Who the viewer controls: their own seat, and dummy when they are declarer.
   // `humanSeats` (e.g. for a shared table) overrides; `scene.playable` turns it on.
   const humans = new Set(opts.humanSeats || scene.humanSeats || (viewer ? [viewer] : []))
@@ -163,7 +168,7 @@ export function buildPlan(scene, opts = {}) {
       order.forEach((s, si) => {
         if (si) x += G.suitGap
         hand[s].forEach((r) => {
-          cards.push({ suit: s, rank: rankLabel(r), red: isRed(s), symbol: SYMBOL[s], ...at({ x, y: rowY }), w: G.cw, h: G.ch, iw: Math.min(G.step, G.cw), font: cardFont, code: s + r, playable: canPlay(seat, s, r), dim: myTurn && !canPlay(seat, s, r), seat })
+          cards.push({ suit: s, rank: rankLabel(r), red: isRed(s), symbol: SYMBOL[s], ...at({ x, y: rowY }), w: G.cw, h: G.ch, iw: Math.min(G.step, G.cw), font: cardFont, code: s + r, playable: canPlay(seat, s, r), dim: myTurn && !canPlay(seat, s, r), seat, tag: tagOf(s + r) })
           x += G.step
         })
       })
@@ -203,11 +208,14 @@ export function buildPlan(scene, opts = {}) {
       for (const s of suitOrder(hand, trump)) {
         const list = hand[s]
         const step = list.length > 1 ? Math.min(Math.round(G.mw * 0.6), Math.floor((G.sideW - G.mw) / (list.length - 1))) : G.mw
-        const font = Math.min(base, Math.floor(step / 0.95))
+        // the review's trick numbers need a line under the index, above the next row
+        const tagH = 20
+        const font = Math.min(base, Math.floor(step / 0.95), tags ? Math.floor((G.rowStep - tagH - 4) / 1.85) : Infinity)
         const width = G.mw + (list.length - 1) * step
         let x = right ? G.w - G.pad - width : G.pad
         for (const r of list) {
-          cards.push({ suit: s, rank: rankLabel(r), red: isRed(s), symbol: SYMBOL[s], ...at({ x, y }), w: G.mw, h: G.mh, iw: Math.min(step, G.mw), font, code: s + r, playable: canPlay(seat, s, r), dim: seat === toAct && legal.size > 0 && !canPlay(seat, s, r), seat })
+          const tag = tagOf(s + r)
+          cards.push({ suit: s, rank: rankLabel(r), red: isRed(s), symbol: SYMBOL[s], ...at({ x, y }), w: G.mw, h: G.mh, iw: Math.min(step, G.mw), font, code: s + r, playable: canPlay(seat, s, r), dim: seat === toAct && legal.size > 0 && !canPlay(seat, s, r), seat, tag: tag && { ...tag, top: G.rowStep - tagH - 1 } })
           x += step
         }
         y += G.rowStep
@@ -270,15 +278,29 @@ export function buildPlan(scene, opts = {}) {
       left: { x: mx - tw / 2 - tw * 1.25, y: my - th / 2 },
       right: { x: mx - tw / 2 + tw * 1.25, y: my - th / 2 },
     }
-    // the finished trick stays until the next lead, unless the teacher hides the last trick
-    const shownTrick = play.current.plays.length ? play.current : scene.lastTrick === false ? null : play.completed[play.completed.length - 1]
+    // the finished trick stays until the next lead, unless the teacher hides the last trick;
+    // a tap on the trick counter shows the last finished trick until the next card is played
+    const last = play.completed[play.completed.length - 1] || null
+    const showLast = !!last && lastTrickOn(ui, scene)
+    const shownTrick = showLast ? last : play.current.plays.length ? play.current : scene.lastTrick === false ? null : last
     if (shownTrick) {
       const posOf = Object.fromEntries(Object.entries(pos).map(([k, s]) => [s, k]))
       shownTrick.plays.forEach((pl, i) => {
         const sp = spots[posOf[pl.seat]]
         const s = pl.card[0]
-        add({ type: 'trick', ...at(sp), w: tw, h: th, font: Math.round(tw * 0.6), suit: s, rank: rankLabel(pl.card.slice(1)), symbol: SYMBOL[s], red: isRed(s), lead: i === 0, z: 5 + i })
+        // gold ring: led it; green: won it
+        const win = !!shownTrick.winner && shownTrick.winner === pl.seat
+        add({ type: 'trick', ...at(sp), w: tw, h: th, font: Math.round(tw * 0.6), suit: s, rank: rankLabel(pl.card.slice(1)), symbol: SYMBOL[s], red: isRed(s), lead: i === 0, win, z: 5 + i })
       })
+    }
+    if (showLast) {
+      // what's on view, and the way back (the label is a button too): in the
+      // centre's top-left corner, beside the top card
+      const font = Math.max(14, Math.min(20, Math.round(tw * 0.17)))
+      const lw = Math.max(0, Math.min(Math.round(font * 11), spots.top.x - 12 - cx0))
+      const lh = Math.round(font * 3.1)
+      const who = (seat) => (orientation === 'viewer' && viewer ? (seat === viewer ? 'You' : relation(viewer, seat)) : SEAT_NAME[seat])
+      add({ type: 'lastlabel', ...at({ x: cx0, y: G.y0 + 4 }), w: lw, h: lh, font, title: `Trick ${play.completed.length}: ${who(last.winner)} won`, sub: 'Tap to go back', value: String((scene.played || []).length), z: 12 })
     }
   } else if (stage === 'review' && contract) {
     const tricks = play ? play.tricks : { ns: 0, ew: 0 }
@@ -308,10 +330,18 @@ export function buildPlan(scene, opts = {}) {
     const usW = Math.round(counterW * 0.39)
     const themX = Math.round(counterW * 0.31)
     const themY = Math.round(counterH * 0.4)
+    // once a trick is finished the counter is a button: tap it to see the last trick.
+    // "Last trick" sits in the L's empty corner so people find it.
+    const canLast = play.completed.length > 0 && scene.lastTrick !== false
+    const lastOn = canLast && lastTrickOn(ui, scene)
     add({
       type: 'counter', ...counterAt, w: counterW, h: counterH, font: Math.round(16 * k),
       us: { ...cs.us, x: 0, y: 0, w: usW, h: counterH, padBottom: Math.round(8 * k) },
       them: { ...cs.them, x: themX, y: themY, w: counterW - themX, h: counterH - themY, padBottom: Math.round(8 * k), padLeft: usW - themX },
+      ...(canLast ? {
+        last: { x: usW + Math.round(6 * k), y: 0, w: counterW - usW - Math.round(6 * k), h: themY - Math.round(6 * k), font: Math.round(14 * k), text: lastOn ? 'Back to play' : 'Last trick', on: lastOn },
+        value: String((scene.played || []).length),
+      } : {}),
     })
     const chipAt = { x: counterAt.x, y: counterAt.y + counterH + 10 }
     add({ type: 'chip', ...chipAt, h: chipH, font: Math.round(chipH * 0.72), open: !!ui.auctionOpen && !scene.hideAuction, ...chipText(contract) })
@@ -342,6 +372,8 @@ export function buildPlan(scene, opts = {}) {
     if (pc.poll) blocks.push(...pollBlocks(pc.poll, { level: ui.level }))
     if (stage === 'bidding' && pc.biddingBox) blocks.push({ type: 'biddingbox', ...biddingBoxState(auction, dealer, ui.level), waiting: !!toAct && humans.size > 0 && !humans.has(toAct) })
     if (stage !== 'bidding' && auction.length && pc.auction !== false && !(scene.hideAuction && stage === 'play')) blocks.push({ type: 'auction', ...auctionGrid(scene, auction, dealer, orientation, viewer, viewerSide) })
+    // the review: the play trick by trick, beside the double dummy
+    if (stage === 'review' && reviewDealt && pc.tricks !== false) blocks.push(trickListBlock(contract, scene.played, viewer, orientation, ui))
     const dd = stage === 'review' && pc.dd ? ddTable(pc.dd, contract, pc.ddPar) : null
     if (dd) blocks.push({ type: 'dd', ...dd })
     if (pc.buttons) blocks.push({ type: 'buttons', items: pc.buttons })
@@ -349,6 +381,38 @@ export function buildPlan(scene, opts = {}) {
   }
 
   return { canvas: { w: canvas.w, h: canvas.h }, items, panel, meta: { stage, contract, orientation, viewer, panelMode } }
+}
+
+/** The last-trick view is on while no card has been played since it was asked for. */
+const lastTrickOn = (ui, scene) => ui.lastTrick != null && ui.lastTrick === (scene.played || []).length
+
+/** Tags for the review's hands as dealt: trick number, led, won, and the trick lit up. */
+function reviewTags(contract, played, focus) {
+  const tags = {}
+  for (const t of trickRows(contract, played)) {
+    t.plays.forEach((p, i) => { tags[p.card] = { n: t.n, lead: i === 0, win: t.winner === p.seat, focus: t.n === focus, at: 'idx' } })
+  }
+  return tags
+}
+
+/**
+ * The play trick by trick (the review panel): one row per trick — its number,
+ * the four cards from the leader on (leader marked, winner highlighted), and
+ * the tricks each side has so far. A row is a button: it lights that trick up
+ * in the hands (the same `trick` event as tapping a card).
+ */
+function trickListBlock(contract, played, viewer, orientation, ui) {
+  const focus = ui.focus && ui.focus.table == null ? ui.focus.n : null
+  const rel = (seat) => (orientation === 'viewer' && viewer ? relation(viewer, seat) : SEAT_NAME[seat])
+  const rows = trickRows(contract, played).map((t) => ({
+    n: String(t.n), focus: t.n === focus, ns: String(t.ns), ew: String(t.ew),
+    cards: [0, 1, 2, 3].map((i) => {
+      const p = t.plays[i]
+      return p ? { seat: p.seat, symbol: SYMBOL[p.card[0]], rank: rankLabel(p.card.slice(1)), red: isRed(p.card[0]), lead: i === 0, win: t.winner === p.seat } : { seat: '', symbol: '', rank: '', red: false, lead: false, win: false }
+    }),
+    tip: `Trick ${t.n}: ${rel(t.leader)} led${t.winner ? `, ${rel(t.winner)} won` : ''}`,
+  }))
+  return { type: 'tricklist', head: 'The play, trick by trick', sub: 'Tap a trick to find it in the hands', cols: ['#', 'Led', '', '', '', 'NS', 'EW'], rows }
 }
 
 /**

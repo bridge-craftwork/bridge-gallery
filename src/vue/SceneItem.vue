@@ -18,6 +18,10 @@
   <SeatLabel v-else-if="it.type === 'label'" :it="it" />
   <BidCard v-else-if="it.type === 'bid'" :it="it" />
   <TrickCard v-else-if="it.type === 'trick'" :it="it" />
+  <div v-else-if="it.type === 'lastlabel'" class="bg-lastlabel bg-abs" :style="box(it, { fontSize: `${it.font}px`, zIndex: it.z })" data-act="lasttrick" :data-value="it.value">
+    <b>{{ it.title }}</b>
+    <span>{{ it.sub }}</span>
+  </div>
   <BoardMarker v-else-if="it.type === 'board'" :it="it" />
   <TrickCounter v-else-if="it.type === 'counter'" :it="it" />
   <ContractChip v-else-if="it.type === 'chip'" :it="it" />

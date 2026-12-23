@@ -191,6 +191,16 @@ function legalCards(hand, current) {
   const follow = all.filter((c) => c[0] === led);
   return follow.length ? follow : all;
 }
+function trickRows(contract, played = []) {
+  const p = replay(contract, played);
+  const run = { ns: 0, ew: 0 };
+  const rows = p.completed.map((t, i) => {
+    run[sideOf(t.winner)]++;
+    return { n: i + 1, leader: t.leader, winner: t.winner, plays: t.plays, ns: run.ns, ew: run.ew };
+  });
+  if (p.current.plays.length) rows.push({ n: rows.length + 1, leader: p.current.leader, winner: null, plays: p.current.plays, ns: run.ns, ew: run.ew });
+  return rows;
+}
 const LAYOUTS = {
   wide: { label: "Wide 16:9", w: 1600, h: 900, side: "right", panel: { compact: 420, reading: 600 } },
   standard: { label: "Standard 3:2", w: 1500, h: 1e3, side: "right", panel: { compact: 400, reading: 560 } },
@@ -666,6 +676,15 @@ function planWords(contract) {
   return nt ? { nt, goalPre: "Goal: at least", goalPost: "winners", count: "Count Sure Winners", develop: "Decide How to Develop Winners", techniques: ["Promotion", "Length", "Finesse", "End Play"], goals: [7, 8, 9, 10, 11, 12, 13] } : { nt, goalPre: "Goal: at most", goalPost: "losers", count: "Count Fast and Slow Losers", develop: "Decide How to Reduce Losers", techniques: ["Ruffs", "Finesse", "Pitch", "Length"], goals: [0, 1, 2, 3, 4, 5, 6] };
 }
 const emptyPlan = () => ({ goal: null, counts: { S: null, H: null, D: null, C: null }, tech: {}, trumps: null, notes: "" });
+function defaultGoal(contract) {
+  const w = planWords(contract);
+  const lvl = Number(contract == null ? void 0 : contract.level);
+  if (lvl >= 1 && lvl <= 7) return w.nt ? lvl + 6 : 7 - lvl;
+  return w.nt ? 9 : 3;
+}
+function planStart(poll) {
+  return { ...emptyPlan(), goal: defaultGoal(poll == null ? void 0 : poll.contract) };
+}
 function planTotal(p) {
   const vals = SUITS.map((s) => {
     var _a;
@@ -697,15 +716,16 @@ function tallyBlock(poll, t, { head = null } = {}) {
   if (t.kind === "plan") return { type: "plantally", head: head || q, sub, none, waiting: t.waiting.join(", "), ...t.plan };
   return { type: "tally", head: head || q, sub, none, rows: t.rows, waiting: t.waiting.join(", ") };
 }
-function pollBlocks(poll, { level = null } = {}) {
+function pollBlocks(poll, { level = null, shape = "card" } = {}) {
   var _a;
   const blocks = [];
   const kind = poll.kind;
   const sent = poll.answer != null && !poll.editing;
-  blocks.push({ type: "pollq", label: "Your teacher asks", text: poll.question || POLL_QUESTION[kind] });
+  const strip = shape === "strip";
+  blocks.push({ type: "pollq", label: "Your teacher asks", text: poll.question || POLL_QUESTION[kind], compact: kind === "plan" });
   if (sent) {
     blocks.push({ type: "answered", label: "Your answer", text: kind === "plan" ? "Sent" : answerText(kind, poll.answer), red: answerRed(kind, poll.answer), change: poll.results ? null : "Change" });
-    if (kind === "plan") blocks.push(planForm(poll, poll.answer, true));
+    if (kind === "plan") blocks.push(planForm(poll, poll.answer, true, strip));
   } else if (kind === "bid") {
     const auction = poll.auction || [];
     const b = biddingBoxState(auction, poll.dealer || "N", level);
@@ -716,7 +736,7 @@ function pollBlocks(poll, { level = null } = {}) {
   } else if (kind === "text") {
     blocks.push({ type: "answerbox", value: poll.answer || "", reset: String(poll.id ?? ""), placeholder: "Your answer", max: 200, buttons: [{ id: "poll-send", label: "Send", style: "primary" }] });
   } else if (kind === "plan") {
-    blocks.push(planForm(poll, poll.draft, false));
+    blocks.push(planForm(poll, poll.draft || planStart(poll), false, strip));
     blocks.push({ type: "answerbox", name: "notes", value: ((_a = poll.draft) == null ? void 0 : _a.notes) || "", reset: `${poll.id ?? ""}:${poll.editing ? "edit" : "new"}`, placeholder: "Notes (optional)", max: 200, buttons: [{ id: "poll-send", label: "Send my plan", style: "primary" }] });
   }
   if (poll.results) blocks.push(tallyBlock(poll, poll.results, { head: "The class answered" }));
@@ -735,17 +755,21 @@ function cardPick(poll) {
     })).filter((r) => r.cards.length)
   };
 }
-function planForm(poll, value, done) {
+function planForm(poll, value, done, strip = false) {
   const w = planWords(poll.contract);
   const p = value || emptyPlan();
+  const pre = w.goalPre.replace(/^Goal: /, "");
   return {
     type: "planform",
     done,
-    goalPre: w.goalPre,
+    strip,
+    goalHead: "Goal",
+    goalPre: pre,
     goalPost: w.goalPost,
-    goals: w.goals.map((n) => ({ n: String(n), on: p.goal === n })),
-    count: w.count,
-    develop: w.develop,
+    goal: p.goal == null ? "–" : String(p.goal),
+    count: w.nt ? "Count your sure winners" : "Count your losers",
+    develop: w.nt ? "How will you make more?" : "How will you lose fewer?",
+    hint: done ? "" : "tap all you plan to use",
     cols: SUITS.map((s) => {
       var _a;
       return { s, symbol: SYMBOL[s], red: isRed(s), n: ((_a = p.counts) == null ? void 0 : _a[s]) == null ? "–" : String(p.counts[s]) };
@@ -761,32 +785,39 @@ function planForm(poll, value, done) {
   };
 }
 const CARD_W = 460;
+const STRIP_W = 860;
 const H = { pad: 44, gap: 18, biddingbox: 190, cardpick: 4 * 52 + 3 * 8, answerbox: 54, answered: 64, buttons: 40 };
-function estimate(b) {
+function estimate(b, w = CARD_W) {
+  if (b.type === "pollq" && b.compact) return 26 + 25 * Math.max(1, Math.ceil(b.text.length / ((w - 70) / 11)));
   if (b.type === "pollq") return 40 + 31 * Math.max(1, Math.ceil(b.text.length / 28));
   if (b.type === "cardpick") return b.rows.length * (b.hand ? 64 : 52) + (b.rows.length - 1) * 8;
-  if (b.type === "planform") return 440 + (b.trumps ? 48 : 0) + (b.notes ? 30 : 0);
+  if (b.type === "planform" && b.strip) return Math.max(54 + 8 + 168 + (b.trumps ? 56 : 0), 190) + (b.notes ? 38 : 0);
+  if (b.type === "planform") return 54 + 168 + 190 + (b.trumps ? 56 : 0) + 3 * 8 + (b.notes ? 38 : 0);
   if (b.type === "tally") return 60 + b.rows.length * 46 + (b.waiting ? 26 : 0);
   if (b.type === "plantally") return 300 + b.tech.length * 30 + (b.trumps && b.trumps.length ? 34 : 0) + (b.notes.length ? 40 + b.notes.length * 30 : 0);
   return H[b.type] || 40;
 }
 function buildPollPlan(scene, opts = {}) {
+  var _a;
   const ui = opts.ui || {};
-  const blocks = pollBlocks(scene.poll, { level: ui.level });
-  const h = Math.min(900, H.pad + blocks.reduce((k, b) => k + estimate(b), 0) + H.gap * (blocks.length - 1));
-  if (!scene.backdrop || !opts.layout) {
-    return { canvas: { w: CARD_W, h }, items: [], panel: { x: 0, y: 0, w: CARD_W, h, side: "card", floating: true, blocks }, meta: { stage: "poll" } };
+  const L = opts.layout ? LAYOUTS[opts.layout] : null;
+  const tall = !!L && L.h > L.w;
+  const shape = ((_a = scene.poll) == null ? void 0 : _a.kind) === "plan" ? opts.shape || scene.shape || (scene.backdrop && tall ? "strip" : "card") : "card";
+  const W = shape === "strip" ? STRIP_W : CARD_W;
+  const dock = shape === "strip" ? "bottom" : "right";
+  const blocks = pollBlocks(scene.poll, { level: ui.level, shape });
+  const h = Math.min(900, H.pad + blocks.reduce((k, b) => k + estimate(b, W), 0) + H.gap * (blocks.length - 1));
+  if (!scene.backdrop || !L) {
+    return { canvas: { w: W, h }, items: [], panel: { x: 0, y: 0, w: W, h, side: "card", floating: true, blocks }, meta: { stage: "poll", shape, dock } };
   }
-  const L = LAYOUTS[opts.layout];
   const items = [];
   const m = 24;
-  const tall = L.h > L.w;
   const pageH = tall ? L.h - h - 3 * m : L.h - 2 * m;
-  const pageW = tall ? L.w - 2 * m : Math.min(L.w - CARD_W - 3 * m, Math.round(pageH * 1.33));
+  const pageW = tall ? L.w - 2 * m : Math.min(L.w - W - 3 * m, Math.round(pageH * 1.33));
   items.push({ type: "page", x: 0, y: 0, w: L.w, h: L.h, sheet: { x: m, y: m, w: pageW, h: pageH }, title: scene.backdrop.title || "", lines: scene.backdrop.lines || [] });
-  const px = tall ? Math.round((L.w - CARD_W) / 2) : L.w - CARD_W - m;
+  const px = tall ? Math.round((L.w - W) / 2) : L.w - W - m;
   const py = tall ? L.h - h - m : Math.max(m, L.h - h - m);
-  return { canvas: { w: L.w, h: L.h }, items, panel: { x: px, y: py, w: CARD_W, h: Math.min(h, L.h - 2 * m), side: "card", floating: true, blocks }, meta: { stage: "poll" } };
+  return { canvas: { w: L.w, h: L.h }, items, panel: { x: px, y: py, w: W, h: Math.min(h, L.h - 2 * m), side: "card", floating: true, blocks }, meta: { stage: "poll", shape, dock } };
 }
 const VUL_SIDES = { None: [], NS: ["ns"], EW: ["ew"], All: ["ns", "ew"], Both: ["ns", "ew"] };
 const isVul = (vul, seat) => (VUL_SIDES[vul] || []).includes(sideOf(seat));
@@ -868,7 +899,11 @@ function buildPlan(scene, opts = {}) {
   const contract = complete ? finalContract(auction, dealer) : null;
   const stage = scene.stage || (contract ? "play" : "bidding");
   const play = contract ? replay(contract, scene.played || []) : null;
-  const hands = play ? remainingHands(deal, play.bySeat) : deal;
+  const ui = opts.ui || {};
+  const reviewDealt = stage === "review" && !!play && (scene.played || []).length > 0 && scene.reviewDealt !== false;
+  const tags = reviewDealt ? reviewTags(contract, scene.played, ui.focus && ui.focus.table == null ? ui.focus.n : null) : null;
+  const tagOf = (code) => tags && tags[code] || void 0;
+  const hands = play && !reviewDealt ? remainingHands(deal, play.bySeat) : deal;
   const leadMade = !!(play && (scene.played || []).length) || stage === "review";
   const shown = stage === "review" ? new Set(SEATS) : visibleSeats(scene, viewer, contract, leadMade);
   const trump = contract ? contract.strain : null;
@@ -876,7 +911,6 @@ function buildPlan(scene, opts = {}) {
   const at = (p) => ({ x: T.x + p.x, y: T.y + p.y });
   const toAct = stage === "bidding" ? complete ? null : SEATS[(SEATS.indexOf(dealer) + auction.length) % 4] : stage === "play" && play ? play.next : null;
   const cardFont = Math.round(G.cw * 0.6);
-  const ui = opts.ui || {};
   const humans = new Set(opts.humanSeats || scene.humanSeats || (viewer ? [viewer] : []));
   const controls = (seat) => humans.has(seat) || !!contract && humans.has(contract.declarer) && seat === partnerOf(contract.declarer);
   const legal = stage === "play" && play && toAct && (scene.playable || opts.interactive) && controls(toAct) ? new Set(legalCards(hands[toAct], play.current)) : /* @__PURE__ */ new Set();
@@ -923,7 +957,7 @@ function buildPlan(scene, opts = {}) {
       order.forEach((s, si) => {
         if (si) x += G.suitGap;
         hand[s].forEach((r) => {
-          cards.push({ suit: s, rank: rankLabel(r), red: isRed(s), symbol: SYMBOL[s], ...at({ x, y: rowY }), w: G.cw, h: G.ch, iw: Math.min(G.step, G.cw), font: cardFont, code: s + r, playable: canPlay(seat, s, r), dim: myTurn && !canPlay(seat, s, r), seat });
+          cards.push({ suit: s, rank: rankLabel(r), red: isRed(s), symbol: SYMBOL[s], ...at({ x, y: rowY }), w: G.cw, h: G.ch, iw: Math.min(G.step, G.cw), font: cardFont, code: s + r, playable: canPlay(seat, s, r), dim: myTurn && !canPlay(seat, s, r), seat, tag: tagOf(s + r) });
           x += G.step;
         });
       });
@@ -959,11 +993,13 @@ function buildPlan(scene, opts = {}) {
       for (const s of suitOrder(hand, trump)) {
         const list = hand[s];
         const step = list.length > 1 ? Math.min(Math.round(G.mw * 0.6), Math.floor((G.sideW - G.mw) / (list.length - 1))) : G.mw;
-        const font = Math.min(base, Math.floor(step / 0.95));
+        const tagH = 20;
+        const font = Math.min(base, Math.floor(step / 0.95), tags ? Math.floor((G.rowStep - tagH - 4) / 1.85) : Infinity);
         const width = G.mw + (list.length - 1) * step;
         let x = right ? G.w - G.pad - width : G.pad;
         for (const r of list) {
-          cards.push({ suit: s, rank: rankLabel(r), red: isRed(s), symbol: SYMBOL[s], ...at({ x, y }), w: G.mw, h: G.mh, iw: Math.min(step, G.mw), font, code: s + r, playable: canPlay(seat, s, r), dim: seat === toAct && legal.size > 0 && !canPlay(seat, s, r), seat });
+          const tag = tagOf(s + r);
+          cards.push({ suit: s, rank: rankLabel(r), red: isRed(s), symbol: SYMBOL[s], ...at({ x, y }), w: G.mw, h: G.mh, iw: Math.min(step, G.mw), font, code: s + r, playable: canPlay(seat, s, r), dim: seat === toAct && legal.size > 0 && !canPlay(seat, s, r), seat, tag: tag && { ...tag, top: G.rowStep - tagH - 1 } });
           x += step;
         }
         y += G.rowStep;
@@ -1034,14 +1070,24 @@ function buildPlan(scene, opts = {}) {
       left: { x: mx - tw / 2 - tw * 1.25, y: my - th / 2 },
       right: { x: mx - tw / 2 + tw * 1.25, y: my - th / 2 }
     };
-    const shownTrick = play.current.plays.length ? play.current : scene.lastTrick === false ? null : play.completed[play.completed.length - 1];
+    const last = play.completed[play.completed.length - 1] || null;
+    const showLast = !!last && lastTrickOn(ui, scene);
+    const shownTrick = showLast ? last : play.current.plays.length ? play.current : scene.lastTrick === false ? null : last;
     if (shownTrick) {
       const posOf = Object.fromEntries(Object.entries(pos).map(([k2, s]) => [s, k2]));
       shownTrick.plays.forEach((pl, i) => {
         const sp = spots[posOf[pl.seat]];
         const s = pl.card[0];
-        add({ type: "trick", ...at(sp), w: tw, h: th, font: Math.round(tw * 0.6), suit: s, rank: rankLabel(pl.card.slice(1)), symbol: SYMBOL[s], red: isRed(s), lead: i === 0, z: 5 + i });
+        const win = !!shownTrick.winner && shownTrick.winner === pl.seat;
+        add({ type: "trick", ...at(sp), w: tw, h: th, font: Math.round(tw * 0.6), suit: s, rank: rankLabel(pl.card.slice(1)), symbol: SYMBOL[s], red: isRed(s), lead: i === 0, win, z: 5 + i });
       });
+    }
+    if (showLast) {
+      const font = Math.max(14, Math.min(20, Math.round(tw * 0.17)));
+      const lw = Math.max(0, Math.min(Math.round(font * 11), spots.top.x - 12 - cx0));
+      const lh = Math.round(font * 3.1);
+      const who = (seat) => orientation === "viewer" && viewer ? seat === viewer ? "You" : relation(viewer, seat) : SEAT_NAME[seat];
+      add({ type: "lastlabel", ...at({ x: cx0, y: G.y0 + 4 }), w: lw, h: lh, font, title: `Trick ${play.completed.length}: ${who(last.winner)} won`, sub: "Tap to go back", value: String((scene.played || []).length), z: 12 });
     }
   } else if (stage === "review" && contract) {
     const tricks = play ? play.tricks : { ns: 0, ew: 0 };
@@ -1069,6 +1115,8 @@ function buildPlan(scene, opts = {}) {
     const usW = Math.round(counterW * 0.39);
     const themX = Math.round(counterW * 0.31);
     const themY = Math.round(counterH * 0.4);
+    const canLast = play.completed.length > 0 && scene.lastTrick !== false;
+    const lastOn = canLast && lastTrickOn(ui, scene);
     add({
       type: "counter",
       ...counterAt,
@@ -1076,7 +1124,11 @@ function buildPlan(scene, opts = {}) {
       h: counterH,
       font: Math.round(16 * k),
       us: { ...cs.us, x: 0, y: 0, w: usW, h: counterH, padBottom: Math.round(8 * k) },
-      them: { ...cs.them, x: themX, y: themY, w: counterW - themX, h: counterH - themY, padBottom: Math.round(8 * k), padLeft: usW - themX }
+      them: { ...cs.them, x: themX, y: themY, w: counterW - themX, h: counterH - themY, padBottom: Math.round(8 * k), padLeft: usW - themX },
+      ...canLast ? {
+        last: { x: usW + Math.round(6 * k), y: 0, w: counterW - usW - Math.round(6 * k), h: themY - Math.round(6 * k), font: Math.round(14 * k), text: lastOn ? "Back to play" : "Last trick", on: lastOn },
+        value: String((scene.played || []).length)
+      } : {}
     });
     const chipAt = { x: counterAt.x, y: counterAt.y + counterH + 10 };
     add({ type: "chip", ...chipAt, h: chipH, font: Math.round(chipH * 0.72), open: !!ui.auctionOpen && !scene.hideAuction, ...chipText(contract) });
@@ -1102,12 +1154,39 @@ function buildPlan(scene, opts = {}) {
     if (pc.poll) blocks.push(...pollBlocks(pc.poll, { level: ui.level }));
     if (stage === "bidding" && pc.biddingBox) blocks.push({ type: "biddingbox", ...biddingBoxState(auction, dealer, ui.level), waiting: !!toAct && humans.size > 0 && !humans.has(toAct) });
     if (stage !== "bidding" && auction.length && pc.auction !== false && !(scene.hideAuction && stage === "play")) blocks.push({ type: "auction", ...auctionGrid(scene, auction, dealer, orientation, viewer, viewerSide) });
+    if (stage === "review" && reviewDealt && pc.tricks !== false) blocks.push(trickListBlock(contract, scene.played, viewer, orientation, ui));
     const dd = stage === "review" && pc.dd ? ddTable(pc.dd, contract, pc.ddPar) : null;
     if (dd) blocks.push({ type: "dd", ...dd });
     if (pc.buttons) blocks.push({ type: "buttons", items: pc.buttons });
     panel = { x: P.x + inset, y: P.y, w: P.w - inset, h: P.h, side: canvas.corners === "panel" ? "bottom" : "right", blocks };
   }
   return { canvas: { w: canvas.w, h: canvas.h }, items, panel, meta: { stage, contract, orientation, viewer, panelMode } };
+}
+const lastTrickOn = (ui, scene) => ui.lastTrick != null && ui.lastTrick === (scene.played || []).length;
+function reviewTags(contract, played, focus) {
+  const tags = {};
+  for (const t of trickRows(contract, played)) {
+    t.plays.forEach((p, i) => {
+      tags[p.card] = { n: t.n, lead: i === 0, win: t.winner === p.seat, focus: t.n === focus, at: "idx" };
+    });
+  }
+  return tags;
+}
+function trickListBlock(contract, played, viewer, orientation, ui) {
+  const focus = ui.focus && ui.focus.table == null ? ui.focus.n : null;
+  const rel = (seat) => orientation === "viewer" && viewer ? relation(viewer, seat) : SEAT_NAME[seat];
+  const rows = trickRows(contract, played).map((t) => ({
+    n: String(t.n),
+    focus: t.n === focus,
+    ns: String(t.ns),
+    ew: String(t.ew),
+    cards: [0, 1, 2, 3].map((i) => {
+      const p = t.plays[i];
+      return p ? { seat: p.seat, symbol: SYMBOL[p.card[0]], rank: rankLabel(p.card.slice(1)), red: isRed(p.card[0]), lead: i === 0, win: t.winner === p.seat } : { seat: "", symbol: "", rank: "", red: false, lead: false, win: false };
+    }),
+    tip: `Trick ${t.n}: ${rel(t.leader)} led${t.winner ? `, ${rel(t.winner)} won` : ""}`
+  }));
+  return { type: "tricklist", head: "The play, trick by trick", sub: "Tap a trick to find it in the hands", cols: ["#", "Led", "", "", "", "NS", "EW"], rows };
 }
 function claimBlock(c) {
   const max = Math.max(0, c.max | 0);
@@ -1210,6 +1289,10 @@ const actionId = (p) => p.id || String(p.text).toLowerCase().replace(/[^a-z0-9]+
 function uiReduce(ui, ev) {
   if (ev.type === "level") return { ...ui, level: ev.level };
   if (ev.type === "contract") return { ...ui, auctionOpen: !ui.auctionOpen };
+  if (ev.type === "lasttrick") {
+    const n = Number(ev.value);
+    return { ...ui, lastTrick: ui.lastTrick === n ? null : n };
+  }
   if (ev.type === "tilebid") return { ...ui, tileBid: ui.tileBid === ev.table ? null : ev.table };
   if (ev.type === "density") return { ...ui, density: ev.value };
   if (ev.type === "tilemenu") return { ...ui, tileMenu: ui.tileMenu === ev.table ? null : ev.table };
@@ -1384,7 +1467,7 @@ function renderCard(c, cls = "bg-card") {
   const idx = el("div", "bg-idx", { width: `${c.iw}px`, fontSize: `${c.font}px` });
   idx.append(el("span", "r", null, c.rank), el("span", "s", null, c.symbol));
   e.append(idx);
-  if (c.tag) e.append(el("span", cx("tag", c.tag.lead && "lead", c.tag.win && "win", c.tag.diverged && "div"), null, String(c.tag.n)));
+  if (c.tag) e.append(el("span", cx("tag", c.tag.lead && "lead", c.tag.win && "win", c.tag.diverged && "div", c.tag.at), c.tag.top != null ? { top: `${c.tag.top}px`, bottom: "auto" } : null, String(c.tag.n)));
   return e;
 }
 function renderLabel(it) {
@@ -1407,7 +1490,7 @@ function renderBid(it) {
   return e;
 }
 function renderTrick(it) {
-  const e = el("div", cx("bg-trick", "bg-abs", it.red && "red", it.lead && "lead"), box(it, { fontSize: `${it.font}px`, zIndex: it.z }));
+  const e = el("div", cx("bg-trick", "bg-abs", it.red && "red", it.lead && "lead", it.win && "win"), box(it, { fontSize: `${it.font}px`, zIndex: it.z }));
   e.append(el("span", "r", null, it.rank), el("span", "s", null, it.symbol));
   return e;
 }
@@ -1419,13 +1502,15 @@ function renderBoard(it) {
   return e;
 }
 function renderCounter(it) {
-  const e = el("div", "bg-counter bg-abs", box(it, { fontSize: `${it.font}px` }));
+  var _a;
+  const e = el("div", cx("bg-counter", "bg-abs", it.last && "tap", ((_a = it.last) == null ? void 0 : _a.on) && "on"), box(it, { fontSize: `${it.font}px` }), null, it.last ? { act: "lasttrick", value: it.value } : null);
   for (const key of ["them", "us"]) {
     const a = it[key];
     const arm = el("div", cx("arm", key, a.reached && "reached"), box(a, { paddingBottom: `${a.padBottom}px`, ...a.padLeft ? { paddingLeft: `${a.padLeft}px` } : {} }));
     arm.append(el("span", "n", null, String(a.count)), el("span", "of", null, `of ${a.need}`));
     e.append(arm);
   }
+  if (it.last) e.append(el("span", cx("lt", it.last.on && "on"), box(it.last, { fontSize: `${it.last.font}px` }), it.last.text));
   return e;
 }
 function chipParts(e, c) {
@@ -1512,7 +1597,7 @@ const tallyValue = (v) => {
 };
 function renderPollBlock(b) {
   if (b.type === "pollq") {
-    const d = el("div", "pollq");
+    const d = el("div", cx("pollq", b.compact && "compact"));
     d.append(el("div", "plabel", null, b.label), el("div", "ptext", null, b.text));
     return d;
   }
@@ -1545,34 +1630,47 @@ function renderPollBlock(b) {
   }
   if (b.type === "planform") {
     const live = (v) => b.done ? null : { act: "plan", value: v };
-    const d = el("div", cx("planform", b.done && "done"));
-    const goal = el("div", "pgoal");
-    const line = el("div", "gline");
-    line.append(document.createTextNode(`${b.goalPre} `), el("b", "gblank", null, (b.goals.find((g) => g.on) || { n: "__" }).n), document.createTextNode(` ${b.goalPost}`));
-    const opts = el("div", "gopts");
-    b.goals.forEach((g) => opts.append(el("span", cx("gopt", g.on && "on"), null, g.n, live(`goal:${g.n}`))));
-    goal.append(line, opts);
-    const counts = el("div", "pcounts");
+    const stepper = (minus, value, plus, names) => {
+      const st = el("span", "stepper");
+      const m = el("span", "sbtn", null, "−", live(minus));
+      const p = el("span", "sbtn", null, "+", live(plus));
+      if (names) {
+        m.setAttribute("aria-label", names[0]);
+        p.setAttribute("aria-label", names[1]);
+      }
+      st.append(m, el("span", "sval", null, value), p);
+      return st;
+    };
+    const head = (n, text, hint) => {
+      const h = el("div", "ph");
+      h.append(el("span", "pnum", null, n), el("span", "phx", null, text));
+      if (hint) h.append(el("span", "phint", null, hint));
+      return h;
+    };
+    const d = el("div", cx("planform", b.done && "done", b.strip && "strip"));
+    const goal = el("div", "psec pgoal");
+    goal.append(el("span", "pnum", null, "1"), el("span", "plbl", null, `${b.goalHead}: ${b.goalPre}`), stepper("goal-", b.goal, "goal+", ["Lower the goal", "Raise the goal"]), el("span", "plbl", null, b.goalPost));
+    const counts = el("div", "psec pcounts");
+    const grid = el("div", "pgrid");
     for (const c of b.cols) {
-      const col = el("div", "pcol");
-      col.append(el("span", cx("psym", c.red && "red"), null, c.symbol), el("span", "pstep", null, "▲", live(`${c.s}+`)), el("span", "pn", null, c.n), el("span", "pstep", null, "▼", live(`${c.s}-`)));
-      counts.append(col);
+      const cell = el("div", "pcell");
+      cell.append(el("span", cx("psym", c.red && "red"), null, c.symbol), stepper(`${c.s}-`, c.n, `${c.s}+`));
+      grid.append(cell);
     }
-    const tot = el("div", "pcol total");
-    tot.append(el("span", "psym", null, "Total"), el("span", "pn", null, b.total));
-    counts.append(tot);
-    const techs = el("div", "ptechs");
+    const total = el("div", "ptotal");
+    total.append(document.createTextNode("Total "), el("b", null, null, b.total));
+    counts.append(head("2", b.count), grid, total);
+    const techs = el("div", "psec ptechs");
+    const tg = el("div", "ptgrid");
     for (const t of b.techs) {
-      const row = el("div", "ptech");
-      const suits = el("span", "tsuits");
-      t.suits.forEach((s) => suits.append(el("span", cx("tsuit", s.red && "red", s.on && "on"), null, s.symbol, live(`tech:${t.name}:${s.s}`))));
-      row.append(el("span", "tname", null, t.name), suits);
-      techs.append(row);
+      tg.append(el("span", "tname", null, t.name));
+      t.suits.forEach((x) => tg.append(el("span", cx("tsuit", x.red && "red", x.on && "on"), null, x.symbol, live(`tech:${t.name}:${x.s}`))));
     }
-    d.append(goal, el("div", "phead count", null, b.count), counts, el("div", "phead develop", null, b.develop), techs);
+    techs.append(head("3", b.develop, b.hint), tg);
+    d.append(goal, counts, techs);
     if (b.trumps) {
-      const tr = el("div", "ptrumps");
-      tr.append(el("span", "tq", null, "Draw trumps first?"));
+      const tr = el("div", "psec ptrumps");
+      tr.append(el("span", "pnum", null, "4"), el("span", "tq", null, "Draw trumps first?"));
       b.trumps.forEach((t) => tr.append(el("span", cx("gopt", t.on && "on"), null, t.label, live(`trumps:${t.v}`))));
       d.append(tr);
     }
@@ -1702,6 +1800,30 @@ function renderPanelBlock(b) {
       wrap.append(pl);
     }
     return wrap;
+  }
+  if (b.type === "tricklist") {
+    const d = el("div", "tricklist");
+    const h = el("div", "tlhead");
+    h.append(el("b", null, null, b.head), el("span", "tlsub", null, b.sub));
+    const rows = el("div", "tlrows");
+    const th = el("div", "tlrow th");
+    b.cols.forEach((c, ci) => th.append(el("span", ci === 0 ? "tln" : ci > 4 ? "tlt" : "tlc", null, c)));
+    rows.append(th);
+    for (const r of b.rows) {
+      const row = el("div", cx("tlrow", r.focus && "focus"), null, null, { act: "trick", n: r.n });
+      row.setAttribute("aria-label", r.tip);
+      row.append(el("span", "tln", null, r.n));
+      for (const c of r.cards) {
+        const cell = el("span", cx("tlc", c.red && "red", c.lead && "lead", c.win && "win"));
+        if (c.seat) cell.append(el("i", null, null, c.seat));
+        cell.append(document.createTextNode(c.symbol + c.rank));
+        row.append(cell);
+      }
+      row.append(el("span", "tlt", null, r.ns), el("span", "tlt", null, r.ew));
+      rows.append(row);
+    }
+    d.append(h, rows);
+    return d;
   }
   if (b.type === "options") {
     const d = el("div", cx("options", b.planned && "planned"));
@@ -1875,6 +1997,11 @@ const ITEM = {
   label: renderLabel,
   bid: renderBid,
   trick: renderTrick,
+  lastlabel: (it) => {
+    const e = el("div", "bg-lastlabel bg-abs", box(it, { fontSize: `${it.font}px`, zIndex: it.z }), null, { act: "lasttrick", value: it.value });
+    e.append(el("b", null, null, it.title), el("span", null, null, it.sub));
+    return e;
+  },
   board: renderBoard,
   counter: renderCounter,
   chip: renderChip,

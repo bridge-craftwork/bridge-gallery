@@ -5,7 +5,7 @@
 // items (by type, or with a function), `blocks` picks panel blocks. `change`
 // alters the scene first, for a state no scene shows.
 import { buildPlan } from '../src/core/index.js'
-import { SCENES } from './index.js'
+import { SCENES, FULL_PLAY } from './index.js'
 
 const PAD = 16
 const DD = '88aabb9aab2433224332'
@@ -26,7 +26,8 @@ export const GROUPS = [
 export const COMPONENTS = [
   { id: 'hand', group: 'table', title: 'Hand', note: 'A row of full cards, or stacked by suit for the side hands.', examples: [
     { label: 'Your hand, bidding', scene: 'b3-bidding', items: 'row' },
-    { label: 'Side hand, by suit', scene: 'b3-review', items: 'side', seat: 'W' },
+    { label: 'Side hand, by suit (review: as dealt, tricks numbered)', scene: 'b3-review', items: 'side', seat: 'W' },
+    { label: 'Review: as dealt, a trick lit up', scene: 'b3-review', items: 'row', seat: 'S', opts: { ui: { focus: { table: null, n: 2 } } } },
     { label: 'Face down', scene: 'b3-bidding', items: 'backs', seat: 0 },
     { label: 'As text (console)', scene: 'c1-console', items: 'texthand', seat: 0 },
   ] },
@@ -38,11 +39,14 @@ export const COMPONENTS = [
   ] },
   { id: 'trick', group: 'table', title: 'Current trick', note: 'The cards played to the trick, each in front of its seat.', examples: [
     { label: 'Three cards in', scene: 'b1-cardplay', items: 'trick' },
+    { label: 'Last trick (the counter tapped)', scene: 'b1-cardplay', items: ['trick', 'lastlabel'], opts: { ui: { lastTrick: 19 } } },
   ] },
   { id: 'board', group: 'table', title: 'Board marker', note: 'Board number, dealer, and vulnerable sides in red.', examples: ['None', 'NS', 'EW', 'All'].map((vul) => (
     { label: `${vul} vulnerable`, scene: 'b3-bidding', items: 'board', change: (s) => ({ ...s, vul }) })) },
-  { id: 'counter', group: 'table', title: 'Trick counter', note: 'Tricks won by each side.', examples: [
+  { id: 'counter', group: 'table', title: 'Trick counter', note: 'Tricks won by each side. Once a trick is done, tap it to see the last trick.', examples: [
     { label: 'In play', scene: 'b1-cardplay', items: 'counter' },
+    { label: 'Showing the last trick', scene: 'b1-cardplay', items: 'counter', opts: { ui: { lastTrick: 19 } } },
+    { label: 'First trick (nothing to look back on)', scene: 'b1-cardplay', items: 'counter', change: (s) => ({ ...s, played: s.played.slice(0, 2) }) },
   ] },
   { id: 'bidding-box', group: 'bidding', title: 'Bidding box', note: 'Pick a level, then a strain.', examples: [
     { label: 'Your turn', scene: 'b3-bidding', blocks: 'biddingbox' },
@@ -74,6 +78,10 @@ export const COMPONENTS = [
     { label: 'Passed out', scene: 'b3-review', blocks: 'dd', change: (s) => ({ ...ddPanel('6'.repeat(20), { score_ns: 0, contracts: [] })(s), auction: ['P', 'P', 'P', 'P'], played: [] }) },
     { label: 'No par', scene: 'b3-review', blocks: 'dd', change: ddPanel(DD) },
   ] },
+  { id: 'trick-list', group: 'result', title: 'The play, trick by trick', note: 'Each trick from its leader (ringed), the winner in green, the tricks each side has. Tap a trick to light it up in the hands.', examples: [
+    { label: 'Four tricks played', scene: 'b3-review', blocks: 'tricklist' },
+    { label: 'A whole hand, one trick lit up', scene: 'b1-review', blocks: 'tricklist', change: (s) => ({ ...s, played: FULL_PLAY }), opts: { ui: { focus: { table: null, n: 7 } } } },
+  ] },
   { id: 'notes', group: 'panel', title: 'Text and notices', note: 'What the panel says.', examples: [
     { label: 'Callout, title, text', scene: 'a1-bidding', blocks: ['callout', 'title', 'text'] },
     ...['info', 'ok', 'error'].map((tone) => ({ label: `Notice: ${tone}`, scene: 'b3-class', blocks: 'notice', change: (s) => ({ ...s, panel: { notices: [{ text: { info: 'Ana undid the last call.', ok: 'Ana claimed the rest: 10 tricks.', error: 'That card can’t be played now.' }[tone], tone }] } }) })),
@@ -92,6 +100,8 @@ export const COMPONENTS = [
   { id: 'poll-plan', group: 'poll', title: 'Declarer’s plan', note: 'Winners in notrump; losers, and “Draw trumps first?”, in a suit.', examples: [
     { label: 'Notrump', scene: 'c1-poll-plan', blocks: ['planform', 'answerbox'] },
     { label: 'Suit contract', scene: 'c1-poll-plan-suit', blocks: ['planform', 'answerbox'] },
+    { label: 'As a strip along the bottom (a portrait window)', scene: 'c1-poll-plan-page', blocks: 'all', opts: { shape: 'strip' } },
+    { label: 'Sent', scene: 'c1-poll-plan-page', blocks: 'all', change: (s) => ({ ...s, poll: { ...s.poll, answer: { ...s.poll.draft, counts: { S: 1, H: 0, D: 1, C: 1 }, notes: 'Finesse the ♣Q' } } }) },
   ] },
   { id: 'poll-tally', group: 'poll', title: 'Poll answers', note: 'The class’s answers, as the teacher sees them.', examples: [
     { label: 'Bids', scene: 'c1-console-poll', blocks: 'tally' },

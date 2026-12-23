@@ -12,7 +12,7 @@
       <span class="r">{{ card.rank }}</span>
       <span class="s">{{ card.symbol }}</span>
     </div>
-    <span v-if="card.tag" :class="cx('tag', card.tag.lead && 'lead', card.tag.win && 'win', card.tag.diverged && 'div')">{{ card.tag.n }}</span>
+    <span v-if="card.tag" :class="cx('tag', card.tag.lead && 'lead', card.tag.win && 'win', card.tag.diverged && 'div', card.tag.at)" :style="card.tag.top != null ? { top: `${card.tag.top}px`, bottom: 'auto' } : null">{{ card.tag.n }}</span>
   </div>
 </template>
 

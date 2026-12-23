@@ -5,6 +5,7 @@
 //   { type: 'call', call: '1H' | 'P' | 'X' | 'XX' }
 //   { type: 'level', level: 3 }                 bidding box level (handled inside)
 //   { type: 'contract' }                        contract chip: toggles the auction (handled inside)
+//   { type: 'lasttrick', value: '17' }         trick counter (or the "tap to return" label): toggles the last trick (handled inside)
 //   { type: 'action', id: 'invite' }            a chrome button
 //   { type: 'board', n: 5 }                     a board circle
 //   { type: 'mode', mode: 'Watch' }             Watch / Answer / Play
@@ -20,7 +21,7 @@
 //   { type: 'callinfo', value: '3' }            a call that has a meaning or a BBA note: its auction index
 //   { type: 'claimtricks', value: '4' }         the claim panel: tricks chosen
 //   { type: 'send', id, text }                  a button beside a line of text (Enter sends too): a typed answer, the teacher's question
-//   { type: 'plan', value: 'S+' | 'goal:9' | 'tech:Finesse:H' }   the declarer's-plan form (poll.js planReduce)
+//   { type: 'plan', value: 'S+' | 'goal+' | 'goal:9' | 'tech:Finesse:H' }   the declarer's-plan form (poll.js planReduce)
 //   a poll's bidding box and card picker send 'call' and 'card'; pollReduce turns all of these into an answer
 
 export function eventFrom(target, root) {
@@ -66,6 +67,11 @@ export const actionId = (p) => p.id || String(p.text).toLowerCase().replace(/[^a
 export function uiReduce(ui, ev) {
   if (ev.type === 'level') return { ...ui, level: ev.level }
   if (ev.type === 'contract') return { ...ui, auctionOpen: !ui.auctionOpen }
+  // the trick counter: show the last finished trick until the next card is played (value = cards played so far)
+  if (ev.type === 'lasttrick') {
+    const n = Number(ev.value)
+    return { ...ui, lastTrick: ui.lastTrick === n ? null : n }
+  }
   // console: open a bidding box on one table to bid for it; switch tile density
   if (ev.type === 'tilebid') return { ...ui, tileBid: ui.tileBid === ev.table ? null : ev.table }
   if (ev.type === 'density') return { ...ui, density: ev.value }

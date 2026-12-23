@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { parseDeal, parseHand, suitOrder, finalContract, isComplete, stacksBySeat, replay, targets, counterState, screenSeats, buildPlan, LAYOUT_KEYS, canvasFor, ddTable, parFace } from '../src/core/index.js'
-import { SCENES, altViewer } from '../scenes/index.js'
+import { parseDeal, parseHand, suitOrder, finalContract, isComplete, stacksBySeat, replay, targets, counterState, screenSeats, buildPlan, LAYOUT_KEYS, canvasFor, ddTable, parFace, trickRows, uiReduce } from '../src/core/index.js'
+import { SCENES, altViewer, FULL_PLAY } from '../scenes/index.js'
 
 describe('suit order', () => {
   const all = parseHand('AK.QJ.T9.87')
@@ -181,3 +181,58 @@ describe('running text', () => {
     expect(suitRuns('')).toEqual([])
   })
 })
+
+describe('last trick and the review (class feedback, 2026-12-22)', () => {
+  const scene = SCENES.find((s) => s.id === 'b1-cardplay')
+  const n = scene.played.length
+  it('the trick counter is a button once a trick is done, and toggles the last trick', () => {
+    const counter = buildPlan(scene, { layout: 'wide' }).items.find((i) => i.type === 'counter')
+    expect(counter.last).toMatchObject({ text: 'Last trick', on: false })
+    expect(counter.value).toBe(String(n))
+    const first = buildPlan({ ...scene, played: scene.played.slice(0, 3) }, { layout: 'wide' }).items.find((i) => i.type === 'counter')
+    expect(first.last).toBeUndefined()
+    const ui = uiReduce({}, { type: 'lasttrick', value: String(n) })
+    expect(ui.lastTrick).toBe(n)
+    expect(uiReduce(ui, { type: 'lasttrick', value: String(n) }).lastTrick).toBeNull()
+  })
+  it('showing the last trick: its four cards, leader ringed, winner marked, and the way back', () => {
+    const plan = buildPlan(scene, { layout: 'wide', ui: { lastTrick: n } })
+    const trick = plan.items.filter((i) => i.type === 'trick')
+    expect(trick.map((t) => `${t.symbol}${t.rank}`)).toEqual(['♠10', '♥3', '♠2', '♠J'])
+    expect(trick.find((t) => t.lead).rank).toBe('10')
+    expect(trick.find((t) => t.win).rank).toBe('J')
+    expect(plan.items.find((i) => i.type === 'lastlabel')).toMatchObject({ title: 'Trick 4: You won', value: String(n) })
+    expect(plan.items.find((i) => i.type === 'counter').last).toMatchObject({ on: true, text: 'Back to play' })
+  })
+  it('the next card played ends the last-trick view on its own', () => {
+    const plan = buildPlan({ ...scene, played: [...scene.played, 'C9'] }, { layout: 'wide', ui: { lastTrick: n } })
+    expect(plan.items.some((i) => i.type === 'lastlabel')).toBe(false)
+    expect(plan.items.filter((i) => i.type === 'trick')).toHaveLength(4)
+  })
+  it('trick rows: leader first, winner, running tricks, the unfinished trick last', () => {
+    const rows = trickRows({ level: 3, strain: 'NT', declarer: 'S' }, scene.played)
+    expect(rows).toHaveLength(5)
+    expect(rows[0]).toMatchObject({ n: 1, leader: 'W', winner: 'W', ns: 0, ew: 1 })
+    expect(rows[1]).toMatchObject({ n: 2, winner: 'S', ns: 1, ew: 1 })
+    expect(rows[4]).toMatchObject({ winner: null, ns: 2, ew: 2 })
+    expect(rows[4].plays).toHaveLength(3)
+  })
+  it('the review: the hands as dealt with trick numbers, and the play trick by trick', () => {
+    const s = SCENES.find((x) => x.id === 'b1-review-tricks')
+    const plan = buildPlan(s, { layout: 'wide', ui: { focus: { table: null, n: 7 } } })
+    const cards = plan.items.filter((i) => i.type === 'row' || i.type === 'side').flatMap((i) => i.cards)
+    expect(cards).toHaveLength(52)
+    expect(cards.every((c) => c.tag && c.tag.n >= 1 && c.tag.n <= 13)).toBe(true)
+    expect(cards.filter((c) => c.tag.focus)).toHaveLength(4)
+    const list = plan.panel.blocks.find((b) => b.type === 'tricklist')
+    expect(list.rows).toHaveLength(13)
+    expect(list.rows[6].focus).toBe(true)
+    expect(list.rows[0].cards[0]).toMatchObject({ seat: 'W', symbol: '♠', rank: 'K', lead: true, win: true })
+    expect(list.rows[12]).toMatchObject({ ns: String(rows13(FULL_PLAY).ns), ew: String(rows13(FULL_PLAY).ew) })
+    expect(plan.panel.blocks.map((b) => b.type)).toEqual(['tricklist', 'dd'])
+    // the scene can keep the old review (what's left in the hands, no list)
+    const off = buildPlan({ ...s, reviewDealt: false }, { layout: 'wide' })
+    expect(off.panel.blocks.some((b) => b.type === 'tricklist')).toBe(false)
+  })
+})
+const rows13 = (played) => replay({ level: 3, strain: 'NT', declarer: 'S' }, played).tricks

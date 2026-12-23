@@ -65,6 +65,23 @@
           <span class="pscore">{{ b.par.score }}</span>
         </div>
       </div>
+      <div v-else-if="b.type === 'tricklist'" class="tricklist">
+        <div class="tlhead">
+          <b>{{ b.head }}</b>
+          <span class="tlsub">{{ b.sub }}</span>
+        </div>
+        <div class="tlrows">
+          <div class="tlrow th">
+            <span v-for="(c, ci) in b.cols" :key="ci" :class="ci === 0 ? 'tln' : ci > 4 ? 'tlt' : 'tlc'">{{ c }}</span>
+          </div>
+          <div v-for="r in b.rows" :key="r.n" :class="cx('tlrow', r.focus && 'focus')" data-act="trick" :data-n="r.n" :aria-label="r.tip">
+            <span class="tln">{{ r.n }}</span>
+            <span v-for="(c, ci) in r.cards" :key="ci" :class="cx('tlc', c.red && 'red', c.lead && 'lead', c.win && 'win')"><i v-if="c.seat">{{ c.seat }}</i>{{ c.symbol + c.rank }}</span>
+            <span class="tlt">{{ r.ns }}</span>
+            <span class="tlt">{{ r.ew }}</span>
+          </div>
+        </div>
+      </div>
       <div v-else-if="b.type === 'options'" :class="cx('options', b.planned && 'planned')">
         <div v-if="b.head" class="ohead">{{ b.head }}</div>
         <span v-for="x in b.items" :key="x.label" :class="cx('opt', x.on && 'on')" :data-act="b.act" :data-value="x.value || x.label">{{ x.label }}</span>

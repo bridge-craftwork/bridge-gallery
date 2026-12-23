@@ -4,6 +4,8 @@
 // and the reverse).
 
 import { tallyPoll, tallyBlock } from '../src/core/poll.js'
+import { parseDeal } from '../src/core/cards.js'
+import { legalCards, remainingHands, replay } from '../src/core/play.js'
 
 // Board 1: 3NT by South after West's spade overcall (from the A1 cardplay scene).
 const B1 = {
@@ -13,6 +15,18 @@ const B1 = {
 const B1_AUCTION = ['1C', '1S', '3C', 'P', '3NT', 'P', 'P', 'P']
 const TRICK1 = ['SK', 'S3', 'S7', 'S5']
 const MID = [...TRICK1, 'SQ', 'S6', 'S4', 'SA', 'C7', 'CA', 'C2', 'C4', 'ST', 'H3', 'S2', 'SJ', 'C8', 'C3', 'CK']
+// the rest of the hand played out (each seat its highest legal card), for the review's trick list
+export const FULL_PLAY = playOut(B1.deal, { level: 3, strain: 'NT', declarer: 'S' }, MID)
+function playOut(deal, contract, start) {
+  const played = [...start]
+  const hands = parseDeal(deal)
+  while (played.length < 52) {
+    const p = replay(contract, played)
+    const legal = legalCards(remainingHands(hands, p.bySeat)[p.next], p.current)
+    played.push(legal[0])
+  }
+  return played
+}
 
 // Board 2: a competitive start with a double and a redouble, North–South vulnerable.
 const B2 = {
@@ -238,6 +252,11 @@ export const SCENES = [
     id: 'b1-review', app: 'B1', phase: 'Review', ...B1,
     auction: B1_AUCTION, played: MID, viewer: 'S', orientation: 'viewer', stage: 'review', result: 'Made +1', names: BOTS, showHcp: true, chrome: B1_CHROME,
     panel: { narrative: 'All four hands, the auction and the result.' },
+  },
+  {
+    id: 'b1-review-tricks', app: 'B1', phase: 'Review: the hands as dealt with trick numbers, the play trick by trick, double dummy', ...B1,
+    auction: B1_AUCTION, played: FULL_PLAY, viewer: 'S', orientation: 'viewer', stage: 'review', names: BOTS, chrome: B1_CHROME,
+    panel: { auction: false, dd: '88aabb9aab2433224332', ddPar: B1_PAR },
   },
 
   // ---------------- B2 / B3

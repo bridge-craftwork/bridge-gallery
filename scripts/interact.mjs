@@ -24,6 +24,16 @@ const STEPS = [
   { scene: 'c1-console-planned', viewer: '', clicks: ['[data-act="script-play"]', '[data-act="seat-hot"][data-value="EW"]'], expect: ['script-play', 'seat-hot'] },
   { scene: 'c1-console-18', viewer: '', clicks: ['.st[data-table="Table 17"]', '[data-act="density"][data-value="4-up"]', '.st[data-table="Table 9"]'], expect: [], keepScroll: true },
   { scene: 'c1-console-18', viewer: '', clicks: ['[data-act="card"]', '[data-act="density"][data-value="4-up"]', '[data-act="claim"]'], expect: ['card', 'claim'] },
+  // the trick counter shows the last trick (handled inside, no event); the label goes back; the next card ends it
+  { scene: 'b1-cardplay', viewer: 'S', clicks: ['.bg-counter[data-act="lasttrick"]'], expect: [] },
+  { scene: 'b1-cardplay', viewer: 'S', clicks: ['.bg-counter[data-act="lasttrick"]', '.bg-lastlabel'], expect: [] },
+  { scene: 'b3-defence', viewer: 'W', clicks: ['.bg-counter[data-act="lasttrick"]', '[data-act="card"]'], expect: ['card'] },
+  // the review: a trick in the list lights it up in the hands, a card does the same
+  { scene: 'b1-review-tricks', viewer: 'S', clicks: ['.tlrow[data-n="7"]'], expect: [] },
+  { scene: 'b1-review-tricks', viewer: 'S', clicks: ['.bg-card[data-act="trick"]'], expect: [] },
+  // the declarer's plan: every control live at once, then one Send
+  { scene: 'c1-poll-plan-page', viewer: '', clicks: ['[data-value="goal+"]', '[data-value="D+"]', '[data-value="C-"]', '[data-value="tech:Ruffs:S"]', '[data-value="trumps:no"]', '.answerbox [data-act="send"]'], expect: ['plan', 'plan', 'plan', 'plan', 'plan', 'send'] },
+  { scene: 'c1-poll-plan', viewer: 'S', clicks: ['[data-value="goal-"]', '[data-value="S+"]', '[data-value="tech:Length:C"]'], expect: ['plan', 'plan', 'plan'] },
   // dragging people: to another table's seat, from the lobby to a tile's felt (the nearest seat), to the lobby; a plain click is still a click
   { scene: 'c1-console', viewer: '', drags: [
     ['.bg-label[data-drag][data-table="Table 1"]', '.bg-label[data-table="Table 2"][data-seat="N"]'],
