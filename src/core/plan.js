@@ -152,6 +152,21 @@ export function buildPlan(scene, opts = {}) {
     }
   }
 
+  // A hidden hand's backs say whose it is, large: DECLARER / DUMMY (or the
+  // seat's relation, PARTNER / LHO / RHO) over the name. Small labels went
+  // unread and declarer and dummy looked alike (Rick, 2026-12-23).
+  // `side`: a narrow side hand's tag may stick out over the felt, toward the middle
+  const backsTag = (seat, w, h, side = null) => {
+    if (mini) return {}
+    const l = labelFor(seat)
+    const role = contract && stage !== 'bidding' ? (seat === contract.declarer ? 'DECLARER' : seat === partnerOf(contract.declarer) ? 'DUMMY' : null) : null
+    const rel = orientation === 'viewer' && viewer ? relation(viewer, seat) : null
+    const top = role || (rel ? rel.toUpperCase() : SEAT_NAME[seat].toUpperCase())
+    const who = l.bot ? 'Bot' : l.name && l.name !== rel ? l.name : ''
+    const font = side ? Math.max(18, Math.min(28, Math.round(h * 0.11))) : Math.max(12, Math.min(34, Math.round(w / 6.2), Math.round(h * 0.28)))
+    return { role: top, who, font, side, dummyRole: role === 'DUMMY', declRole: role === 'DECLARER' }
+  }
+
   // ---- top and bottom: rows of full cards, or backs
   for (const p of ['top', 'bottom']) {
     const seat = pos[p]
@@ -183,7 +198,7 @@ export function buildPlan(scene, opts = {}) {
       const bh = Math.round(G.ch * 0.8)
       const bx = (G.w - bw) / 2
       const by = p === 'top' ? rowY : rowY + G.ch - bh
-      add({ type: 'backs', ...at({ x: bx, y: by }), w: bw, h: bh })
+      add({ type: 'backs', ...at({ x: bx, y: by }), w: bw, h: bh, ...backsTag(seat, bw, bh) })
       add({ type: 'label', ...labelFor(seat), ...at({ x: bx + bw + 14, y: by + bh / 2 - G.labelH / 2 }), h: G.labelH })
     }
   }
@@ -231,7 +246,7 @@ export function buildPlan(scene, opts = {}) {
       const bh = Math.round((G.y1 - G.y0) * 0.5)
       const bx = right ? G.w - G.pad - bw : G.pad
       const by = (G.y0 + G.y1) / 2 - bh / 2
-      add({ type: 'backs', ...at({ x: bx, y: by }), w: bw, h: bh })
+      add({ type: 'backs', ...at({ x: bx, y: by }), w: bw, h: bh, ...backsTag(seat, bw, bh, right ? 'right' : 'left') })
       add({ type: 'label', ...labelFor(seat), ...at({ x: right ? G.w - G.pad : G.pad, y: by - G.labelH - 6 }), h: G.labelH, alignRight: right })
       sideEdge[p] = G.pad + bw
     }

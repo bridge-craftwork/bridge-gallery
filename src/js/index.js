@@ -572,7 +572,16 @@ const ITEM = {
   frame: (it) => el('div', 'bg-frame bg-abs', box(it)),
   row: (it) => it.cards.map((c) => renderCard(c)),
   side: (it) => it.cards.map((c) => renderCard(c, 'bg-mini')),
-  backs: (it) => el('div', 'bg-backs bg-abs', box(it)),
+  backs: (it) => {
+    const e = el('div', cx('bg-backs', 'bg-abs', it.declRole && 'decl', it.dummyRole && 'dummy', it.side), box(it, it.font ? { fontSize: `${it.font}px` } : null))
+    if (it.role) {
+      const t = el('span', 'btag')
+      t.append(el('b', null, null, it.role))
+      if (it.who) t.append(el('span', 'who', null, it.who))
+      e.append(t)
+    }
+    return e
+  },
   texthand: renderTextHand,
   label: renderLabel,
   bid: renderBid,

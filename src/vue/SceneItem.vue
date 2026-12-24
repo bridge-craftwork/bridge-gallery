@@ -16,7 +16,12 @@
   <div v-else-if="it.type === 'frame'" class="bg-frame bg-abs" :style="box(it)" />
   <template v-else-if="it.type === 'row'"><PlayingCard v-for="c in it.cards" :key="c.suit + c.rank" :card="c" /></template>
   <template v-else-if="it.type === 'side'"><PlayingCard v-for="c in it.cards" :key="c.suit + c.rank" :card="c" kind="bg-mini" /></template>
-  <div v-else-if="it.type === 'backs'" class="bg-backs bg-abs" :style="box(it)" />
+  <div v-else-if="it.type === 'backs'" :class="['bg-backs', 'bg-abs', { decl: it.declRole, dummy: it.dummyRole }, it.side]" :style="box(it, it.font ? { fontSize: `${it.font}px` } : null)">
+    <span v-if="it.role" class="btag">
+      <b>{{ it.role }}</b>
+      <span v-if="it.who" class="who">{{ it.who }}</span>
+    </span>
+  </div>
   <TextHand v-else-if="it.type === 'texthand'" :it="it" />
   <SeatLabel v-else-if="it.type === 'label'" :it="it" />
   <BidCard v-else-if="it.type === 'bid'" :it="it" />
