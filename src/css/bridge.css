@@ -679,3 +679,12 @@
 .bg-backs.left .btag, .bg-backs.right .btag { max-width: none; white-space: nowrap; z-index: 3; }
 .bg-backs.left .btag { justify-self: start; margin-left: -4px; }
 .bg-backs.right .btag { justify-self: end; margin-right: -4px; }
+
+/* a bot whose turn it is while the bots are stopped */
+.bg-label.paused { box-shadow: 0 0 0 3px #9aa3a0; }
+.bg-label.paused .sub { color: #ffd27a; font-weight: 700; }
+
+/* a tile's contract chip shows its auction */
+.tchip.contract.click { cursor: pointer; }
+.tchip.contract.click:hover { box-shadow: 0 0 0 2px #2f6f4f; }
+.tchip.contract.click.on { background: #2f6f4f; color: #fff; }

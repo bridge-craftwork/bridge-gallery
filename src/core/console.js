@@ -14,7 +14,7 @@
 
 import { SUITS, SYMBOL, isRed, parseDeal, rankLabel } from './cards.js'
 import { auctionRows, finalContract, isComplete, parseCall, seatedCalls } from './auction.js'
-import { counterState, legalCards, remainingHands, replay } from './play.js'
+import { counterState, legalCards, remainingHands, replay, resultText } from './play.js'
 import { canvasFor } from './layouts.js'
 import { SEATS, nextSeat, partnerOf, sideOf } from './seats.js'
 import { biddingBoxState, callFace, chipText, ddTable } from './faces.js'
@@ -153,6 +153,8 @@ function buildTile(t, w, h, density, ui, scene) {
   const legal = stage === 'play' && toAct ? new Set(legalCards(remaining[toAct], play.current)) : new Set()
   const names = t.names || {}
   const bidOpen = ui.tileBid === t.name && stage === 'bidding'
+  // the contract chip clicked: the auction shows in the tile in place of the trick
+  const showAuction = ui.tileAuction === t.name && stage === 'play'
   const planned = new Set(scene?.plannedIds || [])
   // a played card clicked on this table: highlight its whole trick
   const focus = ui.focus && ui.focus.table === t.name ? ui.focus.n : null
@@ -164,7 +166,9 @@ function buildTile(t, w, h, density, ui, scene) {
   out.push({
     // every table plays the same board, so no board number; tricks are an L in the tile, not text here
     type: 'tilehead', x: 0, y: 0, w, h: headH, name: t.name, status: contract && stage === 'play' ? null : stage === 'review' ? 'done' : stage,
-    contract: contract ? chipText(contract) : null, watched: !!t.watched, waiting, compact: density === 'summary',
+    // a finished hand says how it went ("Down 1"), not just "done"
+    statusText: stage === 'review' && contract ? t.result || resultText(contract, play.tricks, (t.played || []).length) || 'done' : null,
+    contract: contract ? chipText(contract) : null, auctionOpen: showAuction, watched: !!t.watched, waiting, compact: density === 'summary',
     canBid: stage === 'bidding', canClaim: stage === 'play', bidOpen, diverged: divergedCount(auction, t.sourceAuction, t.played, t.sourcePlayed),
     help: t.help ? { seat: t.help, name: names[t.help] || t.help } : null, takenOver: !!t.takenOver, menuOpen: ui.tileMenu === t.name, jumped: !!t.jumped,
     // this table's bots: 'run' | 'stop' (a ▶/⏸ switch on the strip); `botsLocal`: its own setting, not the master's
@@ -256,7 +260,7 @@ function buildTile(t, w, h, density, ui, scene) {
     out.push(textHand('W', pad, bandY + labelH + 4, sideW, lh, false))
     out.push(label('E', w - pad, bandY, true))
     out.push(textHand('E', w - pad - sideW, bandY + labelH + 4, sideW, lh, true))
-    centre(out, { x: pad + sideW + 8, y: bandY, w: w - 2 * (pad + sideW + 8), h: bandH }, { stage, auction, dealer, t, play, contract, cw, ch, names, bidOpen, density })
+    centre(out, { x: pad + sideW + 8, y: bandY, w: w - 2 * (pad + sideW + 8), h: bandH }, { stage, auction, dealer, t, play, contract, cw, ch, names, bidOpen, density, showAuction })
   } else {
     // summary: North and South each one line of text, East and West four short lines
     const lh = 15
@@ -274,7 +278,7 @@ function buildTile(t, w, h, density, ui, scene) {
     out.push(textHand('W', pad, midY + labelH + 1, sideW, lh, false))
     out.push(label('E', w - pad, midY, true))
     out.push(textHand('E', w - pad - sideW, midY + labelH + 1, sideW, lh, true))
-    centre(out, { x: pad + sideW + 4, y: midY, w: w - 2 * (pad + sideW + 4), h: midH }, { stage, auction, dealer, t, play, contract, cw: 22, ch: 32, names, bidOpen, density })
+    centre(out, { x: pad + sideW + 4, y: midY, w: w - 2 * (pad + sideW + 4), h: midH }, { stage, auction, dealer, t, play, contract, cw: 22, ch: 32, names, bidOpen, density, showAuction })
   }
   return out
 }
@@ -298,9 +302,9 @@ function divergedCount(auction, srcA, played, srcP) {
 }
 
 /** The middle of a tile: the auction grid while bidding (with a bidding box if the teacher opened one), the trick in play. */
-function centre(out, box, { stage, auction, dealer, t, play, contract, cw, ch, names, bidOpen, density }) {
+function centre(out, box, { stage, auction, dealer, t, play, contract, cw, ch, names, bidOpen, density, showAuction }) {
   const tiny = density === 'summary'
-  if (stage === 'bidding' || stage === 'review') {
+  if (stage === 'bidding' || stage === 'review' || showAuction) {
     const g = auctionRows(auction, dealer, 'W')
     const src = t.sourceAuction
     let k = 0
@@ -326,7 +330,8 @@ function centre(out, box, { stage, auction, dealer, t, play, contract, cw, ch, n
     const rowH = tiny ? 15 : 27
     const gHead = tiny ? 16 : 30
     const fit = Math.max(2, Math.floor((box.h - gHead) / rowH))
-    const visibleRows = rows.slice(-Math.min(4, fit))
+    // the whole auction when asked for (as much as fits), else its last rows
+    const visibleRows = showAuction ? rows.slice(0, fit) : rows.slice(-Math.min(4, fit))
     const gw = colW * 4 + 6
     out.push({ type: 'grid', x: box.x + (box.w - gw) / 2, y: box.y + 2, w: gw, h: gHead + visibleRows.length * rowH + 4, grid: { columns: tiny ? columns.map((c) => ({ ...c, name: '' })) : columns, rows: visibleRows }, compact: true, tiny, table: t.name })
     if (bidOpen) {

@@ -36,7 +36,7 @@ export function renderCard(c, cls = 'bg-card') {
 }
 
 export function renderLabel(it) {
-  const e = el('div', cx('bg-label', 'bg-abs', it.vul && 'vul', it.active && 'active', it.thinking && 'thinking', it.alignRight && 'right', it.alignCenter && 'center', it.help && 'help', it.drag && 'drag'), box({ x: it.x, y: it.y, h: it.h }, { fontSize: `${it.font}px` }), null, { act: 'seat', seat: it.seat, table: it.table, ...(it.drag ? { drag: 'seat', name: it.name } : {}) })
+  const e = el('div', cx('bg-label', 'bg-abs', it.vul && 'vul', it.active && 'active', it.thinking && 'thinking', it.paused && 'paused', it.alignRight && 'right', it.alignCenter && 'center', it.help && 'help', it.drag && 'drag'), box({ x: it.x, y: it.y, h: it.h }, { fontSize: `${it.font}px` }), null, { act: 'seat', seat: it.seat, table: it.table, ...(it.drag ? { drag: 'seat', name: it.name } : {}) })
   e.append(el('span', 'seat', null, it.seat))
   if (it.name) e.append(el('span', 'name', null, it.name))
   if (it.bot) e.append(el('span', 'bot', null, 'BOT'))
@@ -514,10 +514,11 @@ export function renderTileHead(it) {
   // left: what's happening (may clip); right: the buttons (never clip)
   const l = el('span', 'lhs')
   l.append(el('b', null, null, it.name))
-  if (it.status) l.append(el('span', cx('tchip', it.status), null, it.status))
+  if (it.status) l.append(el('span', cx('tchip', it.status), null, it.statusText || it.status))
   if (it.contract) {
-    const c = el('span', 'tchip contract')
+    const c = el('span', cx('tchip', 'contract', 'click', it.auctionOpen && 'on'), null, null, { act: 'tileauction' })
     chipParts(c, it.contract)
+    tip(c, it.auctionOpen ? 'Back to the trick' : 'Show the auction')
     l.append(c)
   }
   if (it.takenOver && !it.compact) l.append(el('span', 'tchip taken', null, 'You'))

@@ -145,8 +145,10 @@ export function buildPlan(scene, opts = {}) {
     const rel = orientation === 'viewer' ? relation(viewer, seat) : null
     const role = contract && stage !== 'bidding' ? (seat === contract.declarer ? 'Declarer' : seat === partnerOf(contract.declarer) ? 'Dummy' : null) : null
     const thinking = scene.thinking === seat
+    // the bots are stopped and it's this bot's turn: say so, so nobody waits on it
+    const paused = !thinking && scene.paused === seat
     return {
-      seat, name: bot ? '' : name || rel || '', bot, sub: [name && rel && !bot ? rel : bot ? rel : null, role, thinking ? 'thinking…' : null].filter(Boolean).join(' · '), thinking,
+      seat, name: bot ? '' : name || rel || '', bot, sub: [name && rel && !bot ? rel : bot ? rel : null, role, thinking ? 'thinking…' : paused ? '⏸ paused' : null].filter(Boolean).join(' · '), thinking, paused,
       hcp: scene.showHcp && shown.has(seat) ? hcp(deal[seat]) : null,
       dealer: seat === dealer, vul: isVul(scene.vul, seat), active: seat === toAct, font: labelFont,
     }
