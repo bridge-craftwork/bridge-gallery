@@ -161,6 +161,8 @@ function buildTile(t, w, h, density, ui, scene) {
     contract: contract ? chipText(contract) : null, watched: !!t.watched, waiting, compact: density === 'summary',
     canBid: stage === 'bidding', canClaim: stage === 'play', bidOpen, diverged: divergedCount(auction, t.sourceAuction, t.played, t.sourcePlayed),
     help: t.help ? { seat: t.help, name: names[t.help] || t.help } : null, takenOver: !!t.takenOver, menuOpen: ui.tileMenu === t.name, jumped: !!t.jumped,
+    // this table's bots: 'run' | 'stop' (a ▶/⏸ switch on the strip); `botsLocal`: its own setting, not the master's
+    bots: t.bots || null, botsLocal: !!t.botsLocal,
     // controls that are designed but not built yet, by id (scene.plannedIds): marked so
     planned: Object.fromEntries(['bid', 'claim', 'restart', 'undo', 'help'].map((k) => [k, planned.has(k)])),
   })
@@ -171,6 +173,8 @@ function buildTile(t, w, h, density, ui, scene) {
       t.takenOver ? { id: 'release', label: 'Release this table' } : { id: 'take-over', label: 'Take over this table' },
       ...(t.takenOver ? [{ id: 'sync-here', label: 'Sync all tables to here' }] : []),
       { id: 'restart', label: 'Restart this deal' },
+      // the app's own entries for this table (e.g. remove it)
+      ...(t.menu || []),
     ].map((x) => ({ ...x, planned: planned.has(x.id) }))
     out.push({ type: 'menu', x: w - 220, y: headH - 4, w: 214, entries, table: t.name })
   }

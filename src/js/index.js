@@ -524,6 +524,12 @@ export function renderTileHead(it) {
   if (it.waiting) l.append(el('span', cx('wait', it.waiting.level), null, `${it.waiting.seat} ${it.waiting.text}`))
   if (it.diverged) l.append(el('span', 'tchip div', null, `⚑ ${it.diverged}`))
   const r = el('span', 'rhs')
+  if (it.bots) {
+    const stopped = it.bots === 'stop'
+    const bb = el('span', cx('tbtn', 'bots', stopped && 'stopped', it.botsLocal && 'local'), null, stopped ? '▶ Bots' : '⏸ Bots', { act: 'action', id: 'table-bots' })
+    tip(bb, stopped ? 'Start this table’s bots' : 'Stop this table’s bots')
+    r.append(bb)
+  }
   if (it.canBid) r.append(el('span', cx('tbtn', it.bidOpen && 'on', it.planned?.bid && 'planned'), null, 'Bid…', { act: 'tilebid' }))
   if (it.canClaim) r.append(el('span', cx('tbtn', it.planned?.claim && 'planned'), null, 'Claim', { act: 'claim' }))
   const rs = el('span', cx('tbtn', 'icon', it.planned?.restart && 'planned'), null, '↺', { act: 'action', id: 'restart' }); tip(rs, 'Restart this deal')

@@ -341,7 +341,8 @@ export const SCENES = [
   },
   {
     id: 'c1-console-compact', app: 'C1', phase: 'Console, compact: one-line bar, chips, seating as small tables', kind: 'console', seating: true, board: 1, orientation: 'compass', density: '4up', compact: true,
-    chrome: C1_COMPACT_CHROME, plannedIds: C1_UNBUILT, tables: consoleTables(4),
+    chrome: C1_COMPACT_CHROME, plannedIds: C1_UNBUILT,
+    tables: consoleTables(4).map((t, i) => ({ ...t, bots: i === 1 ? 'stop' : 'run', botsLocal: i === 1, menu: [{ id: `remove-table:${i}`, label: 'Remove this table' }] })),
     panel: { tabs: [C1_LOBBY, C1_MESSAGES, C1_SOURCE_TAB, C1_TABLES_COMPACT, C1_BOTS], tab: 'tables' },
   },
   {

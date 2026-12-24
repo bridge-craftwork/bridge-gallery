@@ -650,3 +650,7 @@
 .bg-panel .opt.seats.on .dia i.in { background: #fff; color: #1f7a4f; }
 /* its name shows on hover; the first few open rightwards so the panel's edge can't clip them */
 .bg-stage .bg-panel .opt.seats[data-tip]:nth-of-type(-n+5):hover::after { left: 0; right: auto; }
+
+/* a console table's own bot switch: amber while its bots are stopped; dashed while it differs from the master */
+.bg-tilehead .tbtn.bots.stopped { background: #fdf0dd; border-color: #e8a33c; color: #8a5600; }
+.bg-tilehead .tbtn.bots.local { outline: 2px dashed #e8a33c; outline-offset: 1px; }
