@@ -153,6 +153,8 @@ function buildTile(t, w, h, density, ui, scene) {
   const legal = stage === 'play' && toAct ? new Set(legalCards(remaining[toAct], play.current)) : new Set()
   const names = t.names || {}
   const bidOpen = ui.tileBid === t.name && stage === 'bidding'
+  // the contract chip clicked: the auction shows in the tile in place of the trick
+  const showAuction = ui.tileAuction === t.name && stage === 'play'
   const planned = new Set(scene?.plannedIds || [])
   // a played card clicked on this table: highlight its whole trick
   const focus = ui.focus && ui.focus.table === t.name ? ui.focus.n : null
@@ -164,7 +166,7 @@ function buildTile(t, w, h, density, ui, scene) {
   out.push({
     // every table plays the same board, so no board number; tricks are an L in the tile, not text here
     type: 'tilehead', x: 0, y: 0, w, h: headH, name: t.name, status: contract && stage === 'play' ? null : stage === 'review' ? 'done' : stage,
-    contract: contract ? chipText(contract) : null, watched: !!t.watched, waiting, compact: density === 'summary',
+    contract: contract ? chipText(contract) : null, auctionOpen: showAuction, watched: !!t.watched, waiting, compact: density === 'summary',
     canBid: stage === 'bidding', canClaim: stage === 'play', bidOpen, diverged: divergedCount(auction, t.sourceAuction, t.played, t.sourcePlayed),
     help: t.help ? { seat: t.help, name: names[t.help] || t.help } : null, takenOver: !!t.takenOver, menuOpen: ui.tileMenu === t.name, jumped: !!t.jumped,
     // this table's bots: 'run' | 'stop' (a ▶/⏸ switch on the strip); `botsLocal`: its own setting, not the master's

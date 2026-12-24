@@ -12,7 +12,7 @@
 //   { type: 'watch', table: 'Table 2' }         a console table's Watch button
 //   { type: 'tilebid', table } / { type: 'density', value }   console UI (handled inside)
 //   { type: 'claim', table }                    a console table's Claim button
-//   { type: 'trick', n } / tilemenu / tab        UI: highlight a trick, open a table's menu, switch panel tab (handled inside)
+//   { type: 'trick', n } / tilemenu / tileauction / tab        UI: highlight a trick, open a table's menu, switch panel tab (handled inside)
 //   { type: 'jump', table }                     status grid box: scroll to that table (handled inside)
 //   { type: 'rotation', value }                 rotation option in the console panel
 //   any event inside a console table also carries { table }
@@ -77,6 +77,8 @@ export function uiReduce(ui, ev) {
   if (ev.type === 'density') return { ...ui, density: ev.value }
   // the console's board picker opens and closes
   if (ev.type === 'boardpick') return { ...ui, boardPick: !ui.boardPick }
+  // a table's contract chip: its auction in the tile, in place of the trick (click again to go back)
+  if (ev.type === 'tileauction') return { ...ui, tileAuction: ui.tileAuction === ev.table ? null : ev.table }
   if (ev.type === 'tilemenu') return { ...ui, tileMenu: ui.tileMenu === ev.table ? null : ev.table }
   if (ev.type === 'tab') return { ...ui, panelTab: ev.value }
   if (ev.type === 'jump') return { ...ui, jumpTo: ev.table }
