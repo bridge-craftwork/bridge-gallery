@@ -31,13 +31,15 @@ export function buildConsolePlan(scene, opts) {
   const chromeList = scene.chrome ? (scene.chrome.rows || [scene.chrome]) : []
   const lines = (r) => (r.lines && r.lines[opts.layout]) || 1
   const units = chromeList.reduce((n, r) => n + lines(r), 0)
-  const canvas = canvasFor(opts.layout, { panel: scene.panel === false ? 'none' : scene.panel?.mode || 'compact', chrome: units })
+  // `compact: true` (the teacher console): smaller controls in the bar and panel, and a lower bar
+  const compact = !!scene.compact
+  const canvas = canvasFor(opts.layout, { panel: scene.panel === false ? 'none' : scene.panel?.mode || 'compact', chrome: units, compact })
   const ui = opts.ui || {}
   const items = []
   let cy = 0
   for (const r of chromeList) {
     const hh = lines(r) * canvas.chrome.rowH
-    items.push({ type: 'chrome', x: 0, y: cy, w: canvas.w, h: hh, layout: opts.layout, kind: r.kind || 'bar', left: r.left || [], right: r.right || [] })
+    items.push({ type: 'chrome', x: 0, y: cy, w: canvas.w, h: hh, layout: opts.layout, kind: r.kind || 'bar', compact, left: r.left || [], right: r.right || [] })
     cy += hh
   }
   const T = canvas.table
@@ -101,7 +103,7 @@ export function buildConsolePlan(scene, opts) {
     if (pc.title) blocks.push({ type: 'title', text: pc.title })
     if (pc.narrative) blocks.push({ type: 'text', paragraphs: String(pc.narrative).split(/\n\s*\n/) })
     if (pc.lines) blocks.push({ type: 'list', lines: pc.lines })
-    panel = { x: P.x, y: P.y, w: P.w, h: P.h, side: canvas.corners === 'panel' ? 'bottom' : 'right', blocks }
+    panel = { x: P.x, y: P.y, w: P.w, h: P.h, side: canvas.corners === 'panel' ? 'bottom' : 'right', compact, blocks }
   }
   return { canvas: { w: canvas.w, h: canvas.h }, items, panel, meta: { stage: 'console', density, cols, deskScroll } }
 }

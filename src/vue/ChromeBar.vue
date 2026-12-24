@@ -1,5 +1,5 @@
 <template>
-  <div :class="['bg-chrome', 'bg-abs', it.layout, it.kind]" :style="box(it)">
+  <div :class="['bg-chrome', 'bg-abs', it.layout, it.kind, it.compact && 'compact']" :style="box(it)">
     <div v-for="side in ['left', 'right']" :key="side" :class="['grp', side]">
       <template v-for="(p, i) in it[side]" :key="i">
         <span v-if="p.t === 'brand'" :class="['brand', pl(p)]">{{ p.text }}</span>

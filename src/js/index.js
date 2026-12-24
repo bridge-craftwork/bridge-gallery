@@ -407,7 +407,16 @@ function renderPanelBlock(b) {
   if (b.type === 'options') {
     const d = el('div', cx('options', b.planned && 'planned'))
     if (b.head) d.append(el('div', 'ohead', null, b.head))
-    b.items.forEach((x) => d.append(el('span', cx('opt', x.on && 'on'), null, x.label, { act: b.act, value: x.value || x.label })))
+    b.items.forEach((x) => {
+      if (!x.seats) return d.append(el('span', cx('opt', x.on && 'on'), null, x.label, { act: b.act, value: x.value || x.label }))
+      // a seating choice drawn as a table: a diamond with the seats it fills marked
+      const o = el('span', cx('opt seats', x.on && 'on'), null, null, { act: b.act, value: x.value || x.label })
+      tip(o, x.label)
+      const dia = el('span', 'dia')
+      for (const s of ['N', 'E', 'S', 'W']) dia.append(el('i', cx(s.toLowerCase(), x.seats.includes(s) && 'in'), null, s))
+      o.append(dia)
+      d.append(o)
+    })
     if (b.note) d.append(el('div', 'onote', null, b.note))
     return d
   }
@@ -466,7 +475,7 @@ function renderPiece(p) {
 }
 
 export function renderChrome(it) {
-  const e = el('div', cx('bg-chrome', 'bg-abs', it.layout, it.kind), box(it))
+  const e = el('div', cx('bg-chrome', 'bg-abs', it.layout, it.kind, it.compact && 'compact'), box(it))
   for (const side of ['left', 'right']) {
     const g = el('div', `grp ${side}`)
     it[side].forEach((p) => {
@@ -597,7 +606,7 @@ export function renderPlan(container, plan, { width, height } = {}) {
     else if (out) host.append(out)
   }
   if (plan.panel) {
-    const p = el('div', cx('bg-panel bg-abs', plan.panel.floating && 'floating'), box(plan.panel))
+    const p = el('div', cx('bg-panel bg-abs', plan.panel.floating && 'floating', plan.panel.compact && 'compact'), box(plan.panel))
     plan.panel.blocks.forEach((b) => p.append(renderPanelBlock(b)))
     stage.append(p)
   }
