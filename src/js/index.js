@@ -36,7 +36,7 @@ export function renderCard(c, cls = 'bg-card') {
 }
 
 export function renderLabel(it) {
-  const e = el('div', cx('bg-label', 'bg-abs', it.vul && 'vul', it.active && 'active', it.thinking && 'thinking', it.alignRight && 'right', it.alignCenter && 'center', it.help && 'help', it.drag && 'drag'), box({ x: it.x, y: it.y, h: it.h }, { fontSize: `${it.font}px` }), null, { act: 'seat', seat: it.seat, table: it.table, ...(it.drag ? { drag: 'seat', name: it.name } : {}) })
+  const e = el('div', cx('bg-label', 'bg-abs', it.vul && 'vul', it.active && 'active', it.thinking && 'thinking', it.paused && 'paused', it.alignRight && 'right', it.alignCenter && 'center', it.help && 'help', it.drag && 'drag'), box({ x: it.x, y: it.y, h: it.h }, { fontSize: `${it.font}px` }), null, { act: 'seat', seat: it.seat, table: it.table, ...(it.drag ? { drag: 'seat', name: it.name } : {}) })
   e.append(el('span', 'seat', null, it.seat))
   if (it.name) e.append(el('span', 'name', null, it.name))
   if (it.bot) e.append(el('span', 'bot', null, 'BOT'))
