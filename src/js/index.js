@@ -407,7 +407,16 @@ function renderPanelBlock(b) {
   if (b.type === 'options') {
     const d = el('div', cx('options', b.planned && 'planned'))
     if (b.head) d.append(el('div', 'ohead', null, b.head))
-    b.items.forEach((x) => d.append(el('span', cx('opt', x.on && 'on'), null, x.label, { act: b.act, value: x.value || x.label })))
+    b.items.forEach((x) => {
+      if (!x.seats) return d.append(el('span', cx('opt', x.on && 'on'), null, x.label, { act: b.act, value: x.value || x.label }))
+      // a seating choice drawn as a table: a diamond with the seats it fills marked
+      const o = el('span', cx('opt seats', x.on && 'on'), null, null, { act: b.act, value: x.value || x.label })
+      tip(o, x.label)
+      const dia = el('span', 'dia')
+      for (const s of ['N', 'E', 'S', 'W']) dia.append(el('i', cx(s.toLowerCase(), x.seats.includes(s) && 'in'), null, s))
+      o.append(dia)
+      d.append(o)
+    })
     if (b.note) d.append(el('div', 'onote', null, b.note))
     return d
   }
@@ -444,7 +453,8 @@ function renderPiece(p) {
     case 'button': { const b = el('span', `btn ${p.style || 'plain'}`, null, p.text, { act: 'action', id: actionId(p) }); if (p.title) { b.dataset.tip = p.title; b.setAttribute('aria-label', p.title) } return b }
     case 'source': {
       const e = el('span', 'source')
-      e.append(el('b', null, null, p.text), el('span', 'sub', null, p.sub))
+      // `pick: true`: the board line opens a grid of the boards to jump to
+      e.append(el('b', null, null, p.text), p.pick ? el('span', 'sub pick', null, `${p.sub} ▾`, { act: 'boardpick' }) : el('span', 'sub', null, p.sub))
       return e
     }
     case 'pill': return el('span', `pill ${p.tone || 'grey'}`, null, p.text, { act: 'action', id: actionId(p) })
@@ -466,7 +476,7 @@ function renderPiece(p) {
 }
 
 export function renderChrome(it) {
-  const e = el('div', cx('bg-chrome', 'bg-abs', it.layout, it.kind), box(it))
+  const e = el('div', cx('bg-chrome', 'bg-abs', it.layout, it.kind, it.compact && 'compact'), box(it))
   for (const side of ['left', 'right']) {
     const g = el('div', `grp ${side}`)
     it[side].forEach((p) => {
@@ -515,6 +525,12 @@ export function renderTileHead(it) {
   if (it.waiting) l.append(el('span', cx('wait', it.waiting.level), null, `${it.waiting.seat} ${it.waiting.text}`))
   if (it.diverged) l.append(el('span', 'tchip div', null, `⚑ ${it.diverged}`))
   const r = el('span', 'rhs')
+  if (it.bots) {
+    const stopped = it.bots === 'stop'
+    const bb = el('span', cx('tbtn', 'bots', stopped && 'stopped', it.botsLocal && 'local'), null, stopped ? '▶ Bots' : '⏸ Bots', { act: 'action', id: 'table-bots' })
+    tip(bb, stopped ? 'Start this table’s bots' : 'Stop this table’s bots')
+    r.append(bb)
+  }
   if (it.canBid) r.append(el('span', cx('tbtn', it.bidOpen && 'on', it.planned?.bid && 'planned'), null, 'Bid…', { act: 'tilebid' }))
   if (it.canClaim) r.append(el('span', cx('tbtn', it.planned?.claim && 'planned'), null, 'Claim', { act: 'claim' }))
   const rs = el('span', cx('tbtn', 'icon', it.planned?.restart && 'planned'), null, '↺', { act: 'action', id: 'restart' }); tip(rs, 'Restart this deal')
@@ -531,6 +547,13 @@ export function renderMenu(it) {
   return e
 }
 
+/** The console's board picker: every board of the set, the current one marked. */
+export function renderBoardGrid(it) {
+  const e = el('div', 'bg-boardgrid bg-abs', box({ x: it.x, y: it.y, w: it.w }))
+  for (let n = 1; n <= it.total; n++) e.append(el('span', cx('bn', n === it.current && 'on'), null, String(n), { act: 'board', n }))
+  return e
+}
+
 export function renderPopup(it) {
   const e = el('div', 'bg-popup bg-abs', box(it))
   e.append(el('div', 'ptitle', null, 'Auction'), renderAuctionGrid(it.grid))
@@ -544,15 +567,26 @@ const ITEM = {
   bbox: (it) => { const e = el('div', 'bg-abs', box({ x: it.x, y: it.y }, { zIndex: 45, transform: `scale(${it.scale ?? 1})`, transformOrigin: '0 0' }), null, { table: it.table }); e.append(renderBiddingBox(it)); return e },
   tilehead: renderTileHead,
   menu: renderMenu,
+  boardgrid: renderBoardGrid,
   felt: (it) => el('div', 'bg-felt bg-abs', box(it)),
   frame: (it) => el('div', 'bg-frame bg-abs', box(it)),
   row: (it) => it.cards.map((c) => renderCard(c)),
   side: (it) => it.cards.map((c) => renderCard(c, 'bg-mini')),
-  backs: (it) => el('div', 'bg-backs bg-abs', box(it)),
+  backs: (it) => {
+    const e = el('div', cx('bg-backs', 'bg-abs', it.declRole && 'decl', it.dummyRole && 'dummy', it.side), box(it, it.font ? { fontSize: `${it.font}px` } : null))
+    if (it.role) {
+      const t = el('span', 'btag')
+      t.append(el('b', null, null, it.role))
+      if (it.who) t.append(el('span', 'who', null, it.who))
+      e.append(t)
+    }
+    return e
+  },
   texthand: renderTextHand,
   label: renderLabel,
   bid: renderBid,
   trick: renderTrick,
+  turn: (it) => el('div', 'bg-turn bg-abs', box(it, { fontSize: `${it.font}px`, zIndex: it.z }), it.text),
   lastlabel: (it) => {
     const e = el('div', 'bg-lastlabel bg-abs', box(it, { fontSize: `${it.font}px`, zIndex: it.z }), null, { act: 'lasttrick', value: it.value })
     e.append(el('b', null, null, it.title), el('span', null, null, it.sub))
@@ -597,7 +631,7 @@ export function renderPlan(container, plan, { width, height } = {}) {
     else if (out) host.append(out)
   }
   if (plan.panel) {
-    const p = el('div', cx('bg-panel bg-abs', plan.panel.floating && 'floating'), box(plan.panel))
+    const p = el('div', cx('bg-panel bg-abs', plan.panel.floating && 'floating', plan.panel.compact && 'compact'), box(plan.panel))
     plan.panel.blocks.forEach((b) => p.append(renderPanelBlock(b)))
     stage.append(p)
   }

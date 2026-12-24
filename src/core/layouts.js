@@ -25,22 +25,25 @@ export const PANEL_MODES = ['compact', 'reading', 'none']
 // top of the canvas when a scene has it. A Tall row is taller so its buttons
 // can wrap onto a second line.
 export const CHROME_ROW_H = { wide: 60, standard: 64, tall: 96 }
+// A compact bar (the teacher console: one user on a big screen) has smaller controls and rows.
+export const CHROME_ROW_H_COMPACT = { wide: 44, standard: 48, tall: 76 }
 
 export const LAYOUT_KEYS = Object.keys(LAYOUTS)
 
 /** The canvas rects for a layout and panel mode. */
-export function canvasFor(key, { panel = 'compact', chrome = 0, tableRows = 0 } = {}) {
+export function canvasFor(key, { panel = 'compact', chrome = 0, tableRows = 0, compact = false } = {}) {
   const L = LAYOUTS[key]
   if (!L) throw new Error(`unknown layout: ${key}`)
-  const top = (Number(chrome) || 0) * CHROME_ROW_H[key]
+  const rowH = (compact ? CHROME_ROW_H_COMPACT : CHROME_ROW_H)[key]
+  const top = (Number(chrome) || 0) * rowH
   const H = L.h - top
-  const base = { label: L.label, w: L.w, h: L.h, chrome: top ? { x: 0, y: 0, w: L.w, h: top, rowH: CHROME_ROW_H[key] } : null }
+  const base = { label: L.label, w: L.w, h: L.h, chrome: top ? { x: 0, y: 0, w: L.w, h: top, rowH } : null }
   if (panel === 'none' || panel === false) return { ...base, table: { x: 0, y: top, w: L.w, h: H }, panel: null, corners: 'table' }
   const size = L.panel[panel] ?? L.panel.compact
   if (L.side === 'right') {
     // trailing chrome rows marked span:'table' (A1's board circles) stop at the panel,
     // and the panel runs up beside them
-    const ptop = top - (Number(tableRows) || 0) * CHROME_ROW_H[key]
+    const ptop = top - (Number(tableRows) || 0) * rowH
     return { ...base, table: { x: 0, y: top, w: L.w - size, h: H }, panel: { x: L.w - size, y: ptop, w: size, h: L.h - ptop }, corners: 'table' }
   }
   // bottom panel: too narrow for corner boxes beside a 13-card row, so they go in the panel

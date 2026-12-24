@@ -31,16 +31,20 @@ export function buildConsolePlan(scene, opts) {
   const chromeList = scene.chrome ? (scene.chrome.rows || [scene.chrome]) : []
   const lines = (r) => (r.lines && r.lines[opts.layout]) || 1
   const units = chromeList.reduce((n, r) => n + lines(r), 0)
-  const canvas = canvasFor(opts.layout, { panel: scene.panel === false ? 'none' : scene.panel?.mode || 'compact', chrome: units })
+  // `compact: true` (the teacher console): smaller controls in the bar and panel, and a lower bar
+  const compact = !!scene.compact
+  const canvas = canvasFor(opts.layout, { panel: scene.panel === false ? 'none' : scene.panel?.mode || 'compact', chrome: units, compact })
   const ui = opts.ui || {}
   const items = []
   let cy = 0
   for (const r of chromeList) {
     const hh = lines(r) * canvas.chrome.rowH
-    items.push({ type: 'chrome', x: 0, y: cy, w: canvas.w, h: hh, layout: opts.layout, kind: r.kind || 'bar', left: r.left || [], right: r.right || [] })
+    items.push({ type: 'chrome', x: 0, y: cy, w: canvas.w, h: hh, layout: opts.layout, kind: r.kind || 'bar', compact, left: r.left || [], right: r.right || [] })
     cy += hh
   }
   const T = canvas.table
+  // the board picker, open under the bar (scene.boardPick: { current, total })
+  const pick = ui.boardPick && scene.boardPick
   const density = DENSITY[ui.density || scene.density || (scene.tables.length > 4 ? 'summary' : '4up')]
   const gap = 12
   const bar = 14 // room for the desk's scrollbar
@@ -67,6 +71,10 @@ export function buildConsolePlan(scene, opts) {
     if (jumped) deskScroll = Math.max(0, y - gap)
     for (const it of buildTile({ ...t, sameBoard: t.board === scene.board, jumped }, tw, th, density, ui, scene)) items.push({ ...shift(it, x, y), inDesk: true })
   })
+  if (pick) {
+    const cols = Math.min(10, pick.total)
+    items.push({ type: 'boardgrid', x: 14, y: cy, w: cols * 42 + 16, total: pick.total, current: pick.current })
+  }
   let panel = null
   if (canvas.panel) {
     const P = canvas.panel
@@ -101,7 +109,7 @@ export function buildConsolePlan(scene, opts) {
     if (pc.title) blocks.push({ type: 'title', text: pc.title })
     if (pc.narrative) blocks.push({ type: 'text', paragraphs: String(pc.narrative).split(/\n\s*\n/) })
     if (pc.lines) blocks.push({ type: 'list', lines: pc.lines })
-    panel = { x: P.x, y: P.y, w: P.w, h: P.h, side: canvas.corners === 'panel' ? 'bottom' : 'right', blocks }
+    panel = { x: P.x, y: P.y, w: P.w, h: P.h, side: canvas.corners === 'panel' ? 'bottom' : 'right', compact, blocks }
   }
   return { canvas: { w: canvas.w, h: canvas.h }, items, panel, meta: { stage: 'console', density, cols, deskScroll } }
 }
@@ -159,6 +167,8 @@ function buildTile(t, w, h, density, ui, scene) {
     contract: contract ? chipText(contract) : null, watched: !!t.watched, waiting, compact: density === 'summary',
     canBid: stage === 'bidding', canClaim: stage === 'play', bidOpen, diverged: divergedCount(auction, t.sourceAuction, t.played, t.sourcePlayed),
     help: t.help ? { seat: t.help, name: names[t.help] || t.help } : null, takenOver: !!t.takenOver, menuOpen: ui.tileMenu === t.name, jumped: !!t.jumped,
+    // this table's bots: 'run' | 'stop' (a ▶/⏸ switch on the strip); `botsLocal`: its own setting, not the master's
+    bots: t.bots || null, botsLocal: !!t.botsLocal,
     // controls that are designed but not built yet, by id (scene.plannedIds): marked so
     planned: Object.fromEntries(['bid', 'claim', 'restart', 'undo', 'help'].map((k) => [k, planned.has(k)])),
   })
@@ -169,6 +179,8 @@ function buildTile(t, w, h, density, ui, scene) {
       t.takenOver ? { id: 'release', label: 'Release this table' } : { id: 'take-over', label: 'Take over this table' },
       ...(t.takenOver ? [{ id: 'sync-here', label: 'Sync all tables to here' }] : []),
       { id: 'restart', label: 'Restart this deal' },
+      // the app's own entries for this table (e.g. remove it)
+      ...(t.menu || []),
     ].map((x) => ({ ...x, planned: planned.has(x.id) }))
     out.push({ type: 'menu', x: w - 220, y: headH - 4, w: 214, entries, table: t.name })
   }

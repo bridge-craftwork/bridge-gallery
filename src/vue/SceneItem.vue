@@ -9,15 +9,24 @@
   </div>
   <TileHead v-else-if="it.type === 'tilehead'" :it="it" />
   <TableMenu v-else-if="it.type === 'menu'" :it="it" />
+  <div v-else-if="it.type === 'boardgrid'" class="bg-boardgrid bg-abs" :style="box({ x: it.x, y: it.y, w: it.w })">
+    <span v-for="n in it.total" :key="n" :class="['bn', { on: n === it.current }]" data-act="board" :data-n="n">{{ n }}</span>
+  </div>
   <div v-else-if="it.type === 'felt'" class="bg-felt bg-abs" :style="box(it)" />
   <div v-else-if="it.type === 'frame'" class="bg-frame bg-abs" :style="box(it)" />
   <template v-else-if="it.type === 'row'"><PlayingCard v-for="c in it.cards" :key="c.suit + c.rank" :card="c" /></template>
   <template v-else-if="it.type === 'side'"><PlayingCard v-for="c in it.cards" :key="c.suit + c.rank" :card="c" kind="bg-mini" /></template>
-  <div v-else-if="it.type === 'backs'" class="bg-backs bg-abs" :style="box(it)" />
+  <div v-else-if="it.type === 'backs'" :class="['bg-backs', 'bg-abs', { decl: it.declRole, dummy: it.dummyRole }, it.side]" :style="box(it, it.font ? { fontSize: `${it.font}px` } : null)">
+    <span v-if="it.role" class="btag">
+      <b>{{ it.role }}</b>
+      <span v-if="it.who" class="who">{{ it.who }}</span>
+    </span>
+  </div>
   <TextHand v-else-if="it.type === 'texthand'" :it="it" />
   <SeatLabel v-else-if="it.type === 'label'" :it="it" />
   <BidCard v-else-if="it.type === 'bid'" :it="it" />
   <TrickCard v-else-if="it.type === 'trick'" :it="it" />
+  <div v-else-if="it.type === 'turn'" class="bg-turn bg-abs" :style="box(it, { fontSize: `${it.font}px`, zIndex: it.z })">{{ it.text }}</div>
   <div v-else-if="it.type === 'lastlabel'" class="bg-lastlabel bg-abs" :style="box(it, { fontSize: `${it.font}px`, zIndex: it.z })" data-act="lasttrick" :data-value="it.value">
     <b>{{ it.title }}</b>
     <span>{{ it.sub }}</span>

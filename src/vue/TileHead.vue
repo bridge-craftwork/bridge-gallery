@@ -10,6 +10,7 @@
       <span v-if="it.diverged" class="tchip div">{{ `⚑ ${it.diverged}` }}</span>
     </span>
     <span class="rhs">
+      <span v-if="it.bots" :class="['tbtn', 'bots', { stopped: it.bots === 'stop', local: it.botsLocal }]" data-act="action" data-id="table-bots" :data-tip="it.bots === 'stop' ? 'Start this table’s bots' : 'Stop this table’s bots'" :aria-label="it.bots === 'stop' ? 'Start this table’s bots' : 'Stop this table’s bots'">{{ it.bots === 'stop' ? '▶ Bots' : '⏸ Bots' }}</span>
       <span v-if="it.canBid" :class="['tbtn', { on: it.bidOpen, planned: it.planned?.bid }]" data-act="tilebid">Bid…</span>
       <span v-if="it.canClaim" :class="['tbtn', { planned: it.planned?.claim }]" data-act="claim">Claim</span>
       <span :class="['tbtn', 'icon', { planned: it.planned?.restart }]" data-act="action" data-id="restart" data-tip="Restart this deal" aria-label="Restart this deal">↺</span>

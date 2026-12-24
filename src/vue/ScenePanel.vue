@@ -1,5 +1,5 @@
 <template>
-  <div :class="['bg-panel bg-abs', panel.floating && 'floating']" :style="box(panel)">
+  <div :class="['bg-panel bg-abs', panel.floating && 'floating', panel.compact && 'compact']" :style="box(panel)">
     <template v-for="(b, bi) in panel.blocks" :key="bi">
       <h3 v-if="b.type === 'title'">{{ b.text }}</h3>
       <div v-else-if="b.type === 'callout'" class="callout">{{ b.text }}</div>
@@ -84,7 +84,12 @@
       </div>
       <div v-else-if="b.type === 'options'" :class="cx('options', b.planned && 'planned')">
         <div v-if="b.head" class="ohead">{{ b.head }}</div>
-        <span v-for="x in b.items" :key="x.label" :class="cx('opt', x.on && 'on')" :data-act="b.act" :data-value="x.value || x.label">{{ x.label }}</span>
+        <template v-for="x in b.items" :key="x.label">
+          <span v-if="x.seats" :class="cx('opt seats', x.on && 'on')" :data-act="b.act" :data-value="x.value || x.label" :data-tip="x.label" :aria-label="x.label">
+            <span class="dia"><i v-for="s in ['N', 'E', 'S', 'W']" :key="s" :class="cx(s.toLowerCase(), x.seats.includes(s) && 'in')">{{ s }}</i></span>
+          </span>
+          <span v-else :class="cx('opt', x.on && 'on')" :data-act="b.act" :data-value="x.value || x.label">{{ x.label }}</span>
+        </template>
         <div v-if="b.note" class="onote">{{ b.note }}</div>
       </div>
       <div v-else-if="b.type === 'buttons'" class="pbuttons">

@@ -118,6 +118,27 @@ const C1_BOTS = { id: 'bots', label: 'Bots', title: 'Bots', act: 'botmode',
   options: [{ label: 'Rulebot (instant)', on: true }, { label: 'CardBot (slower, stronger)' }, { label: 'Random (testing)' }, { label: 'Rulebot, human-paced' }],
   buttons: [{ id: 'pause-bots', label: '⏸ Pause bots' }] }
 const C1_PANEL_TABS = [C1_LOBBY, C1_MESSAGES, C1_SOURCE_TAB, C1_TABLES, C1_BOTS]
+// Compact (Rick, 2026-12-23): the console as built now. One line of smaller
+// controls, choices as chips, and seating as small tables with the seats they fill.
+const C1_COMPACT_CHROME = {
+  left: [C1_LEFT[0], { ...C1_LEFT[1], pick: true }, ...C1_LEFT.slice(2), C1_SOURCE],
+  right: [{ t: 'seg', act: 'deskmode', items: ['Present', 'Screen', 'Tables', 'Featured'], active: 'Tables' }, c1Density('4-up'), C1_VIDEO, ...C1_TAIL],
+  lines: { wide: 1, standard: 1, tall: 2 },
+}
+const seatOpt = (label, value, seats, on) => ({ label, value, seats, on })
+const C1_TABLES_COMPACT = { id: 'tables', label: 'Tables', title: '4 tables',
+  groups: [
+    { head: 'Where students sit', act: 'seatpolicy', options: [
+      seatOpt('One per table: North', 'one_per_north', ['N']), seatOpt('One per table: East', 'one_per_east', ['E']),
+      seatOpt('One per table: South', 'one_per_south', ['S']), seatOpt('One per table: West', 'one_per_west', ['W']),
+      seatOpt('Two per table: North and South', 'pairs_ns', ['N', 'S']), seatOpt('Two per table: East and West', 'pairs_ew', ['E', 'W']),
+      seatOpt('Four per table', 'first_free', ['N', 'E', 'S', 'W'], true), { label: 'Manual', value: 'manual' }] },
+    { act: 'seatpolicy', note: 'For students who arrive or are seated from the lobby. Reseat everyone to move those already seated.', options: [
+      { label: 'Spread over the tables', value: 'first_free', on: true }, { label: 'Fill a table first', value: 'fill_tables' }] },
+    { head: 'Feature a table', act: 'feature', options: [{ label: 'Table 1' }, { label: 'Table 2' }, { label: 'Table 3' }, { label: 'Table 4' }] },
+    ...C1_TABLES.groups,
+  ],
+  buttons: [{ id: 'reseat-all', label: '⇄ Reseat everyone' }, ...C1_TABLES.buttons] }
 // Planned: the Hand tab (the board's lesson text and double dummy).
 // the solver's par for that deal, none vulnerable (POST /dd with vul)
 const B1_PAR = { score_ns: 460, contracts: [{ side: 'NS', declarer: 'S', level: 3, strain: 'NT', doubled: false, tricks: 11, result: 2 }] }
@@ -317,6 +338,12 @@ export const SCENES = [
   {
     id: 'c1-console-8', app: 'C1', phase: 'Console: 8 tables, 4-up (scrolls in fours)', kind: 'console', seating: true, board: 1, orientation: 'compass', density: '4up',
     chrome: C1_TEACHER_CHROME, plannedIds: C1_UNBUILT, tables: consoleTables(8), panel: { tabs: C1_PANEL_TABS },
+  },
+  {
+    id: 'c1-console-compact', app: 'C1', phase: 'Console, compact: one-line bar, chips, seating as small tables', kind: 'console', seating: true, board: 1, orientation: 'compass', density: '4up', compact: true, boardPick: { current: 1, total: 24 },
+    chrome: C1_COMPACT_CHROME, plannedIds: C1_UNBUILT,
+    tables: consoleTables(4).map((t, i) => ({ ...t, bots: i === 1 ? 'stop' : 'run', botsLocal: i === 1, menu: [{ id: `remove-table:${i}`, label: 'Remove this table' }] })),
+    panel: { tabs: [C1_LOBBY, C1_MESSAGES, C1_SOURCE_TAB, C1_TABLES_COMPACT, C1_BOTS], tab: 'tables' },
   },
   {
     id: 'c1-console-18', app: 'C1', phase: 'Console: 18 tables, summary', kind: 'console', seating: true, board: 1, orientation: 'compass', density: 'summary',
