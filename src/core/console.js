@@ -43,6 +43,8 @@ export function buildConsolePlan(scene, opts) {
     cy += hh
   }
   const T = canvas.table
+  // the board picker, open under the bar (scene.boardPick: { current, total })
+  const pick = ui.boardPick && scene.boardPick
   const density = DENSITY[ui.density || scene.density || (scene.tables.length > 4 ? 'summary' : '4up')]
   const gap = 12
   const bar = 14 // room for the desk's scrollbar
@@ -69,6 +71,10 @@ export function buildConsolePlan(scene, opts) {
     if (jumped) deskScroll = Math.max(0, y - gap)
     for (const it of buildTile({ ...t, sameBoard: t.board === scene.board, jumped }, tw, th, density, ui, scene)) items.push({ ...shift(it, x, y), inDesk: true })
   })
+  if (pick) {
+    const cols = Math.min(10, pick.total)
+    items.push({ type: 'boardgrid', x: 14, y: cy, w: cols * 42 + 16, total: pick.total, current: pick.current })
+  }
   let panel = null
   if (canvas.panel) {
     const P = canvas.panel

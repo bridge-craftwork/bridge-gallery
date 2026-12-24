@@ -121,7 +121,7 @@ const C1_PANEL_TABS = [C1_LOBBY, C1_MESSAGES, C1_SOURCE_TAB, C1_TABLES, C1_BOTS]
 // Compact (Rick, 2026-12-23): the console as built now. One line of smaller
 // controls, choices as chips, and seating as small tables with the seats they fill.
 const C1_COMPACT_CHROME = {
-  left: [...C1_LEFT, C1_SOURCE],
+  left: [C1_LEFT[0], { ...C1_LEFT[1], pick: true }, ...C1_LEFT.slice(2), C1_SOURCE],
   right: [{ t: 'seg', act: 'deskmode', items: ['Present', 'Screen', 'Tables', 'Featured'], active: 'Tables' }, c1Density('4-up'), C1_VIDEO, ...C1_TAIL],
   lines: { wide: 1, standard: 1, tall: 2 },
 }
@@ -340,7 +340,7 @@ export const SCENES = [
     chrome: C1_TEACHER_CHROME, plannedIds: C1_UNBUILT, tables: consoleTables(8), panel: { tabs: C1_PANEL_TABS },
   },
   {
-    id: 'c1-console-compact', app: 'C1', phase: 'Console, compact: one-line bar, chips, seating as small tables', kind: 'console', seating: true, board: 1, orientation: 'compass', density: '4up', compact: true,
+    id: 'c1-console-compact', app: 'C1', phase: 'Console, compact: one-line bar, chips, seating as small tables', kind: 'console', seating: true, board: 1, orientation: 'compass', density: '4up', compact: true, boardPick: { current: 1, total: 24 },
     chrome: C1_COMPACT_CHROME, plannedIds: C1_UNBUILT,
     tables: consoleTables(4).map((t, i) => ({ ...t, bots: i === 1 ? 'stop' : 'run', botsLocal: i === 1, menu: [{ id: `remove-table:${i}`, label: 'Remove this table' }] })),
     panel: { tabs: [C1_LOBBY, C1_MESSAGES, C1_SOURCE_TAB, C1_TABLES_COMPACT, C1_BOTS], tab: 'tables' },

@@ -453,7 +453,8 @@ function renderPiece(p) {
     case 'button': { const b = el('span', `btn ${p.style || 'plain'}`, null, p.text, { act: 'action', id: actionId(p) }); if (p.title) { b.dataset.tip = p.title; b.setAttribute('aria-label', p.title) } return b }
     case 'source': {
       const e = el('span', 'source')
-      e.append(el('b', null, null, p.text), el('span', 'sub', null, p.sub))
+      // `pick: true`: the board line opens a grid of the boards to jump to
+      e.append(el('b', null, null, p.text), p.pick ? el('span', 'sub pick', null, `${p.sub} ▾`, { act: 'boardpick' }) : el('span', 'sub', null, p.sub))
       return e
     }
     case 'pill': return el('span', `pill ${p.tone || 'grey'}`, null, p.text, { act: 'action', id: actionId(p) })
@@ -546,6 +547,13 @@ export function renderMenu(it) {
   return e
 }
 
+/** The console's board picker: every board of the set, the current one marked. */
+export function renderBoardGrid(it) {
+  const e = el('div', 'bg-boardgrid bg-abs', box({ x: it.x, y: it.y, w: it.w }))
+  for (let n = 1; n <= it.total; n++) e.append(el('span', cx('bn', n === it.current && 'on'), null, String(n), { act: 'board', n }))
+  return e
+}
+
 export function renderPopup(it) {
   const e = el('div', 'bg-popup bg-abs', box(it))
   e.append(el('div', 'ptitle', null, 'Auction'), renderAuctionGrid(it.grid))
@@ -559,6 +567,7 @@ const ITEM = {
   bbox: (it) => { const e = el('div', 'bg-abs', box({ x: it.x, y: it.y }, { zIndex: 45, transform: `scale(${it.scale ?? 1})`, transformOrigin: '0 0' }), null, { table: it.table }); e.append(renderBiddingBox(it)); return e },
   tilehead: renderTileHead,
   menu: renderMenu,
+  boardgrid: renderBoardGrid,
   felt: (it) => el('div', 'bg-felt bg-abs', box(it)),
   frame: (it) => el('div', 'bg-frame bg-abs', box(it)),
   row: (it) => it.cards.map((c) => renderCard(c)),

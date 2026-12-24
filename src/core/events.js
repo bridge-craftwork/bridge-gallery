@@ -75,6 +75,8 @@ export function uiReduce(ui, ev) {
   // console: open a bidding box on one table to bid for it; switch tile density
   if (ev.type === 'tilebid') return { ...ui, tileBid: ui.tileBid === ev.table ? null : ev.table }
   if (ev.type === 'density') return { ...ui, density: ev.value }
+  // the console's board picker opens and closes
+  if (ev.type === 'boardpick') return { ...ui, boardPick: !ui.boardPick }
   if (ev.type === 'tilemenu') return { ...ui, tileMenu: ui.tileMenu === ev.table ? null : ev.table }
   if (ev.type === 'tab') return { ...ui, panelTab: ev.value }
   if (ev.type === 'jump') return { ...ui, jumpTo: ev.table }
@@ -87,4 +89,4 @@ export function uiReduce(ui, ev) {
 }
 
 /** After an event goes out to the host: close any open table menu. */
-export const uiAfter = (ui) => (ui.tileMenu ? { ...ui, tileMenu: null } : ui)
+export const uiAfter = (ui) => (ui.tileMenu || ui.boardPick ? { ...ui, tileMenu: null, boardPick: false } : ui)

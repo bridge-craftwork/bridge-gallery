@@ -654,3 +654,11 @@
 /* a console table's own bot switch: amber while its bots are stopped; dashed while it differs from the master */
 .bg-tilehead .tbtn.bots.stopped { background: #fdf0dd; border-color: #e8a33c; color: #8a5600; }
 .bg-tilehead .tbtn.bots.local { outline: 2px dashed #e8a33c; outline-offset: 1px; }
+
+/* the console's board picker: the board line on the bar opens a grid of the set's boards */
+.bg-chrome .source .sub.pick { cursor: pointer; padding: 2px 6px; border-radius: 6px; border: 1px solid var(--bg-panel-line); background: #fff; }
+.bg-chrome .source .sub.pick:hover { background: #eef1ee; }
+.bg-boardgrid { z-index: 55; display: flex; flex-wrap: wrap; gap: 4px; padding: 8px; background: #fff; border: 1px solid var(--bg-panel-line); border-radius: 10px; box-shadow: 0 10px 24px rgb(0 0 0 / 0.3); box-sizing: border-box; }
+.bg-boardgrid .bn { display: inline-grid; place-items: center; width: 38px; height: 32px; border-radius: 6px; border: 1px solid var(--bg-panel-line); font-weight: 700; font-size: 15px; cursor: pointer; }
+.bg-boardgrid .bn:hover { background: #eef1ee; }
+.bg-boardgrid .bn.on { background: #1f7a4f; border-color: #1f7a4f; color: #fff; }

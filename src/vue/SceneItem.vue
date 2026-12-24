@@ -9,6 +9,9 @@
   </div>
   <TileHead v-else-if="it.type === 'tilehead'" :it="it" />
   <TableMenu v-else-if="it.type === 'menu'" :it="it" />
+  <div v-else-if="it.type === 'boardgrid'" class="bg-boardgrid bg-abs" :style="box({ x: it.x, y: it.y, w: it.w })">
+    <span v-for="n in it.total" :key="n" :class="['bn', { on: n === it.current }]" data-act="board" :data-n="n">{{ n }}</span>
+  </div>
   <div v-else-if="it.type === 'felt'" class="bg-felt bg-abs" :style="box(it)" />
   <div v-else-if="it.type === 'frame'" class="bg-frame bg-abs" :style="box(it)" />
   <template v-else-if="it.type === 'row'"><PlayingCard v-for="c in it.cards" :key="c.suit + c.rank" :card="c" /></template>

@@ -19,7 +19,8 @@
         <span v-else-if="p.t === 'button'" :class="[`btn ${p.style || 'plain'}`, pl(p)]" data-act="action" :data-id="actionId(p)" :data-tip="p.title || null" :aria-label="p.title || null">{{ p.text }}</span>
         <span v-else-if="p.t === 'source'" :class="['source', pl(p)]">
           <b>{{ p.text }}</b>
-          <span class="sub">{{ p.sub }}</span>
+          <span v-if="p.pick" class="sub pick" data-act="boardpick">{{ `${p.sub} ▾` }}</span>
+          <span v-else class="sub">{{ p.sub }}</span>
         </span>
         <span v-else-if="p.t === 'pill'" :class="[`pill ${p.tone || 'grey'}`, pl(p)]" data-act="action" :data-id="actionId(p)">{{ p.text }}</span>
         <span v-else-if="p.t === 'badge'" :class="[`badge ${p.tone || 'info'}`, pl(p)]">{{ p.text }}</span>
