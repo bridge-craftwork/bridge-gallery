@@ -577,6 +577,7 @@ const ITEM = {
   label: renderLabel,
   bid: renderBid,
   trick: renderTrick,
+  turn: (it) => el('div', 'bg-turn bg-abs', box(it, { fontSize: `${it.font}px`, zIndex: it.z }), it.text),
   lastlabel: (it) => {
     const e = el('div', 'bg-lastlabel bg-abs', box(it, { fontSize: `${it.font}px`, zIndex: it.z }), null, { act: 'lasttrick', value: it.value })
     e.append(el('b', null, null, it.title), el('span', null, null, it.sub))

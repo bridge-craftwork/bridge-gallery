@@ -272,11 +272,16 @@ export function buildPlan(scene, opts = {}) {
   } else if (stage === 'play' && play) {
     const tw = G.cw
     const th = G.ch
+    // the trick sits in the middle of the table, under the top hand, not in the
+    // middle of what the side hands leave (a wide dummy at one side would push
+    // it over); it moves only as far as it must to clear the side hands
+    const half = tw / 2 + tw * 1.25
+    const tx = cx1 - cx0 >= half * 2 ? Math.min(Math.max(G.w / 2, cx0 + half), cx1 - half) : mx
     const spots = {
-      top: { x: mx - tw / 2, y: G.y0 + 4 },
-      bottom: { x: mx - tw / 2, y: G.y1 - th - 4 },
-      left: { x: mx - tw / 2 - tw * 1.25, y: my - th / 2 },
-      right: { x: mx - tw / 2 + tw * 1.25, y: my - th / 2 },
+      top: { x: tx - tw / 2, y: G.y0 + 4 },
+      bottom: { x: tx - tw / 2, y: G.y1 - th - 4 },
+      left: { x: tx - tw / 2 - tw * 1.25, y: my - th / 2 },
+      right: { x: tx - tw / 2 + tw * 1.25, y: my - th / 2 },
     }
     // the finished trick stays until the next lead, unless the teacher hides the last trick;
     // a tap on the trick counter shows the last finished trick until the next card is played
@@ -292,6 +297,21 @@ export function buildPlan(scene, opts = {}) {
         const win = !!shownTrick.winner && shownTrick.winner === pl.seat
         add({ type: 'trick', ...at(sp), w: tw, h: th, font: Math.round(tw * 0.6), suit: s, rank: rankLabel(pl.card.slice(1)), symbol: SYMBOL[s], red: isRed(s), lead: i === 0, win, z: 5 + i })
       })
+    }
+    // whose turn it is, said where their card will go (scene.turn: { seat, text }),
+    // while that spot is empty: the opening lead most of all
+    const turn = scene.turn
+    if (turn && !showLast && !(play.current.plays || []).some((pl) => pl.seat === turn.seat)) {
+      const posOfT = Object.fromEntries(Object.entries(pos).map(([k, s]) => [s, k]))
+      const sp = spots[posOfT[turn.seat]]
+      if (sp) {
+        const lead = !play.current.plays.length
+        const pw = lead ? Math.min(Math.round(tw * 3.2), cx1 - cx0) : Math.round(tw * 1.5)
+        const ph = lead ? Math.round(th * 0.55) : Math.round(th * 0.6)
+        const px = lead ? tx - pw / 2 : sp.x + tw / 2 - pw / 2
+        const py = lead ? my - ph / 2 : sp.y + th / 2 - ph / 2
+        add({ type: 'turn', ...at({ x: px, y: py }), w: pw, h: ph, font: Math.round(Math.min(ph * 0.32, tw * 0.2)), text: turn.text, z: 4 })
+      }
     }
     if (showLast) {
       // what's on view, and the way back (the label is a button too): in the

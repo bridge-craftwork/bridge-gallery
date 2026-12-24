@@ -662,3 +662,8 @@
 .bg-boardgrid .bn { display: inline-grid; place-items: center; width: 38px; height: 32px; border-radius: 6px; border: 1px solid var(--bg-panel-line); font-weight: 700; font-size: 15px; cursor: pointer; }
 .bg-boardgrid .bn:hover { background: #eef1ee; }
 .bg-boardgrid .bn.on { background: #1f7a4f; border-color: #1f7a4f; color: #fff; }
+
+/* whose turn: said where the card goes (the opening lead: in the middle of the table) */
+.bg-turn { display: grid; place-items: center; box-sizing: border-box; padding: 0 0.6em; border: 3px solid var(--bg-gold, #f2b705); border-radius: 14px; background: rgb(255 248 220 / 0.96); color: #4a3500; font-weight: 800; text-align: center; line-height: 1.2; box-shadow: 0 6px 18px rgb(0 0 0 / 0.35); animation: bg-turn 1.6s ease-in-out infinite; pointer-events: none; }
+@keyframes bg-turn { 50% { box-shadow: 0 0 0 6px rgb(242 183 5 / 0.35), 0 6px 18px rgb(0 0 0 / 0.35); } }
+@media (prefers-reduced-motion: reduce) { .bg-turn { animation: none; } }
