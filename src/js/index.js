@@ -514,10 +514,11 @@ export function renderTileHead(it) {
   // left: what's happening (may clip); right: the buttons (never clip)
   const l = el('span', 'lhs')
   l.append(el('b', null, null, it.name))
-  if (it.status) l.append(el('span', cx('tchip', it.status), null, it.status))
+  if (it.status) l.append(el('span', cx('tchip', it.status), null, it.statusText || it.status))
   if (it.contract) {
-    const c = el('span', 'tchip contract')
+    const c = el('span', cx('tchip', 'contract', 'click', it.auctionOpen && 'on'), null, null, { act: 'tileauction' })
     chipParts(c, it.contract)
+    tip(c, it.auctionOpen ? 'Back to the trick' : 'Show the auction')
     l.append(c)
   }
   if (it.takenOver && !it.compact) l.append(el('span', 'tchip taken', null, 'You'))

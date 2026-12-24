@@ -2,8 +2,8 @@
   <div :class="['bg-tilehead', 'bg-abs', { watched: it.watched, compact: it.compact, help: it.help, taken: it.takenOver, jumped: it.jumped }]" :style="box(it)" :data-table="it.name">
     <span class="lhs">
       <b>{{ it.name }}</b>
-      <span v-if="it.status" :class="['tchip', it.status]">{{ it.status }}</span>
-      <span v-if="it.contract" class="tchip contract"><ChipParts :c="it.contract" /></span>
+      <span v-if="it.status" :class="['tchip', it.status]">{{ it.statusText || it.status }}</span>
+      <span v-if="it.contract" :class="['tchip', 'contract', 'click', { on: it.auctionOpen }]" data-act="tileauction" :data-tip="it.auctionOpen ? 'Back to the trick' : 'Show the auction'" :aria-label="it.auctionOpen ? 'Back to the trick' : 'Show the auction'"><ChipParts :c="it.contract" /></span>
       <span v-if="it.takenOver && !it.compact" class="tchip taken">You</span>
       <span v-if="it.help" :class="['helpme', { planned: it.planned?.help }]">{{ it.compact ? 'Help!' : `Help: ${it.help.name}` }}</span>
       <span v-if="it.waiting" :class="['wait', it.waiting.level]">{{ `${it.waiting.seat} ${it.waiting.text}` }}</span>
