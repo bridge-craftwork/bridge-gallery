@@ -346,6 +346,12 @@ export const SCENES = [
     panel: { tabs: [C1_LOBBY, C1_MESSAGES, C1_SOURCE_TAB, C1_TABLES_COMPACT, C1_BOTS], tab: 'tables' },
   },
   {
+    id: 'c1-console-no-deal', app: 'C1', phase: 'Console before a deal source is loaded: empty tables, nobody to act', kind: 'console', seating: true, board: 1, orientation: 'compass', density: '4up', compact: true,
+    chrome: C1_COMPACT_CHROME, plannedIds: C1_UNBUILT,
+    tables: consoleTables(2).map((t) => ({ ...t, noDeal: true, deal: null, auction: [], played: [], stage: undefined, result: undefined, bots: 'stop' })),
+    panel: { tabs: [C1_LOBBY, C1_MESSAGES, C1_SOURCE_TAB, C1_TABLES_COMPACT, C1_BOTS], tab: 'source' },
+  },
+  {
     id: 'c1-console-18', app: 'C1', phase: 'Console: 18 tables, summary', kind: 'console', seating: true, board: 1, orientation: 'compass', density: 'summary',
     chrome: c1Chrome('Summary'), plannedIds: C1_UNBUILT,
     tables: consoleTables(18), panel: { tabs: C1_PANEL_TABS },

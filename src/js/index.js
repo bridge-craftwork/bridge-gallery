@@ -537,7 +537,9 @@ export function renderTileHead(it) {
   const rs = el('span', cx('tbtn', 'icon', it.planned?.restart && 'planned'), null, '↺', { act: 'action', id: 'restart' }); tip(rs, 'Restart this deal')
   const u = el('span', cx('tbtn', 'icon', it.planned?.undo && 'planned'), null, '↶', { act: 'action', id: 'undo' }); tip(u, 'Undo the last call or card')
   const m = el('span', cx('tbtn', 'icon', it.menuOpen && 'on'), null, '⋯', { act: 'tilemenu' }); tip(m, 'More for this table')
-  r.append(rs, u, m)
+  // no deal yet: nothing to restart or undo
+  if (it.noDeal) r.append(m)
+  else r.append(rs, u, m)
   e.append(l, r)
   return e
 }

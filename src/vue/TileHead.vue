@@ -13,8 +13,8 @@
       <span v-if="it.bots" :class="['tbtn', 'bots', { stopped: it.bots === 'stop', local: it.botsLocal }]" data-act="action" data-id="table-bots" :data-tip="it.bots === 'stop' ? 'Start this table’s bots' : 'Stop this table’s bots'" :aria-label="it.bots === 'stop' ? 'Start this table’s bots' : 'Stop this table’s bots'">{{ it.bots === 'stop' ? '▶ Bots' : '⏸ Bots' }}</span>
       <span v-if="it.canBid" :class="['tbtn', { on: it.bidOpen, planned: it.planned?.bid }]" data-act="tilebid">Bid…</span>
       <span v-if="it.canClaim" :class="['tbtn', { planned: it.planned?.claim }]" data-act="claim">Claim</span>
-      <span :class="['tbtn', 'icon', { planned: it.planned?.restart }]" data-act="action" data-id="restart" data-tip="Restart this deal" aria-label="Restart this deal">↺</span>
-      <span :class="['tbtn', 'icon', { planned: it.planned?.undo }]" data-act="action" data-id="undo" data-tip="Undo the last call or card" aria-label="Undo the last call or card">↶</span>
+      <span v-if="!it.noDeal" :class="['tbtn', 'icon', { planned: it.planned?.restart }]" data-act="action" data-id="restart" data-tip="Restart this deal" aria-label="Restart this deal">↺</span>
+      <span v-if="!it.noDeal" :class="['tbtn', 'icon', { planned: it.planned?.undo }]" data-act="action" data-id="undo" data-tip="Undo the last call or card" aria-label="Undo the last call or card">↶</span>
       <span :class="['tbtn', 'icon', { on: it.menuOpen }]" data-act="tilemenu" data-tip="More for this table" aria-label="More for this table">⋯</span>
     </span>
   </div>
