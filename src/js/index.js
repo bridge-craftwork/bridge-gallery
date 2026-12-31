@@ -27,7 +27,7 @@ const tip = (e, text) => { e.dataset.tip = text; e.setAttribute('aria-label', te
 
 export function renderCard(c, cls = 'bg-card') {
   const data = c.playable ? { act: 'card', card: c.code, seat: c.seat, table: c.table } : c.tag ? { act: 'trick', n: c.tag.n, table: c.table } : null
-  const e = el('div', cx(cls, 'bg-abs', c.red && 'red', c.playable && 'playable', c.dim && 'dim', c.tag?.current && 'cur', c.tag?.focus && 'focus'), box(c), null, data)
+  const e = el('div', cx(cls, 'bg-abs', c.red && 'red', c.playable && 'playable', c.dim && 'dim', c.tag?.current && 'cur', c.tag?.focus && 'focus', c.tag?.focus && c.tag.lead && 'led', c.tag?.focus && c.tag.win && 'won'), box(c), null, data)
   const idx = el('div', 'bg-idx', { width: `${c.iw}px`, fontSize: `${c.font}px` })
   idx.append(el('span', 'r', null, c.rank), el('span', 's', null, c.symbol))
   e.append(idx)
