@@ -1,6 +1,6 @@
 <template>
   <div
-    :class="[kind, 'bg-abs', { red: card.red, playable: card.playable, dim: card.dim, cur: card.tag?.current, focus: card.tag?.focus }]"
+    :class="[kind, 'bg-abs', { red: card.red, playable: card.playable, dim: card.dim, cur: card.tag?.current, focus: card.tag?.focus, led: !!(card.tag?.focus && card.tag?.lead), won: !!(card.tag?.focus && card.tag?.win) }]"
     :style="box(card)"
     :data-act="card.playable ? 'card' : card.tag ? 'trick' : null"
     :data-card="card.playable ? card.code : null"

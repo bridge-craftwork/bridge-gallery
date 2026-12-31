@@ -115,7 +115,10 @@ export function buildPlan(scene, opts = {}) {
   const reviewDealt = stage === 'review' && !!play && (scene.played || []).length > 0 && scene.reviewDealt !== false
   const tags = reviewDealt ? reviewTags(contract, scene.played, ui.focus && ui.focus.table == null ? ui.focus.n : null) : null
   const tagOf = (code) => (tags && tags[code]) || undefined
-  const hands = play && !reviewDealt ? remainingHands(deal, play.bySeat) : deal
+  // a trick picked in the review: the hands as they were when it started (earlier tricks' cards gone)
+  const focusN = reviewDealt && ui.focus && ui.focus.table == null ? ui.focus.n : null
+  const hands = play && !reviewDealt ? remainingHands(deal, play.bySeat)
+    : focusN > 1 ? remainingHands(deal, replay(contract, scene.played.slice(0, (focusN - 1) * 4)).bySeat) : deal
   const leadMade = !!(play && (scene.played || []).length) || stage === 'review'
   const shown = stage === 'review' ? new Set(SEATS) : visibleSeats(scene, viewer, contract, leadMade)
   const trump = contract ? contract.strain : null
