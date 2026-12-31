@@ -138,14 +138,18 @@ function playTags(play, sourcePlayed) {
   return tags
 }
 
+const NO_DEAL = Object.fromEntries(['N', 'E', 'S', 'W'].map((s) => [s, { S: [], H: [], D: [], C: [] }]))
+
 function buildTile(t, w, h, density, ui, scene) {
   const out = []
   const dealer = t.dealer || 'N'
-  const deal = parseDeal(t.deal)
-  const auction = t.auction || []
+  // `noDeal`: the table has no deal yet (no deal source loaded): empty hands, nobody to act, no clock
+  const noDeal = !!t.noDeal
+  const deal = noDeal ? NO_DEAL : parseDeal(t.deal)
+  const auction = noDeal ? [] : t.auction || []
   const complete = isComplete(auction)
   const contract = complete ? finalContract(auction, dealer) : null
-  const stage = t.stage === 'review' ? 'review' : contract ? 'play' : complete ? 'review' : 'bidding'
+  const stage = noDeal ? 'waiting' : t.stage === 'review' ? 'review' : contract ? 'play' : complete ? 'review' : 'bidding'
   const play = contract ? replay(contract, t.played || []) : null
   const tags = play ? playTags(play, t.sourcePlayed) : {}
   const toAct = stage === 'bidding' ? nextSeat(dealer, auction.length) : stage === 'play' ? play.next : null
@@ -167,9 +171,9 @@ function buildTile(t, w, h, density, ui, scene) {
     // every table plays the same board, so no board number; tricks are an L in the tile, not text here
     type: 'tilehead', x: 0, y: 0, w, h: headH, name: t.name, status: contract && stage === 'play' ? null : stage === 'review' ? 'done' : stage,
     // a finished hand says how it went ("Down 1"), not just "done"
-    statusText: stage === 'review' && contract ? t.result || resultText(contract, play.tricks, (t.played || []).length) || 'done' : null,
+    statusText: stage === 'waiting' ? 'no deal yet' : stage === 'review' && contract ? t.result || resultText(contract, play.tricks, (t.played || []).length) || 'done' : null,
     contract: contract ? chipText(contract) : null, auctionOpen: showAuction, watched: !!t.watched, waiting, compact: density === 'summary',
-    canBid: stage === 'bidding', canClaim: stage === 'play', bidOpen, diverged: divergedCount(auction, t.sourceAuction, t.played, t.sourcePlayed),
+    noDeal, canBid: stage === 'bidding', canClaim: stage === 'play', bidOpen, diverged: divergedCount(auction, t.sourceAuction, t.played, t.sourcePlayed),
     help: t.help ? { seat: t.help, name: names[t.help] || t.help } : null, takenOver: !!t.takenOver, menuOpen: ui.tileMenu === t.name, jumped: !!t.jumped,
     // this table's bots: 'run' | 'stop' (a ▶/⏸ switch on the strip); `botsLocal`: its own setting, not the master's
     bots: t.bots || null, botsLocal: !!t.botsLocal,
@@ -198,7 +202,7 @@ function buildTile(t, w, h, density, ui, scene) {
   const label = (seat, x, y, right = false) => ({
     type: 'label', seat, name: names[seat] && !['Bot', 'BBA'].includes(names[seat]) ? names[seat] : '', bot: ['Bot', 'BBA'].includes(names[seat]),
     sub: density === 'summary' ? '' : contract && stage !== 'bidding' ? (seat === contract.declarer ? 'Declarer' : seat === partnerOf(contract.declarer) ? 'Dummy' : '') : '',
-    dealer: seat === dealer, vul: false, active: seat === toAct, font: labelFont, x, y, h: labelH, alignRight: right === true, alignCenter: right === 'center',
+    dealer: !noDeal && seat === dealer, vul: false, active: seat === toAct, font: labelFont, x, y, h: labelH, alignRight: right === true, alignCenter: right === 'center',
     help: t.help === seat, table: t.name,
     // a person's nameplate can be dragged to another seat or the lobby (drag.js)
     drag: !!scene?.seating && !!names[seat] && !['Bot', 'BBA'].includes(names[seat]),
@@ -280,7 +284,8 @@ function buildTile(t, w, h, density, ui, scene) {
     out.push(textHand('E', w - pad - sideW, midY + labelH + 1, sideW, lh, true))
     centre(out, { x: pad + sideW + 4, y: midY, w: w - 2 * (pad + sideW + 4), h: midH }, { stage, auction, dealer, t, play, contract, cw: 22, ch: 32, names, bidOpen, density, showAuction })
   }
-  return out
+  // no deal yet: just the seats and who sits in them
+  return noDeal ? out.filter((i) => i.type !== 'texthand' && i.type !== 'row') : out
 }
 
 // A text hand's width in em, as bridge.css sets it out in DM Sans bold (measured,
@@ -387,6 +392,7 @@ export function statusCell(t, ui = {}) {
     const nm = (t.names || {})[s]
     return nm ? `${SEAT_LONG[s]} (${nm})` : SEAT_LONG[s]
   }
+  if (t.noDeal) return { ...base, kind: 'done', code: '—', tip: `${t.name}: no deal yet` }
   if (complete && !contract) return { ...base, kind: 'done', code: 'P/O', tip: `${t.name}: passed out` }
   if (!contract) { const s = nextSeat(dealer, auction.length); return { ...base, kind: 'bid', code: `A-${s}`, tip: `${t.name}: ${who(s)} to bid` } }
   const play = replay(contract, t.played || [])

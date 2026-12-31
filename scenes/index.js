@@ -304,6 +304,11 @@ export const SCENES = [
     panel: { notices: [{ text: 'Ana undid the last call.' }], narrative: 'Your turn, Cal. Point at a bot’s call (or tap it) to see what it means.', biddingBox: true },
   },
   {
+    id: 'b3-waiting', app: 'B3', phase: 'Before the first deal: the seats, nobody to act, no dealer', ...B1,
+    auction: [], viewer: 'S', orientation: 'viewer', show: [], counts: { N: 0, E: 0, S: 0, W: 0 }, stage: 'waiting', names: { N: 'Cal', E: 'Bot', S: 'Ana', W: 'Bot' }, chrome: B3_CLASS_CHROME,
+    panel: { narrative: 'Waiting for the first deal…' },
+  },
+  {
     id: 'b3-claim', app: 'B3', phase: 'Claiming the rest', ...B1,
     auction: B1_AUCTION, played: MID.slice(0, 16), viewer: 'S', orientation: 'viewer', show: ['you', 'dummy'], stage: 'play', names: { N: 'Cal', E: 'Bot', S: 'Ana', W: 'Bot' }, playable: true, chrome: B3_PLAY_CHROME,
     thinking: null,
@@ -344,6 +349,12 @@ export const SCENES = [
     chrome: C1_COMPACT_CHROME, plannedIds: C1_UNBUILT,
     tables: consoleTables(4).map((t, i) => ({ ...t, bots: i === 1 ? 'stop' : 'run', botsLocal: i === 1, menu: [{ id: `remove-table:${i}`, label: 'Remove this table' }] })),
     panel: { tabs: [C1_LOBBY, C1_MESSAGES, C1_SOURCE_TAB, C1_TABLES_COMPACT, C1_BOTS], tab: 'tables' },
+  },
+  {
+    id: 'c1-console-no-deal', app: 'C1', phase: 'Console before a deal source is loaded: empty tables, nobody to act', kind: 'console', seating: true, board: 1, orientation: 'compass', density: '4up', compact: true,
+    chrome: C1_COMPACT_CHROME, plannedIds: C1_UNBUILT,
+    tables: consoleTables(2).map((t) => ({ ...t, noDeal: true, deal: null, auction: [], played: [], stage: undefined, result: undefined, bots: 'stop' })),
+    panel: { tabs: [C1_LOBBY, C1_MESSAGES, C1_SOURCE_TAB, C1_TABLES_COMPACT, C1_BOTS], tab: 'source' },
   },
   {
     id: 'c1-console-18', app: 'C1', phase: 'Console: 18 tables, summary', kind: 'console', seating: true, board: 1, orientation: 'compass', density: 'summary',

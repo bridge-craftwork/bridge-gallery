@@ -300,6 +300,7 @@
 .bg-tilehead { gap: 6px; }
 .bg-tilehead .tchip.board { background: #e3eefb; color: #2457a6; }
 .bg-tilehead .tchip.done { background: #ece8f6; }
+.bg-tilehead .tchip.waiting { background: #eef0ec; color: #5d6862; }
 .bg-tilehead .tbtn { padding: 3px 9px; }
 .bg-tilehead.compact { gap: 4px; padding: 0 6px; font-size: 14px; }
 .bg-tilehead.compact b { font-size: 16px; }
