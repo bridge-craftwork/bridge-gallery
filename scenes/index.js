@@ -304,6 +304,11 @@ export const SCENES = [
     panel: { notices: [{ text: 'Ana undid the last call.' }], narrative: 'Your turn, Cal. Point at a bot’s call (or tap it) to see what it means.', biddingBox: true },
   },
   {
+    id: 'b3-waiting', app: 'B3', phase: 'Before the first deal: the seats, nobody to act, no dealer', ...B1,
+    auction: [], viewer: 'S', orientation: 'viewer', show: [], counts: { N: 0, E: 0, S: 0, W: 0 }, stage: 'waiting', names: { N: 'Cal', E: 'Bot', S: 'Ana', W: 'Bot' }, chrome: B3_CLASS_CHROME,
+    panel: { narrative: 'Waiting for the first deal…' },
+  },
+  {
     id: 'b3-claim', app: 'B3', phase: 'Claiming the rest', ...B1,
     auction: B1_AUCTION, played: MID.slice(0, 16), viewer: 'S', orientation: 'viewer', show: ['you', 'dummy'], stage: 'play', names: { N: 'Cal', E: 'Bot', S: 'Ana', W: 'Bot' }, playable: true, chrome: B3_PLAY_CHROME,
     thinking: null,

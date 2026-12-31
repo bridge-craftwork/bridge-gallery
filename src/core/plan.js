@@ -150,7 +150,7 @@ export function buildPlan(scene, opts = {}) {
     return {
       seat, name: bot ? '' : name || rel || '', bot, sub: [name && rel && !bot ? rel : bot ? rel : null, role, thinking ? 'thinking…' : paused ? '⏸ paused' : null].filter(Boolean).join(' · '), thinking, paused,
       hcp: scene.showHcp && shown.has(seat) ? hcp(deal[seat]) : null,
-      dealer: seat === dealer, vul: isVul(scene.vul, seat), active: seat === toAct, font: labelFont,
+      dealer: stage !== 'waiting' && seat === dealer, vul: isVul(scene.vul, seat), active: seat === toAct, font: labelFont,
     }
   }
 
@@ -490,6 +490,8 @@ function auctionGrid(scene, auction, dealer, orientation, viewer, viewerSide) {
 function boardBars(scene, pos) {
   const bars = {}
   for (const [p, seat] of Object.entries(pos)) bars[p] = isVul(scene.vul, seat)
+  // 'waiting': no deal yet, so no dealer
+  if (scene.stage === 'waiting') return { bars, dealerPos: null }
   const dealer = scene.dealer || 'N'
   const dealerPos = Object.entries(pos).find(([, s]) => s === dealer)[0]
   return { bars, dealerPos }
