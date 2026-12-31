@@ -240,3 +240,16 @@ describe('last trick and the review (class feedback, 2026-12-22)', () => {
   })
 })
 const rows13 = (played) => replay({ level: 3, strain: 'NT', declarer: 'S' }, played).tricks
+
+describe('console tiles mark the vulnerable side', () => {
+  const scene = SCENES.find((s) => s.id === 'c1-console')
+  const labels = (vul) => buildPlan({ ...scene, tables: scene.tables.map((t) => ({ ...t, vul })) }, { layout: 'wide' })
+    .items.filter((i) => i.type === 'label' && i.table === scene.tables[0].name)
+  it('NS vulnerable: North and South', () => {
+    expect(labels('NS').filter((l) => l.vul).map((l) => l.seat).sort()).toEqual(['N', 'S'])
+  })
+  it('none, and none before a deal', () => {
+    expect(labels('None').some((l) => l.vul)).toBe(false)
+    expect(labels('Both').filter((l) => l.vul)).toHaveLength(4)
+  })
+})
