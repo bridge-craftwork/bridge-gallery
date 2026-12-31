@@ -16,7 +16,7 @@ import { SUITS, SYMBOL, isRed, parseDeal, rankLabel } from './cards.js'
 import { auctionRows, finalContract, isComplete, parseCall, seatedCalls } from './auction.js'
 import { counterState, legalCards, remainingHands, replay, resultText } from './play.js'
 import { canvasFor } from './layouts.js'
-import { SEATS, nextSeat, partnerOf, sideOf } from './seats.js'
+import { SEATS, isVul, nextSeat, partnerOf, sideOf } from './seats.js'
 import { biddingBoxState, callFace, chipText, ddTable } from './faces.js'
 
 // Two layouts, as Shark has: '4up' (four tables fill the desk, North–South as
@@ -202,7 +202,7 @@ function buildTile(t, w, h, density, ui, scene) {
   const label = (seat, x, y, right = false) => ({
     type: 'label', seat, name: names[seat] && !['Bot', 'BBA'].includes(names[seat]) ? names[seat] : '', bot: ['Bot', 'BBA'].includes(names[seat]),
     sub: density === 'summary' ? '' : contract && stage !== 'bidding' ? (seat === contract.declarer ? 'Declarer' : seat === partnerOf(contract.declarer) ? 'Dummy' : '') : '',
-    dealer: !noDeal && seat === dealer, vul: false, active: seat === toAct, font: labelFont, x, y, h: labelH, alignRight: right === true, alignCenter: right === 'center',
+    dealer: !noDeal && seat === dealer, vul: !noDeal && isVul(t.vul, seat), active: seat === toAct, font: labelFont, x, y, h: labelH, alignRight: right === true, alignCenter: right === 'center',
     help: t.help === seat, table: t.name,
     // a person's nameplate can be dragged to another seat or the lobby (drag.js)
     drag: !!scene?.seating && !!names[seat] && !['Bot', 'BBA'].includes(names[seat]),

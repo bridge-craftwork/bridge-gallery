@@ -13,10 +13,8 @@ import { canvasFor, rectCanvas } from './layouts.js'
 import { biddingBoxState, callFace, chipText, ddTable } from './faces.js'
 import { buildConsolePlan } from './console.js'
 import { buildPollPlan, pollBlocks } from './poll.js'
-import { SEATS, SEAT_NAME, partnerOf, relation, screenSeats, sideOf, lhoOf } from './seats.js'
+import { SEATS, SEAT_NAME, isVul, partnerOf, relation, screenSeats, sideOf, lhoOf } from './seats.js'
 
-const VUL_SIDES = { None: [], NS: ['ns'], EW: ['ew'], All: ['ns', 'ew'], Both: ['ns', 'ew'] }
-const isVul = (vul, seat) => (VUL_SIDES[vul] || []).includes(sideOf(seat))
 const BOT_NAMES = new Set(['Bot', 'BBA', 'Rusty', 'BEN', 'Rulebot'])
 
 /**

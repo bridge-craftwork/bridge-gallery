@@ -15,6 +15,10 @@ export const lhoOf = (s) => nextSeat(s, 1)
 export const rhoOf = (s) => nextSeat(s, 3)
 export const sideOf = (s) => (s === 'N' || s === 'S' ? 'ns' : 'ew')
 
+/** Is this seat vulnerable on a board marked 'None' | 'NS' | 'EW' | 'All' ('Both')? */
+const VUL_SIDES = { None: [], NS: ['ns'], EW: ['ew'], All: ['ns', 'ew'], Both: ['ns', 'ew'] }
+export const isVul = (vul, seat) => (VUL_SIDES[vul] || []).includes(sideOf(seat))
+
 /** The seat at the bottom of the screen. */
 export const anchorSeat = (viewer, orientation) => (orientation === 'viewer' ? viewer || 'S' : 'S')
 
